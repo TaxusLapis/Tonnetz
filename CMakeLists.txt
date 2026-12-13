@@ -13,7 +13,9 @@ FetchContent_Declare(JUCE
 FetchContent_MakeAvailable(JUCE)
 
 set(TONNETZ_SOURCES
-    Source/PluginProcessor.cpp)
+    Source/PluginProcessor.cpp
+    Source/ScaleLibrary.cpp
+    Source/Theory.cpp)
 
 # Ableton lädt keine VST3-MIDI-Effekte: darum "Instrument" mit MIDI-Ein- und -Ausgang und stillem Audio.
 juce_add_plugin(Tonnetz
@@ -42,4 +44,16 @@ target_link_libraries(Tonnetz
     PRIVATE juce::juce_audio_utils
     PUBLIC  juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
+            juce::juce_recommended_warning_flags)
+
+# Testprogramm: dieselben Quelltexte, aber als Konsolenprogramm, das sich selbst prüft.
+juce_add_console_app(TonnetzTests PRODUCT_NAME "TonnetzTests")
+target_sources(TonnetzTests PRIVATE Tests/TonnetzTests.cpp ${TONNETZ_SOURCES})
+target_compile_definitions(TonnetzTests PRIVATE ${TONNETZ_DEFINITIONS})
+if(MSVC)
+    target_compile_options(TonnetzTests PRIVATE /utf-8)
+endif()
+target_link_libraries(TonnetzTests
+    PRIVATE juce::juce_audio_utils
+            juce::juce_recommended_config_flags
             juce::juce_recommended_warning_flags)
