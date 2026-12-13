@@ -88,6 +88,25 @@ void testTheory()
     CHECK (! parseFormula ("0 2 13") && ! parseFormula ("abc") && ! parseFormula (""));
     CHECK (formatSteps (f[0].mask) == "2-2-1-2-2-2-1" && formatSteps (1) == "12");
     CHECK (formatDegrees (f[13].mask) == "0 2 3 5 7 8 11");
+
+    // Notennamen mit Oktave (Ableton: C3 = 60) und Gitarrenstimmungen
+    CHECK (noteNameWithOctave (60, cDur, true) == "C3" && noteNameWithOctave (40, cDur, true) == "E1");
+    const auto gesDur = spell (6, f[0].mask);   // Ces klingt wie H2, die Oktave gehört zum Buchstaben C
+    CHECK (noteNameWithOctave (59, gesDur, true) == "Ces3" && parseNote ("Ces3", true) == 59);
+    CHECK (parseNote ("E1", true) == 40 && parseNote ("H2", true) == 59 && parseNote ("B2", true) == 58);
+    CHECK (parseNote ("B2", false) == 59 && parseNote ("Bb2", false) == 58 && parseNote ("Es-1", true) == 15);
+    CHECK (parseNote ("Fis2", true) == 54 && parseNote ("f#2", false) == 54 && parseNote ("As1", true) == 44);
+    CHECK (! parseNote ("E", true) && ! parseNote ("X2", true) && ! parseNote ("G9", true) && ! parseNote ("Cisisis2", true));
+
+    const auto& tunings = guitarTunings();
+    CHECK ((tunings.front().notes == std::vector<int> { 40, 45, 50, 55, 59, 64 }));
+    CHECK (formatTuning (tunings.front().notes, true) == "E1 A1 D2 G2 H2 E3");
+    CHECK (formatTuning (tunings.front().notes, false) == "E1 A1 D2 G2 B2 E3");
+    CHECK (stringName (59, true) == "H2" && stringName (39, true) == "Es1" && stringName (39, false) == "Eb1");
+    for (const auto& t : tunings)   // jede Stimmung übersteht Schreiben und Wiedereinlesen, in beiden Sprachen
+        for (const bool german : { true, false })
+            CHECK (parseTuning (formatTuning (t.notes, german), german) == t.notes);
+    CHECK (! parseTuning ("", true) && ! parseTuning ("E1 Q2", true) && ! parseTuning ("E1 E1 E1 E1 E1 E1 E1 E1 E1 E1 E1", true));
 }
 
 void testLibrary()
@@ -172,6 +191,28 @@ void testProcessor()
 
     restored.setScale (theory::factoryScales()[24]);
     CHECK (restored.currentScale().name == "Hirajoshi" && restored.intParam ("scale") == 24);
+
+    // Die Gitarrenstimmung reist im Projekt mit; eine kaputte Stimmung lässt den Rest trotzdem laden.
+    CHECK (restored.guitarTuning() == theory::guitarTunings().front().notes);
+    restored.setGuitarTuning (theory::guitarTunings()[3].notes);   // DADGAD
+    juce::MemoryBlock withTuning;
+    restored.getStateInformation (withTuning);
+    TonnetzProcessor reopened;
+    reopened.setStateInformation (withTuning.getData(), (int) withTuning.getSize());
+    CHECK (reopened.guitarTuning() == theory::guitarTunings()[3].notes);
+
+    const auto xml = juce::AudioProcessor::getXmlFromBinary (withTuning.getData(), (int) withTuning.getSize());
+    auto* guitar = xml != nullptr ? xml->getChildByName ("Guitar") : nullptr;
+    CHECK (guitar != nullptr);
+    if (guitar != nullptr)
+    {
+        guitar->setAttribute ("tuning", "40 abc 300");
+        juce::MemoryBlock broken;
+        juce::AudioProcessor::copyXmlToBinary (*xml, broken);
+        TonnetzProcessor fresh;
+        fresh.setStateInformation (broken.getData(), (int) broken.getSize());
+        CHECK (fresh.guitarTuning() == theory::guitarTunings().front().notes && fresh.root() == 7);
+    }
 }
 
 void snapshot (juce::Component& c, const juce::File& file)
@@ -257,6 +298,59 @@ void testTonnetzClicks()
     up();
 }
 
+std::vector<int> soundingNotes (const juce::MidiKeyboardState& state)
+{
+    std::vector<int> notes;
+    for (int n = 0; n < 128; ++n)
+        if (state.isNoteOn (1, n))
+            notes.push_back (n);
+    return notes;
+}
+
+// Klicks aufs Griffbrett: in allen vier Ausrichtungen spielt jede Stelle Leersaite + Bund.
+void testFretboardClicks (const juce::File& outDir)
+{
+    juce::MidiKeyboardState clicks;
+    ViewState view;   // Standardstimmung E1 A1 D2 G2 H2 E3, C-Dur
+    view.scaleAbs = theory::factoryScales()[0].mask;
+    FretboardComponent board (clicks, view);
+    board.setBounds (0, 0, 984, 160);
+
+    for (const bool lowTop : { false, true })
+        for (const bool lefty : { false, true })
+        {
+            view.lowStringTop = lowTop;
+            view.leftHanded = lefty;
+            board.mouseDown (mouseAt (board, board.centreOf (0, 3)));   // tiefe E-Saite, 3. Bund = G1
+            CHECK ((soundingNotes (clicks) == std::vector<int> { 43 }));
+            board.mouseDrag (mouseAt (board, board.centreOf (5, 0)));   // Glissando zur leeren hohen e-Saite
+            CHECK ((soundingNotes (clicks) == std::vector<int> { 64 }));
+            board.mouseDrag (mouseAt (board, board.centreOf (2, 15)));  // D-Saite, 15. Bund = F3
+            CHECK ((soundingNotes (clicks) == std::vector<int> { 65 }));
+            board.mouseUp (mouseAt (board, board.centreOf (2, 15)));
+            CHECK (soundingNotes (clicks).empty());
+        }
+
+    view.lowStringTop = false;   // Tabulatur, Rechtshänder: hohe Saite oben, Sattel links
+    view.leftHanded = false;
+    CHECK (board.centreOf (5, 0).y < board.centreOf (0, 0).y && board.centreOf (0, 0).x < board.centreOf (0, 12).x);
+    view.lowStringTop = true;    // Spielerblick, Linkshänder: tiefe Saite oben, Sattel rechts
+    view.leftHanded = true;
+    CHECK (board.centreOf (5, 0).y > board.centreOf (0, 0).y && board.centreOf (0, 0).x > board.centreOf (0, 12).x);
+
+    // Bildschirmfoto: DADGAD in d-Moll, D3 geklickt, F3 und A3 per MIDI -> d-Moll-Dreiklang
+    view.tuning = theory::guitarTunings()[3].notes;
+    view.root = 2;
+    view.scale = theory::factoryScales()[1];
+    view.scaleAbs = theory::rotate (view.scale.mask, 2);
+    view.spelling = theory::spell (2, view.scale.mask);
+    view.colours = { juce::Colour (0xffff3d7f), juce::Colour (0xff2ec4ff), juce::Colour (0xffffc23d), juce::Colour (0xffa98bff) };
+    view.active[62] = 2;
+    view.active[65] = view.active[69] = 1;
+    if (outDir != juce::File())
+        snapshot (board, outDir.getChildFile ("08_griffbrett_linkshaender_dadgad.png"));
+}
+
 // Baut das Plugin-Fenster ohne DAW auf und speichert Bildschirmfotos typischer Zustände.
 void testEditor (const juce::File& outDir)
 {
@@ -278,6 +372,13 @@ void testEditor (const juce::File& outDir)
     proc.inputState.noteOn (1, 64, 0.8f);
     editor->refreshView();
     snapshot (*editor, file ("02_g-dur_akkorde.png"));
+
+    // Griffbrett aufgeklappt: dieselben Töne leuchten dort an allen Stellen; bleibt für die folgenden Bilder offen
+    editor->setFretboardOpen (true);
+    editor->refreshView();
+    auto* board = findChild<FretboardComponent> (*editor);
+    CHECK (board != nullptr && board->isVisible() && board->getHeight() > 100);
+    snapshot (*editor, file ("07_griffbrett_g-dur.png"));
     proc.clickState.allNotesOff (0);
     proc.inputState.allNotesOff (0);
 
@@ -340,6 +441,7 @@ int main (int argc, char* argv[])
     testLibrary();
     testProcessor();
     testTonnetzClicks();
+    testFretboardClicks (snapshotDir);
     testEditor (snapshotDir);
 
     std::cout << (failures == 0 ? "ALLE TESTS OK" : "TESTS FEHLGESCHLAGEN") << " (" << failures << " Fehler)\n";

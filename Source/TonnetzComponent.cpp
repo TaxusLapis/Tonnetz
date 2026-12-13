@@ -4,7 +4,6 @@
 
 namespace
 {
-constexpr int rowsAroundCentre = 3;                 // 3 Reihen über und unter der Mitte = 7 Reihen
 constexpr size_t maxPathLength = 8;
 const float rowHeight = std::sqrt (3.0f) * 0.5f;    // Höhe eines gleichseitigen Dreiecks mit Seitenlänge 1
 const juce::Colour background (0xff16181d);
@@ -38,8 +37,11 @@ void TonnetzComponent::resized()
     if (area.isEmpty())
         return;
 
-    // 7 Reihen müssen in die Höhe passen; in der Breite werden so viele Knoten gezeigt, wie Platz ist.
-    spacing = juce::jmin (area.getHeight() / (2.0f * rowsAroundCentre * rowHeight + 1.0f), area.getWidth() / 7.0f);
+    // 7 Reihen (3 über und unter der Mitte) müssen in die Höhe passen; in der Breite werden so viele Knoten
+    // gezeigt, wie Platz ist. Wird es zu flach für lesbare Knoten (Designer und Griffbrett offen), nur 5 Reihen.
+    const auto spacingFor = [&area] (int rows) { return juce::jmin (area.getHeight() / (2.0f * (float) rows * rowHeight + 1.0f), area.getWidth() / 7.0f); };
+    const int rowsAroundCentre = spacingFor (3) >= 40.0f ? 3 : 2;
+    spacing = spacingFor (rowsAroundCentre);
     const float halfWidth = (area.getWidth() / spacing - 1.0f) * 0.5f;
     const auto centre = area.getCentre();
 
@@ -325,9 +327,8 @@ void TonnetzComponent::paint (juce::Graphics& g)
             g.drawEllipse (circle (n.pos, r + 3.0f), 1.5f);
         }
 
-        auto label = theory::noteName (p, view.spelling, view.german);
-        if (view.pitchMode && valid)
-            label << (note / 12 - 2);
+        const auto label = view.pitchMode && valid ? theory::noteNameWithOctave (note, view.spelling, view.german)
+                                                   : theory::noteName (p, view.spelling, view.german);
         g.setColour (inScale && valid ? Colours::black.withAlpha (0.85f) : Colours::white.withAlpha (0.5f));
         g.setFont (FontOptions (spacing * (label.length() > 3 ? 0.16f : 0.2f)).withStyle ("Bold"));
         g.drawText (label, circle (n.pos, r), Justification::centred, false);

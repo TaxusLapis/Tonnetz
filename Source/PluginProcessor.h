@@ -43,6 +43,10 @@ public:
     theory::Scale currentScale() const;
     void setScale (const theory::Scale&);
 
+    // Gitarrenstimmung des Griffbretts (MIDI-Noten, tiefste Saite zuerst); wird im Projekt gespeichert.
+    std::vector<int> guitarTuning() const;
+    void setGuitarTuning (const std::vector<int>&);
+
     int intParam (const char* id) const { return (int) apvts.getRawParameterValue (id)->load(); }
 
     // Wie oft jede Tonklasse unter den letzten 64 Note-Ons vorkam (für "Tonart erkennen").
@@ -55,8 +59,9 @@ public:
 private:
     void setParam (const char* id, int value);
 
-    mutable juce::CriticalSection scaleLock;
+    mutable juce::CriticalSection stateLock;   // schützt die beiden Zustände, die kein Parameter sind
     theory::Scale customScale { "Neue Skala", "Eigene", 1 };
+    std::vector<int> tuning = theory::guitarTunings().front().notes;
 
     std::array<std::atomic<int>, 64> recentNotes {};
     std::atomic<unsigned> recentCount { 0 };

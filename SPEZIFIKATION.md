@@ -84,6 +84,22 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 - **A6.4 Speicherort:** `Dokumente\Tonnetz\Skalen\<Kategorie>\<Name>.json` (lesbares Textformat). Die aktive Skala wird zusätzlich im Ableton-Projekt gespeichert, damit es auch auf einem anderen Rechner richtig öffnet.
 - **A6.5 Tonraster:** Nur 12-Ton-Raster, keine Viertel- oder Mikrotöne.
 
+### A7 Gitarrengriffbrett
+
+- **A7.1 Ort:** Aufklappbar über den Knopf „Griffbrett“ in der Kopfleiste, zwischen Tonnetz und Klaviatur. Solange es offen ist, wird das Tonnetz kleiner.
+- **A7.2 Darstellung:**
+  - Schematisch: gleich breite Bünde 0–15, Bundmarkierungen auf 3, 5, 7, 9, 12 (doppelt) und 15.
+  - Jede Bundstelle zeigt ihren Ton in der Tonfarbe mit Namen. Leiterfremde Töne sind abgedunkelt, aber spielbar. Der Grundton trägt einen Ring.
+  - Saitennamen mit Oktave am Sattel, Oktavzählung wie in Ableton (C3 = 60).
+- **A7.3 Klicks:** Ein Klick spielt genau diese Tonhöhe, solange die Maus gedrückt ist. Ziehen spielt ein Glissando. Hover leuchtet in Tonnetz und Klaviatur mit und umgekehrt.
+- **A7.4 Feedback:** Klingt eine Note, leuchten alle Stellen dieser Tonklasse schwach, die Stellen mit genau dieser Tonhöhe kräftig (Zustandsfarben „geklickt“ bzw. „MIDI-Eingang“).
+- **A7.5 Stimmung:**
+  - Frei einstellbar über ein Feld mit Notennamen und Oktave, tiefste Saite zuerst, z. B. `E1 A1 D2 G2 H2 E3`. Die Zahl der Einträge ist die Saitenzahl (1–10).
+  - Auswahlliste: Standard, Drop D, Halbton tiefer, DADGAD, Open G, Open D, 7-Saiter, Bass 4-saitig, Bass 5-saitig.
+  - Ungültige Eingaben werden rot markiert und nicht übernommen.
+  - Die Stimmung wird im Projekt gespeichert.
+- **A7.6 Ausrichtung:** Umschaltbar zwischen „Tabulatur“ (hohe Saite oben) und „Spielerblick“ (tiefe Saite oben), dazu „Linkshänder“ (Sattel rechts). Persönliche Einstellung für alle Projekte, wie die Farben.
+
 ## 4 Benutzung in Ableton
 
 1. **MIDI-Spur 1:** „Tonnetz“ als Instrument laden.
@@ -96,14 +112,15 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 | Datei | Aufgabe |
 |---|---|
 | `CMakeLists.txt` | Projektbeschreibung: lädt JUCE, definiert Plugin und Test-Programm. |
-| `Source/Theory.*` | Reine Musiktheorie ohne Oberfläche: Skalen, Notennamen und Vorzeichen, Dreiklang-Erkennung, Stufen, Tonart-Erkennung, Formel-Parser. |
+| `Source/Theory.*` | Reine Musiktheorie ohne Oberfläche: Skalen, Notennamen und Vorzeichen, Dreiklang-Erkennung, Stufen, Tonart-Erkennung, Formel-Parser, Gitarrenstimmungen. |
 | `Source/ScaleLibrary.*` | Werks- und Benutzer-Skalen: Laden, Speichern, Umbenennen, Löschen, Kategorien, Blättern. |
 | `Source/PluginProcessor.*` | Audio/MIDI-Teil: Parameter, MIDI-Zusammenführung, Speichern im Projekt. |
 | `Source/PluginEditor.*` | Fensteraufbau: Kopfleiste, Designer, Tonnetz, Klaviatur. |
 | `Source/TonnetzComponent.*` | Zeichnen und Klicken im Tonnetz. |
 | `Source/KeyboardComponent.*` | JUCE-Klaviatur, erweitert um Tonfarben, Namen, Hover und Skalen-Abdunklung. |
 | `Source/ScaleDesigner.*` | Oberfläche des Tonleiter-Designers. |
-| `Tests/TheoryTests.cpp` | Selbsttests der Musiktheorie; erzeugt zusätzlich Bildschirmfotos der Oberfläche zur Kontrolle. |
+| `Source/FretboardComponent.*` | Zeichnen und Klicken im Gitarrengriffbrett, Bedienung von Stimmung und Ausrichtung. |
+| `Tests/TonnetzTests.cpp` | Selbsttests der Musiktheorie; erzeugt zusätzlich Bildschirmfotos der Oberfläche zur Kontrolle. |
 
 ## 6 Umsetzungsplan
 
@@ -117,6 +134,7 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 | P5 | Kopfleiste und Einstellungen | Tonart, Skala ◀ ▶, Erkennen, Velocity, Oktave, Namen, Farben. |
 | P6 | Tonleiter-Designer und Bibliothek | Eigene Skala anlegen, speichern, umbenennen, löschen, blättern; Projekt-Wiederherstellung. |
 | P7 | Abschluss | Release-Build, automatische VST3-Prüfung (pluginval), Test in Ableton, Kurzanleitung. |
+| P8 | Gitarrengriffbrett | Klick und Glissando spielen die richtige Tonhöhe in jeder Ausrichtung; Stimmungen; Projekt-Wiederherstellung. |
 
 Jede Phase wird mit **Was / Womit / Wie / Weshalb** erklärt und als eigener Git-Stand gesichert.
 

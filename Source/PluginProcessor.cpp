@@ -82,7 +82,7 @@ theory::Scale TonnetzProcessor::currentScale() const
     if (index < customScaleIndex)
         return theory::factoryScales()[(size_t) index];
 
-    const juce::ScopedLock lock (scaleLock);
+    const juce::ScopedLock lock (stateLock);
     return customScale;
 }
 
@@ -91,7 +91,7 @@ void TonnetzProcessor::setScale (const theory::Scale& s)
     if (! s.isFactory())
     {
         {
-            const juce::ScopedLock lock (scaleLock);
+            const juce::ScopedLock lock (stateLock);
             customScale = s;
             customScale.mask |= 1;
         }
@@ -99,6 +99,23 @@ void TonnetzProcessor::setScale (const theory::Scale& s)
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
     }
     setParam ("scale", s.isFactory() ? s.factoryIndex : customScaleIndex);
+}
+
+std::vector<int> TonnetzProcessor::guitarTuning() const
+{
+    const juce::ScopedLock lock (stateLock);
+    return tuning;
+}
+
+void TonnetzProcessor::setGuitarTuning (const std::vector<int>& notes)
+{
+    {
+        const juce::ScopedLock lock (stateLock);
+        if (notes == tuning)
+            return;
+        tuning = notes;
+    }
+    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
 }
 
 void TonnetzProcessor::setParam (const char* id, int value)
@@ -115,14 +132,20 @@ void TonnetzProcessor::getStateInformation (juce::MemoryBlock& destination)
 {
     auto state = apvts.copyState();
 
-    juce::ValueTree custom ("CustomScale");
+    juce::ValueTree custom ("CustomScale"), guitar ("Guitar");
     {
-        const juce::ScopedLock lock (scaleLock);
+        const juce::ScopedLock lock (stateLock);
         custom.setProperty ("name", customScale.name, nullptr);
         custom.setProperty ("category", customScale.category, nullptr);
         custom.setProperty ("notes", theory::formatDegrees (customScale.mask), nullptr);
+
+        juce::StringArray notes;
+        for (const int n : tuning)
+            notes.add (juce::String (n));
+        guitar.setProperty ("tuning", notes.joinIntoString (" "), nullptr);   // MIDI-Nummern, sprachneutral
     }
     state.appendChild (custom, nullptr);
+    state.appendChild (guitar, nullptr);
 
     if (const auto xml = state.createXml())
         copyXmlToBinary (*xml, destination);
@@ -143,10 +166,29 @@ void TonnetzProcessor::setStateInformation (const void* data, int size)
     {
         if (const auto mask = theory::parseFormula (custom["notes"].toString()))
         {
-            const juce::ScopedLock lock (scaleLock);
+            const juce::ScopedLock lock (stateLock);
             customScale = { custom["name"].toString(), custom["category"].toString(), *mask };
         }
         state.removeChild (custom, nullptr);
+    }
+
+    if (const auto guitar = state.getChildWithName ("Guitar"); guitar.isValid())
+    {
+        juce::StringArray tokens;
+        tokens.addTokens (guitar["tuning"].toString(), " ", "");
+        tokens.removeEmptyStrings();
+
+        std::vector<int> notes;
+        for (const auto& t : tokens)
+            if (t.containsOnly ("0123456789") && t.getIntValue() <= 127)
+                notes.push_back (t.getIntValue());
+
+        if (! notes.empty() && notes.size() <= 10 && notes.size() == (size_t) tokens.size())   // sonst Standard behalten
+        {
+            const juce::ScopedLock lock (stateLock);
+            tuning = notes;
+        }
+        state.removeChild (guitar, nullptr);
     }
     apvts.replaceState (state);
 }

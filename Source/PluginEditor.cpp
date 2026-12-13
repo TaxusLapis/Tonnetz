@@ -76,7 +76,8 @@ TonnetzEditor::TonnetzEditor (TonnetzProcessor& p)
     : AudioProcessorEditor (p), proc (p),
       tonnetz (p.clickState, view),
       keyboard (p.clickState, view),
-      designer (p, library, view, [this] { rebuildScaleBox(); })
+      designer (p, library, view, [this] { rebuildScaleBox(); }),
+      fretboard (p, settings.getObject(), view)
 {
     using namespace juce;
 
@@ -108,6 +109,11 @@ TonnetzEditor::TonnetzEditor (TonnetzProcessor& p)
     designerButton.setTooltip ("Tonleiter-Designer auf- und zuklappen");
     designerButton.setClickingTogglesState (true);
     designerButton.onClick = [this] { setDesignerOpen (designerButton.getToggleState()); };
+
+    fretboardButton.setButtonText ("Griffbrett");
+    fretboardButton.setTooltip ("Gitarrengriffbrett auf- und zuklappen");
+    fretboardButton.setClickingTogglesState (true);
+    fretboardButton.onClick = [this] { setFretboardOpen (fretboardButton.getToggleState()); };
 
     infoLabel.setJustificationType (Justification::centredRight);
     infoLabel.setColour (Label::textColourId, Colours::white.withAlpha (0.75f));
@@ -150,11 +156,12 @@ TonnetzEditor::TonnetzEditor (TonnetzProcessor& p)
     keyboardLabel.setJustificationType (Justification::centred);
 
     for (auto* c : std::initializer_list<Component*> { &tonnetz, &keyboard, &keyLabel, &rootBox, &prevScale, &scaleBox,
-                                                       &nextScale, &detectButton, &designerButton, &infoLabel, &octaveLabel,
+                                                       &nextScale, &detectButton, &designerButton, &fretboardButton, &infoLabel, &octaveLabel,
                                                        &octaveSlider, &modeBox, &velocityLabel, &velocitySlider, &namesBox,
                                                        &coloursButton, &clearPathButton, &keyboardDown, &keyboardLabel, &keyboardUp })
         addAndMakeVisible (c);
     addChildComponent (designer);
+    addChildComponent (fretboard);
 
     rebuildScaleBox();
 
@@ -187,23 +194,33 @@ void TonnetzEditor::refreshView()
         v.active[(size_t) n] = proc.clickState.isNoteOnForChannels (0xffff, n) ? 2
                              : proc.inputState.isNoteOnForChannels (0xffff, n) ? 1 : 0;
     v.hoverPc = tonnetz.hoveredPc() >= 0 ? tonnetz.hoveredPc()
-              : keyboard.hoveredNote() >= 0 ? theory::pc (keyboard.hoveredNote()) : -1;
+              : keyboard.hoveredNote() >= 0 ? theory::pc (keyboard.hoveredNote())
+              : fretboard.board.hoveredPc();
     v.colours = settings->colours;
+    v.tuning = proc.guitarTuning();
+    v.lowStringTop = settings->lowStringTop;
+    v.leftHanded = settings->leftHanded;
 
     const int velocity = proc.intParam ("velocity");
     tonnetz.setVelocity (velocity);
+    fretboard.board.setVelocity (velocity);
     keyboard.setVelocity ((float) velocity / 127.0f, false);
 
     const bool pathChanged = tonnetz.updateChordPath (theory::findTriads (v.activePcs()));
     if (v != view)
     {
+        const bool stringsChanged = v.tuning.size() != view.tuning.size();
         view = v;
         updateRootNames();
         updateKeyboardLabel();
         designer.refresh();
+        fretboard.refresh();
         syncScaleBox();
         keyboard.repaint();
         tonnetz.repaint();
+        fretboard.board.repaint();
+        if (stringsChanged && fretboardOpen)
+            resized();   // das Griffbrett braucht mehr oder weniger Höhe
     }
     else if (pathChanged)
     {
@@ -277,7 +294,7 @@ void TonnetzEditor::detectKey()
     const auto key = theory::detectKey (proc.recentHistogram());
     if (! key)
     {
-        infoLabel.setText (utf8 ("Noch keine Noten gespielt – erst spielen, dann erkennen."), juce::dontSendNotification);
+        infoLabel.setText ("Erst Noten spielen", juce::dontSendNotification);
         return;
     }
     proc.setRoot (key->root);
@@ -299,6 +316,15 @@ void TonnetzEditor::setDesignerOpen (bool open)
     designerButton.setToggleState (open, juce::dontSendNotification);
     designer.setVisible (open);
     designer.refresh();
+    resized();
+}
+
+void TonnetzEditor::setFretboardOpen (bool open)
+{
+    fretboardOpen = open;
+    fretboardButton.setToggleState (open, juce::dontSendNotification);
+    fretboard.setVisible (open);
+    fretboard.refresh();
     resized();
 }
 
@@ -326,6 +352,8 @@ void TonnetzEditor::resized()
     detectButton.setBounds (header.removeFromLeft (130));
     header.removeFromLeft (6);
     designerButton.setBounds (header.removeFromLeft (96));
+    header.removeFromLeft (6);
+    fretboardButton.setBounds (header.removeFromLeft (96));
     header.removeFromLeft (10);
     infoLabel.setBounds (header);
 
@@ -353,6 +381,10 @@ void TonnetzEditor::resized()
     coloursButton.setBounds (strip.removeFromLeft (72));
     strip.removeFromLeft (8);
     clearPathButton.setBounds (strip.removeFromLeft (96));
+
+    if (fretboardOpen)   // zwischen Tonnetz und Bedienleiste; das Tonnetz gibt den Platz ab
+        fretboard.setBounds (r.removeFromBottom (FretboardPanel::heightFor ((int) view.tuning.size(),
+                                                                            juce::roundToInt ((float) getHeight() * 0.03f))));
 
     tonnetz.setBounds (r);
 }

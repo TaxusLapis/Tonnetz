@@ -76,9 +76,8 @@ void KeyboardComponent::drawKey (int note, juce::Graphics& g, juce::Rectangle<fl
     g.fillRoundedRectangle (key.withTrimmedTop (key.getHeight() - stripHeight).reduced (3.0f), 2.0f);
 
     // Notenname direkt über dem Streifen; auf C zusätzlich die Oktave wie in Ableton (C3 = 60)
-    auto name = theory::noteName (p, view.spelling, view.german);
-    if (p == 0)
-        name << (note / 12 - 2);
+    const auto name = p == 0 ? theory::noteNameWithOctave (note, view.spelling, view.german)
+                             : theory::noteName (p, view.spelling, view.german);
     const bool darkText = ! black || noteState != 0;
     g.setColour (darkText ? Colours::black.withAlpha (inScale ? 0.85f : 0.6f)
                           : Colours::white.withAlpha (inScale ? 0.9f : 0.45f));

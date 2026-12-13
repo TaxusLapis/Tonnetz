@@ -352,6 +352,102 @@ juce::String formatSteps (PcMask mask)
     return steps.joinIntoString ("-");
 }
 
+juce::String noteNameWithOctave (int note, const Spelling& s, bool german)
+{
+    const int natural = note - s.accidental[(size_t) pc (note)];   // Tonhöhe des Stammtons
+    const int octave = (natural >= 0 ? natural / 12 : (natural - 11) / 12) - 2;
+    return noteName (note, s, german) + juce::String (octave);
+}
+
+std::optional<int> parseNote (const juce::String& text, bool german)
+{
+    auto t = text.trim().toLowerCase();
+    if (t.isEmpty())
+        return {};
+
+    const auto first = t[0];
+    int pitch = 0;
+    if (first == 'h')
+        pitch = 11;
+    else if (first == 'b')
+        pitch = german ? 10 : 11;   // deutsches B = englisches Bb
+    else if (const int l = juce::String ("cdefga").indexOfChar (first); l >= 0)
+        pitch = letterPc[l];
+    else
+        return {};
+
+    t = t.substring (1);
+    int accidental = 0;
+    for (;;)
+    {
+        if (t.startsWith ("#"))                                 { ++accidental; t = t.substring (1); }
+        else if (t.startsWith ("is"))                           { ++accidental; t = t.substring (2); }
+        else if (t.startsWith ("es"))                           { --accidental; t = t.substring (2); }
+        else if (t.startsWith ("s") && (first == 'a' || first == 'e')) { --accidental; t = t.substring (1); }   // As, Es
+        else if (t.startsWith ("b"))                            { --accidental; t = t.substring (1); }
+        else break;
+    }
+
+    const bool negative = t.startsWith ("-");
+    const auto digits = negative ? t.substring (1) : t;
+    if (std::abs (accidental) > 2 || digits.isEmpty() || digits.length() > 2 || ! digits.containsOnly ("0123456789"))
+        return {};
+
+    const int note = 12 * ((negative ? -1 : 1) * digits.getIntValue() + 2) + pitch + accidental;
+    if (note < 0 || note > 127)
+        return {};
+    return note;
+}
+
+const std::vector<Tuning>& guitarTunings()
+{
+    static const std::vector<Tuning> tunings {
+        { "Standard", { 40, 45, 50, 55, 59, 64 } },
+        { "Drop D", { 38, 45, 50, 55, 59, 64 } },
+        { "Halbton tiefer", { 39, 44, 49, 54, 58, 63 } },
+        { "DADGAD", { 38, 45, 50, 55, 57, 62 } },
+        { "Open G", { 38, 43, 50, 55, 59, 62 } },
+        { "Open D", { 38, 45, 50, 54, 57, 62 } },
+        { "7-Saiter", { 35, 40, 45, 50, 55, 59, 64 } },
+        { "Bass 4-saitig", { 28, 33, 38, 43 } },
+        { "Bass 5-saitig", { 23, 28, 33, 38, 43 } },
+    };
+    return tunings;
+}
+
+std::optional<std::vector<int>> parseTuning (const juce::String& text, bool german)
+{
+    juce::StringArray tokens;
+    tokens.addTokens (text, " ,;", "");
+    tokens.removeEmptyStrings();
+    if (tokens.isEmpty() || tokens.size() > 10)
+        return {};
+
+    std::vector<int> notes;
+    for (const auto& token : tokens)
+    {
+        const auto note = parseNote (token, german);
+        if (! note)
+            return {};
+        notes.push_back (*note);
+    }
+    return notes;
+}
+
+juce::String stringName (int note, bool german)
+{
+    static const Spelling plain = spell (0, factoryScales()[0].mask);   // C-Dur: Stammtöne sowie Des Es Fis As B
+    return noteNameWithOctave (note, plain, german);
+}
+
+juce::String formatTuning (const std::vector<int>& notes, bool german)
+{
+    juce::StringArray names;
+    for (const int n : notes)
+        names.add (stringName (n, german));
+    return names.joinIntoString (" ");
+}
+
 juce::String formatDegrees (PcMask mask)
 {
     juce::StringArray degrees;

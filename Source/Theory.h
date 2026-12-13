@@ -63,4 +63,22 @@ std::optional<Key> detectKey (const std::array<float, 12>& pitchClassHistogram);
 std::optional<PcMask> parseFormula (const juce::String&);
 juce::String formatSteps (PcMask);
 juce::String formatDegrees (PcMask);
+
+// Notenname mit Oktave in Abletons Zählung (C3 = 60). Die Oktave gehört zum Buchstaben: Ces3 klingt wie H2.
+juce::String noteNameWithOctave (int note, const Spelling&, bool german);
+// "Fis2", "F#2", "Es-1", deutsch "H2"/"B2" bzw. englisch "B2"/"Bb2" -> MIDI-Note 0–127
+std::optional<int> parseNote (const juce::String&, bool german);
+
+// Gitarrenstimmung: MIDI-Noten der Saiten, tiefste Saite zuerst.
+struct Tuning
+{
+    juce::String name;
+    std::vector<int> notes;
+};
+
+const std::vector<Tuning>& guitarTunings();   // Standard zuerst
+std::optional<std::vector<int>> parseTuning (const juce::String&, bool german);   // 1–10 Saiten
+// Saiten heißen unabhängig von der Tonart (die H-Saite bleibt H2, auch in es-Moll, wo der Ton Ces heißt).
+juce::String stringName (int note, bool german);
+juce::String formatTuning (const std::vector<int>&, bool german);
 } // namespace theory

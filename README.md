@@ -1,7 +1,7 @@
 # Tonnetz
 
-VST3-Instrument und Standalone-Programm für Windows: ein klickbares **Tonnetz** mit **Klaviatur**,
-die sich der gewählten Tonart anpassen, und ein **Tonleiter-Designer** für eigene Skalen.
+VST3-Instrument und Standalone-Programm für Windows: ein klickbares **Tonnetz** mit **Klaviatur** und
+aufklappbarem **Gitarrengriffbrett**, die sich der gewählten Tonart anpassen, und ein **Tonleiter-Designer** für eigene Skalen.
 Jeder Klick sendet MIDI an die DAW. Die vollständige Anforderungsliste steht in [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
 ## Installation
@@ -23,7 +23,10 @@ Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS W
 
 1. **MIDI-Spur 1:** „Tonnetz“ als Instrument laden (Kategorie *Plug-Ins → VST3 → Eigenbau*).
 2. **MIDI-Spur 2:** das Instrument laden, das klingen soll. *MIDI From* = Spur 1 (z. B. „1-Tonnetz“), darunter „Tonnetz“; *Monitor* = **In**.
-3. Klicks im Tonnetz oder auf der Klaviatur spielen jetzt das Instrument auf Spur 2.
+   Wichtig: im unteren Feld wirklich „Tonnetz“ wählen, nicht „Pre FX“ oder „Post FX“. Die beiden reichen nur die
+   Keyboard-Noten weiter, die Klicks entstehen erst im Plugin.
+3. Klicks im Tonnetz, auf der Klaviatur oder auf dem Griffbrett spielen jetzt das Instrument auf Spur 2.
+   Zum Aufnehmen Spur 2 scharfschalten (Strg+Klick auf Arm, wenn Spur 1 ebenfalls scharf bleiben soll).
 4. Ein MIDI-Keyboard oder Clips auf Spur 1 werden im Tonnetz angezeigt und ebenfalls an Spur 2 weitergereicht
    (Spur 1 dafür scharfschalten).
 
@@ -31,9 +34,9 @@ Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS W
 
 | Was | Wie |
 |---|---|
-| Ton spielen | Knoten im Tonnetz oder Taste anklicken; klingt, solange die Maustaste gedrückt ist |
+| Ton spielen | Knoten im Tonnetz, Taste oder Bundstelle anklicken; klingt, solange die Maustaste gedrückt ist |
 | Intervall / Dreiklang | Kante (Quinte, große oder kleine Terz) bzw. Dreieck (Dur oder Moll) anklicken |
-| Glissando | Mit gedrückter Maustaste über Knoten, Kanten, Dreiecke oder Tasten ziehen |
+| Glissando | Mit gedrückter Maustaste über Knoten, Kanten, Dreiecke, Tasten oder Bünde ziehen |
 | Tonart | Grundton und Skala oben wählen (◀ ▶ blättert), beides ist in Ableton automatisierbar |
 | Tonart erkennen | Erst einige Noten spielen, dann den Knopf drücken (erkennt Dur/Moll) |
 | Oktave / Modus | *Ab Grundton*: alle Töne in der Oktave ab dem Grundton. *Echte Tonhöhen*: jeder Knoten hat seine eigene Höhe (rechts +7, rechts oben +4, rechts unten +3) |
@@ -42,6 +45,20 @@ Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS W
 | Akkordpfad | Die letzten 8 Akkorde als verblassende Spur; *Pfad löschen* setzt sie zurück |
 
 Leitereigene Dreiecke tragen ihre Stufe (I, ii, ♭VI …). Leiterfremde Töne sind abgedunkelt, aber spielbar.
+
+## Gitarrengriffbrett
+
+*Griffbrett* klappt es zwischen Tonnetz und Klaviatur auf. Bünde 0–15, jede Stelle zeigt ihren Ton in der Tonfarbe;
+leiterfremde Töne sind klein und dunkel. Klingt eine Note, leuchten die Stellen mit genau dieser Tonhöhe kräftig,
+alle anderen Stellen desselben Tons tragen einen farbigen Rand.
+
+- **Stimmung:** aus der Liste (Standard, Drop D, Halbton tiefer, DADGAD, Open G, Open D, 7-Saiter, Bass 4/5)
+  oder frei im Feld daneben, tiefste Saite zuerst mit Oktave wie in Ableton: `E1 A1 D2 G2 H2 E3`.
+  Die Zahl der Einträge ist die Saitenzahl (1–10). Die Stimmung wird im Projekt gespeichert.
+- **Ausrichtung:** *Tabulatur* (hohe Saite oben) oder *Spielerblick* (tiefe Saite oben), dazu *Linkshänder*
+  (Sattel rechts). Gilt als persönliche Einstellung für alle Projekte.
+
+Oktavzählung wie in Ableton: C3 = MIDI 60, die tiefe E-Saite der Gitarre ist also E1.
 
 ## Tonleiter-Designer
 
@@ -67,7 +84,7 @@ cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release --target Tonnetz_VST3 Tonnetz_Standalone
 ```
 
-Selbsttests (Musiktheorie, Bibliothek, MIDI-Fluss, Klicks, Dialoge), optional mit Bildschirmfotos in `build\snapshots`:
+Selbsttests (Musiktheorie, Bibliothek, MIDI-Fluss, Klicks in Tonnetz und Griffbrett, Dialoge), optional mit Bildschirmfotos in `build\snapshots`:
 
 ```powershell
 cmake --build build --config Debug --target TonnetzTests; .\build\TonnetzTests_artefacts\Debug\TonnetzTests.exe build\snapshots

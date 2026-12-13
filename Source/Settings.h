@@ -3,7 +3,7 @@
 #include <juce_data_structures/juce_data_structures.h>
 #include <juce_graphics/juce_graphics.h>
 
-// Persönliche Einstellungen, die für alle Projekte gelten (die vier Zustandsfarben).
+// Persönliche Einstellungen, die für alle Projekte gelten: die vier Zustandsfarben und die Griffbrett-Ausrichtung.
 // Datei: %APPDATA%\Tonnetz\Tonnetz.settings. Über juce::SharedResourcePointer teilen sich alle
 // geöffneten Tonnetz-Fenster ein einziges Objekt.
 struct Settings
@@ -19,6 +19,16 @@ struct Settings
 
         for (size_t i = 0; i < colours.size(); ++i)
             colours[i] = juce::Colour::fromString (file->getValue (keys[i], defaults[i].toString()));
+        lowStringTop = file->getBoolValue ("fretboardLowStringTop", false);
+        leftHanded = file->getBoolValue ("fretboardLeftHanded", false);
+    }
+
+    void setFretboardLayout (bool lowTop, bool lefty)
+    {
+        lowStringTop = lowTop;
+        leftHanded = lefty;
+        file->setValue ("fretboardLowStringTop", lowTop);
+        file->setValue ("fretboardLeftHanded", lefty);
     }
 
     void setColour (size_t index, juce::Colour c)
@@ -28,6 +38,8 @@ struct Settings
     }
 
     std::array<juce::Colour, 4> colours;   // geklickt, MIDI-Eingang, Akkord, Pfad
+    bool lowStringTop = false;             // Griffbrett: tiefe Saite oben (Spielerblick) statt unten (Tabulatur)
+    bool leftHanded = false;               // Griffbrett: Sattel rechts
 
 private:
     static constexpr const char* keys[4] = { "colourClicked", "colourIncoming", "colourChord", "colourPath" };

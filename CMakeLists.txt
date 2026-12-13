@@ -13,6 +13,7 @@ FetchContent_Declare(JUCE
 FetchContent_MakeAvailable(JUCE)
 
 set(TONNETZ_SOURCES
+    Source/FretboardComponent.cpp
     Source/KeyboardComponent.cpp
     Source/PluginEditor.cpp
     Source/PluginProcessor.cpp

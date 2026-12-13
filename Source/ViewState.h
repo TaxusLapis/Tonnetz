@@ -16,8 +16,10 @@ struct ViewState
     theory::Spelling spelling;
     bool german = true, pitchMode = false, modified = false;
     std::array<juce::uint8, 128> active {};    // je MIDI-Note: 0 = aus, 1 = MIDI-Eingang, 2 = Klick
-    int hoverPc = -1;                          // Tonklasse unter der Maus, in Tonnetz oder Klaviatur
+    int hoverPc = -1;                          // Tonklasse unter der Maus, in Tonnetz, Klaviatur oder Griffbrett
     std::array<juce::Colour, 4> colours;
+    std::vector<int> tuning = theory::guitarTunings().front().notes;   // Gitarrensaiten, tiefste zuerst
+    bool lowStringTop = false, leftHanded = false;                        // Ausrichtung des Griffbretts
 
     int baseNote() const { return 12 * (octave + 2) + root; }   // Grundton in der gewählten Oktave (C3 = 60)
 
