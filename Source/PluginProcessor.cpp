@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 namespace
 {
@@ -152,7 +153,7 @@ void TonnetzProcessor::setStateInformation (const void* data, int size)
 
 juce::AudioProcessorEditor* TonnetzProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor (*this);
+    return new TonnetzEditor (*this);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

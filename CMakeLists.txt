@@ -13,9 +13,13 @@ FetchContent_Declare(JUCE
 FetchContent_MakeAvailable(JUCE)
 
 set(TONNETZ_SOURCES
+    Source/KeyboardComponent.cpp
+    Source/PluginEditor.cpp
     Source/PluginProcessor.cpp
+    Source/ScaleDesigner.cpp
     Source/ScaleLibrary.cpp
-    Source/Theory.cpp)
+    Source/Theory.cpp
+    Source/TonnetzComponent.cpp)
 
 # Ableton lädt keine VST3-MIDI-Effekte: darum "Instrument" mit MIDI-Ein- und -Ausgang und stillem Audio.
 juce_add_plugin(Tonnetz
@@ -49,7 +53,8 @@ target_link_libraries(Tonnetz
 # Testprogramm: dieselben Quelltexte, aber als Konsolenprogramm, das sich selbst prüft.
 juce_add_console_app(TonnetzTests PRODUCT_NAME "TonnetzTests")
 target_sources(TonnetzTests PRIVATE Tests/TonnetzTests.cpp ${TONNETZ_SOURCES})
-target_compile_definitions(TonnetzTests PRIVATE ${TONNETZ_DEFINITIONS})
+# Nur im Test: Nachrichten selbst abarbeiten, damit Dialoge geöffnet und wieder geschlossen werden können
+target_compile_definitions(TonnetzTests PRIVATE ${TONNETZ_DEFINITIONS} JUCE_MODAL_LOOPS_PERMITTED=1)
 if(MSVC)
     target_compile_options(TonnetzTests PRIVATE /utf-8)
 endif()

@@ -188,12 +188,14 @@ Spelling spell (int root, PcMask relative)
             sharps += a > 0 ? 1 : 0;
         }
 
-    // Was jetzt noch unhandlich ist (Doppelvorzeichen außerhalb der Skala), schlicht mit # oder b schreiben.
+    // Leiterfremde Töne schlicht schreiben: weiße Tasten als Stammton (E statt Fes in es-Moll),
+    // schwarze mit einem # oder b; Doppelvorzeichen gibt es nur für Skalentöne.
     for (int d = 0; d < 12; ++d)
     {
         const int p = pc (root + d);
-        const int limit = has (relative, d) ? 2 : 1;
-        if (std::abs (best.accidental[(size_t) p]) > limit)
+        const bool inScale = has (relative, d);
+        if ((! inScale && (naturalLetter (p) >= 0 || std::abs (best.accidental[(size_t) p]) > 1))
+            || std::abs (best.accidental[(size_t) p]) > 2)
             setSimple (best, p, flats > sharps);
     }
     return best;

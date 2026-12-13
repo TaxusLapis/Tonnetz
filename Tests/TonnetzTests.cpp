@@ -4,6 +4,7 @@
 #include "../Source/Theory.h"
 #include "../Source/ScaleLibrary.h"
 #include "../Source/PluginProcessor.h"
+#include "../Source/PluginEditor.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <iostream>
@@ -46,6 +47,7 @@ void testTheory()
     CHECK (noteName (11, hDur, true) == "H" && noteName (3, hDur, true) == "Dis" && noteName (11, hDur, false) == "B");
     const auto esMoll = spell (3, f[1].mask);
     CHECK (noteName (3, esMoll, true) == "Es" && noteName (11, esMoll, true) == "Ces");
+    CHECK (noteName (4, esMoll, true) == "E" && noteName (4, esMoll, false) == "E");   // leiterfremd, weiße Taste
     const auto gisMoll = spell (8, f[1].mask);  // gis-Moll (5 #) statt as-Moll (7 b)
     CHECK (noteName (8, gisMoll, true) == "Gis");
     const auto gisHarm = spell (8, f[13].mask); // Leitton von gis-Moll harmonisch ist Fisis
@@ -171,15 +173,174 @@ void testProcessor()
     restored.setScale (theory::factoryScales()[24]);
     CHECK (restored.currentScale().name == "Hirajoshi" && restored.intParam ("scale") == 24);
 }
+
+void snapshot (juce::Component& c, const juce::File& file)
+{
+    if (file == juce::File())
+        return;
+    const auto image = c.createComponentSnapshot (c.getLocalBounds());
+    file.deleteFile();
+    juce::FileOutputStream out (file);
+    CHECK (juce::PNGImageFormat().writeImageToStream (image, out));
+}
+
+void setChoice (TonnetzProcessor& proc, const char* id, int index)
+{
+    auto* p = proc.apvts.getParameter (id);
+    p->setValueNotifyingHost (p->convertTo0to1 ((float) index));
+}
+
+template <typename T>
+T* findChild (juce::Component& parent, const juce::String& buttonText = {})
+{
+    for (auto* child : parent.getChildren())
+    {
+        if (auto* match = dynamic_cast<T*> (child))
+            if constexpr (std::is_base_of_v<juce::Button, T>)
+            {
+                if (match->getButtonText() == buttonText)
+                    return match;
+            }
+            else
+                return match;
+
+        if (auto* found = findChild<T> (*child, buttonText))
+            return found;
+    }
+    return nullptr;
+}
+
+juce::MouseEvent mouseAt (juce::Component& c, juce::Point<float> p)
+{
+    const auto now = juce::Time::getCurrentTime();
+    return { juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys::leftButtonModifier, 1.0f, 0.0f, 0.0f,
+             0.0f, 0.0f, &c, &c, now, p, now, 1, false };
+}
+
+// Klicks ins Tonnetz: Mittelknoten = Grundton, Dreieck rechts oben = Dur-Dreiklang, Loslassen beendet alles.
+void testTonnetzClicks()
+{
+    juce::MidiKeyboardState clicks;
+    ViewState view;   // C-Dur, Oktave 3 -> Grundton C3 = MIDI 60, Modus "Ab Grundton"
+    view.scaleAbs = theory::factoryScales()[0].mask;
+    TonnetzComponent tonnetz (clicks, view);
+    tonnetz.setBounds (0, 0, 800, 400);
+
+    const auto centre = juce::Point<float> (400.0f, 200.0f);
+    const float s = 384.0f / (6.0f * std::sqrt (3.0f) * 0.5f + 1.0f);   // Knotenabstand bei 400 px Höhe
+    const auto down = [&] (juce::Point<float> p) { tonnetz.mouseDown (mouseAt (tonnetz, p)); };
+    const auto up = [&] { tonnetz.mouseUp (mouseAt (tonnetz, centre)); };
+    const auto sounding = [&clicks]
+    {
+        std::vector<int> notes;
+        for (int n = 0; n < 128; ++n)
+            if (clicks.isNoteOn (1, n))
+                notes.push_back (n);
+        return notes;
+    };
+
+    down (centre);
+    CHECK ((sounding() == std::vector<int> { 60 }));
+    up();
+    CHECK (sounding().empty());
+
+    down (centre + juce::Point<float> (0.5f * s, -s * std::sqrt (3.0f) / 6.0f));   // Schwerpunkt des Dur-Dreiecks
+    CHECK ((sounding() == std::vector<int> { 60, 64, 67 }));
+    tonnetz.mouseDrag (mouseAt (tonnetz, centre + juce::Point<float> (s, 0.0f)));    // Glissando zum Knoten G
+    CHECK ((sounding() == std::vector<int> { 67 }));
+    up();
+    CHECK (sounding().empty());
+
+    view.pitchMode = true;   // echte Tonhöhen: links vom Mittelknoten liegt die Quinte darunter (F2 = 53)
+    down (centre - juce::Point<float> (s, 0.0f));
+    CHECK ((sounding() == std::vector<int> { 53 }));
+    up();
+}
+
+// Baut das Plugin-Fenster ohne DAW auf und speichert Bildschirmfotos typischer Zustände.
+void testEditor (const juce::File& outDir)
+{
+    const auto file = [&outDir] (const char* name) { return outDir == juce::File() ? juce::File() : outDir.getChildFile (name); };
+
+    TonnetzProcessor proc;
+    std::unique_ptr<TonnetzEditor> editor (dynamic_cast<TonnetzEditor*> (proc.createEditor()));
+    CHECK (editor != nullptr && editor->getWidth() == 1000);
+    if (editor == nullptr)
+        return;
+
+    editor->refreshView();
+    snapshot (*editor, file ("01_c-dur.png"));
+
+    // G-Dur: G-Dur-Dreiklang geklickt, E kommt per MIDI dazu -> G-Dur und e-Moll klingen
+    proc.setRoot (7);
+    for (const int n : { 67, 71, 74 })
+        proc.clickState.noteOn (1, n, 0.8f);
+    proc.inputState.noteOn (1, 64, 0.8f);
+    editor->refreshView();
+    snapshot (*editor, file ("02_g-dur_akkorde.png"));
+    proc.clickState.allNotesOff (0);
+    proc.inputState.allNotesOff (0);
+
+    // Designer offen, Hirajoshi auf D, echte Tonhöhen
+    proc.setRoot (2);
+    proc.setScale (theory::factoryScales()[24]);
+    setChoice (proc, "octaveMode", 1);
+    editor->setDesignerOpen (true);
+    editor->refreshView();
+    snapshot (*editor, file ("03_designer_hirajoshi.png"));
+
+    // Dialog "Speichern unter…" öffnet im Plugin-Fenster und verschwindet nach "Abbrechen" wieder
+    if (auto* button = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Speichern unter…")))
+        button->onClick();
+    auto* dialog = findChild<juce::AlertWindow> (*editor);
+    CHECK (dialog != nullptr && dialog->getTextEditorContents ("category") == "Eigene");
+    snapshot (*editor, file ("05_dialog_speichern.png"));
+    if (dialog != nullptr)
+        dialog->exitModalState (0);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+    CHECK (findChild<juce::AlertWindow> (*editor) == nullptr);
+
+    // Farbdialog als Sprechblase über dem Plugin-Fenster
+    if (auto* button = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Farben…")))
+        button->onClick();
+    auto* callout = findChild<juce::CallOutBox> (*editor);
+    CHECK (callout != nullptr);
+    snapshot (*editor, file ("06_farben.png"));
+    if (callout != nullptr)
+        callout->dismiss();
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+    CHECK (findChild<juce::CallOutBox> (*editor) == nullptr);
+
+    // Englische Namen, es-Moll, gespielt: es-Moll-Dreiklang
+    setChoice (proc, "noteNames", 1);
+    setChoice (proc, "octaveMode", 0);
+    proc.setRoot (3);
+    proc.setScale (theory::factoryScales()[1]);
+    editor->setDesignerOpen (false);
+    for (const int n : { 63, 66, 70 })
+        proc.clickState.noteOn (1, n, 0.8f);
+    editor->refreshView();
+    snapshot (*editor, file ("04_englisch_es-moll.png"));
+    proc.clickState.allNotesOff (0);
+}
 } // namespace
 
-int main()
+int main (int argc, char* argv[])
 {
     const juce::ScopedJuceInitialiser_GUI juceInit;
+
+    juce::File snapshotDir;
+    if (argc > 1)
+    {
+        snapshotDir = juce::File::getCurrentWorkingDirectory().getChildFile (juce::String::fromUTF8 (argv[1]));
+        snapshotDir.createDirectory();
+    }
 
     testTheory();
     testLibrary();
     testProcessor();
+    testTonnetzClicks();
+    testEditor (snapshotDir);
 
     std::cout << (failures == 0 ? "ALLE TESTS OK" : "TESTS FEHLGESCHLAGEN") << " (" << failures << " Fehler)\n";
     return failures == 0 ? 0 : 1;
