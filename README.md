@@ -103,3 +103,18 @@ Die Anleitung entsteht aus `docs/anleitung/Tonnetz-Anleitung.html`; die Bilder d
 ```powershell
 $d = "$PWD\docs\anleitung"; Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "--headless=new --no-pdf-header-footer --user-data-dir=`"$env:TEMP\tonnetz-edge`" --print-to-pdf=`"$d\Tonnetz-Anleitung.pdf`" `"$d\Tonnetz-Anleitung.html`""
 ```
+
+## Lizenz
+
+Copyright (C) 2026 TaxusLapis
+
+Tonnetz ist freie Software: Du darfst es unter den Bedingungen der GNU Affero General Public License,
+Version 3, wie von der Free Software Foundation veröffentlicht, weitergeben und verändern.
+Es wird ohne jede Gewährleistung bereitgestellt. Den Volltext enthält [LICENSE](LICENSE).
+
+Das fertige Plugin enthält das JUCE Framework (hier unter AGPLv3 genutzt) und weitere Bibliotheken,
+etwa das VST3 SDK von Steinberg (MIT). Deren Lizenzhinweise stehen in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) und gehören zu jeder Weitergabe des Plugins dazu.
+Wer das kompilierte Plugin weitergibt, muss auch den Quelltext mitgeben oder zugänglich machen (AGPLv3, Abschnitt 6).
+
+Der Code ist überwiegend mit Claude (Anthropic) erzeugt; Claude ist in der Git-Historie als Autor eingetragen.
