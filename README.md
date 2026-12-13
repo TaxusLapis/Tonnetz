@@ -1,3 +1,8 @@
+##Vorwort:
+
+Dieses Plugin ist durch claude mit dem Modell Opus 5.5 erstellt worden, von mir kam nur die Anforderung. Basierend auf meinem Wunsch Tonleitern/Tonarten, die Zusammenhänge zwischen diesen und wie Akkorde eigentlich Aussehen zu verstehen. Das Plugin dient nur für mich als Werkzeug und Lernhilfe für Harmonien. Es bestehen kein Anspruch auf Vollständigkeit und keine Monetarisierungsabsichten.
+Wenn es jemandem hilft beim Musikmachen wunderbar. Wenn nicht, auch gut. 
+
 # Tonnetz
 
 VST3-Instrument und Standalone-Programm für Windows: ein klickbares **Tonnetz** mit **Klaviatur** und
