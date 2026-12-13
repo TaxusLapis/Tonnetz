@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tonnetz – Bedienungsanleitung</title>
+<style>
+  @page { size: A4; margin: 17mm 16mm 17mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2026; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 2mm; color: #0b6f9c; letter-spacing: -0.3pt; }
+  h2 { font-size: 15pt; color: #0b6f9c; margin: 7mm 0 2.5mm; padding-bottom: 1.2mm; border-bottom: 1.5px solid #cfe6f1; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 4.5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.2mm; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 10pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 1.6mm 2.2mm; border-bottom: 1px solid #dde3e8; }
+  th { background: #eef5f9; font-weight: 600; }
+  tr { break-inside: avoid; }
+  td:first-child { width: 32%; font-weight: 600; }
+  code, .key { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9.5pt; background: #f1f3f5; padding: 0.2mm 1.2mm; border-radius: 1mm; }
+  figure { margin: 2mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #c9ced4; border-radius: 1.5mm; display: block; }
+  figcaption { font-size: 9pt; color: #5b636d; margin-top: 1.2mm; }
+  .subtitle { font-size: 12.5pt; color: #4b535c; margin-bottom: 1.5mm; }
+  .meta { font-size: 9.5pt; color: #5b636d; margin-bottom: 6mm; }
+  .note { background: #fff6e0; border-left: 3px solid #f0b429; padding: 2.2mm 3mm; margin: 2mm 0 3.5mm; break-inside: avoid; }
+  .tip { background: #e9f6fc; border-left: 3px solid #2ea7d8; padding: 2.2mm 3mm; margin: 2mm 0 3.5mm; break-inside: avoid; }
+  .page-break { break-before: page; }
+  .toc { columns: 2; column-gap: 8mm; font-size: 10pt; margin-bottom: 4mm; padding-left: 5mm; }
+  .swatch { display: inline-block; width: 3mm; height: 3mm; border-radius: 0.6mm; vertical-align: -0.3mm; margin-right: 1mm; }
+</style>
+</head>
+<body>
+
+<h1>Tonnetz</h1>
+<div class="subtitle">Tonnetz, Klaviatur und Gitarrengriffbrett als VST3-Instrument – Bedienungsanleitung</div>
+<div class="meta">Version 0.1.0 · Windows 10/11 (64 Bit) · getestet mit Ableton Live 12</div>
+
+<p><b>Tonnetz</b> zeigt Töne gleichzeitig auf drei Arten: als <b>Tonnetz</b> (Quinten und Terzen als Dreiecksgitter),
+als <b>Klaviatur</b> und als <b>Gitarrengriffbrett</b>. Alle drei passen sich der gewählten Tonart an, sind anklickbar und
+senden MIDI an deine DAW. So siehst du auf einen Blick, welche Taste welcher Bundstelle und welchem Knoten im Tonnetz
+entspricht. Mit dem <b>Tonleiter-Designer</b> legst du eigene, auch exotische Skalen an und verwaltest sie wie Presets
+eines Synthesizers.</p>
+
+<ol class="toc">
+  <li>Lieferumfang und Voraussetzungen</li>
+  <li>Installation</li>
+  <li>Einrichtung in Ableton Live 12</li>
+  <li>Das Fenster im Überblick</li>
+  <li>Spielen</li>
+  <li>Tonart, Skalen und Anzeige</li>
+  <li>Gitarrengriffbrett</li>
+  <li>Tonleiter-Designer</li>
+  <li>Was wird wo gespeichert?</li>
+  <li>Fehlerbehebung</li>
+</ol>
+
+<h2>1 Lieferumfang und Voraussetzungen</h2>
+<table>
+  <tr><th>Datei</th><th>Inhalt</th></tr>
+  <tr><td>Tonnetz.vst3</td><td>Das Plugin (ein Ordner, der als Ganzes kopiert wird)</td></tr>
+  <tr><td>Tonnetz-Anleitung.pdf</td><td>Diese Anleitung</td></tr>
+</table>
+<p>Benötigt werden Windows 10 oder 11 (64 Bit) und eine DAW, die VST3-Instrumente mit MIDI-Ausgang unterstützt.
+Die Anleitung beschreibt Ableton Live 12.</p>
+
+<h2>2 Installation</h2>
+<ol>
+  <li>Die ZIP-Datei entpacken (Rechtsklick → <i>Alle extrahieren…</i>).</li>
+  <li>Ableton schließen.</li>
+  <li>Den Ordner <code>Tonnetz.vst3</code> nach <code>C:\Program Files\Common Files\VST3</code> kopieren.
+      Windows fragt dabei nach Administratorrechten – mit <i>Fortsetzen</i> bestätigen.</li>
+  <li>Ableton starten, <i>Einstellungen → Plug-Ins</i> öffnen, <i>VST3-Plug-In-Systemordner verwenden</i> einschalten
+      und <i>Neu scannen</i> klicken.</li>
+</ol>
+<p>Danach erscheint das Plugin im Browser unter <i>Plug-Ins → VST3 → Eigenbau → Tonnetz</i>.</p>
+<div class="tip"><b>Update:</b> Für eine neuere Version Ableton schließen und den Ordner <code>Tonnetz.vst3</code> einfach
+überschreiben. Projekte, Skalen und Einstellungen bleiben erhalten.</div>
+
+<h2>3 Einrichtung in Ableton Live 12</h2>
+<p>Ableton lädt keine reinen MIDI-Effekte im VST3-Format. Tonnetz ist deshalb ein Instrument, das selbst keinen Klang
+erzeugt, sondern MIDI an eine zweite Spur weitergibt:</p>
+<ol>
+  <li><b>MIDI-Spur 1:</b> „Tonnetz“ laden.</li>
+  <li><b>MIDI-Spur 2:</b> das Instrument laden, das klingen soll (z. B. ein Piano).</li>
+  <li>Auf Spur 2 im Bereich <i>MIDI From</i>: oberes Feld = Spur 1 (z. B. „1-Tonnetz“), unteres Feld = <b>„Tonnetz“</b>.</li>
+  <li>Auf Spur 2 <i>Monitor</i> auf <b>In</b> stellen.</li>
+</ol>
+<div class="note"><b>Wichtig:</b> Im unteren Feld von <i>MIDI From</i> muss „Tonnetz“ stehen, nicht „Pre FX“ oder „Post FX“.
+Diese beiden reichen nur die Noten eines MIDI-Keyboards weiter – die Klicks im Plugin kämen dann nicht an.</div>
+
+<h3>Mit MIDI-Keyboard, Clips oder Computertastatur spielen</h3>
+<p>Spur 1 scharfschalten (Arm). Noten vom MIDI-Keyboard, von Clips auf Spur 1 oder von Abletons Computer-MIDI-Tastatur
+(Taste <span class="key">M</span>) erscheinen dann im Tonnetz, auf der Klaviatur und auf dem Griffbrett und klingen über Spur 2.</p>
+
+<h3>Klicks aufnehmen</h3>
+<p>Spur 2 scharfschalten und die Aufnahme starten – Ableton nimmt alles auf, was über „MIDI From: Tonnetz“ ankommt,
+auch die Klicks. Sollen beide Spuren gleichzeitig scharf sein, mit <span class="key">Strg</span>+Klick auf den
+Arm-Knopf der zweiten Spur.</p>
+
+<h2>4 Das Fenster im Überblick</h2>
+<figure>
+  <img src="uebersicht.png" alt="Hauptfenster mit Tonnetz und Klaviatur">
+  <figcaption>Hauptfenster in C-Dur: Kopfleiste, Tonnetz, Bedienleiste und Klaviatur</figcaption>
+</figure>
+<table>
+  <tr><th>Bereich</th><th>Inhalt</th></tr>
+  <tr><td>Kopfleiste</td><td>Grundton, Skala mit ◀ ▶ zum Blättern, <i>Tonart erkennen</i>, Knöpfe für <i>Designer</i> und <i>Griffbrett</i></td></tr>
+  <tr><td>Tonnetz</td><td>Waagerecht Quinten (+7), nach rechts oben große Terzen (+4), nach rechts unten kleine Terzen (+3).
+      Jedes Dreieck ist ein Dur- oder Moll-Dreiklang. Die Mitte ist immer der Grundton der Tonart.</td></tr>
+  <tr><td>Bedienleiste</td><td>Oktave, Oktavmodus, Velocity, Notennamen (Deutsch/Englisch), <i>Farben…</i>, <i>Pfad löschen</i>,
+      Klaviatur verschieben</td></tr>
+  <tr><td>Klaviatur</td><td>Drei Oktaven, mit ◀ ▶ rechts oben oktavweise verschiebbar</td></tr>
+</table>
+<p>Jede der zwölf Tonklassen hat eine feste Farbe, die in allen drei Ansichten gleich ist. Fährt die Maus über einen Ton,
+leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich an der rechten unteren Ecke vergrößern.</p>
+
+<h2>5 Spielen</h2>
+<table>
+  <tr><th>Aktion</th><th>So geht's</th></tr>
+  <tr><td>Einzelton</td><td>Knoten im Tonnetz, Taste oder Bundstelle anklicken. Der Ton klingt, solange die Maustaste gedrückt ist.</td></tr>
+  <tr><td>Intervall</td><td>Eine Kante im Tonnetz anklicken: Quinte, große oder kleine Terz.</td></tr>
+  <tr><td>Dreiklang</td><td>Ein Dreieck im Tonnetz anklicken: spielt den Dur- oder Moll-Dreiklang.</td></tr>
+  <tr><td>Glissando</td><td>Mit gedrückter Maustaste über Knoten, Kanten, Dreiecke, Tasten oder Bünde ziehen.</td></tr>
+  <tr><td>Anschlagstärke</td><td>Regler <i>Velocity</i> (1–127) in der Bedienleiste; gilt für alle Klicks.</td></tr>
+  <tr><td>Oktave</td><td>Legt fest, in welcher Oktave das Tonnetz spielt (C3 = MIDI-Note 60, wie in Ableton).</td></tr>
+  <tr><td>Oktavmodus</td><td><i>Ab Grundton</i>: jeder Ton erklingt in der Oktave ab dem Grundton.<br>
+      <i>Echte Tonhöhen</i>: jeder Knoten hat seine eigene Tonhöhe und zeigt sie mit Oktavzahl an
+      (rechts +7, rechts oben +4, rechts unten +3 Halbtöne). Knoten außerhalb des MIDI-Bereichs sind grau.</td></tr>
+</table>
+
+<h2>6 Tonart, Skalen und Anzeige</h2>
+<ul>
+  <li><b>Grundton und Skala</b> wählst du in der Kopfleiste. Zur Wahl stehen alle 35 Skalen aus Ableton Live 12 und deine
+      eigenen Skalen. Beide Werte lassen sich in Ableton automatisieren.</li>
+  <li><b>Tonart erkennen:</b> erst einige Noten spielen, dann den Knopf drücken. Erkannt werden Dur- und Moll-Tonarten.</li>
+  <li><b>Leitereigene Töne</b> sind farbig, <b>leiterfremde</b> abgedunkelt – aber weiterhin spielbar.
+      Der Grundton trägt einen weißen Ring.</li>
+  <li><b>Stufen:</b> Leitereigene Dreiecke tragen ihre Stufe (I, ii, ♭VI …), Moll-Dreiklänge in Kleinbuchstaben.</li>
+  <li><b>Akkorde:</b> Klingen die drei Töne eines Dur- oder Moll-Dreiklangs, wird das Dreieck gefüllt und der Name oben links
+      angezeigt (z. B. „a-Moll“). Bei mehr Tönen erscheinen alle enthaltenen Dreiklänge.</li>
+  <li><b>Akkordpfad:</b> Die letzten 8 Akkorde bleiben als verblassende Spur mit Verbindungslinie stehen;
+      <i>Pfad löschen</i> setzt sie zurück.</li>
+  <li><b>Notennamen:</b> Deutsch (H, B, Cis, Es) oder Englisch (B, Bb, C#, Eb). Die Vorzeichen richten sich nach der Tonart
+      (Fis in D-Dur, Ges in Des-Dur).</li>
+</ul>
+<h3>Farben</h3>
+<p>Unter <i>Farben…</i> stellst du vier Farben ein. Sie gelten für alle Projekte:</p>
+<table>
+  <tr><th>Farbe (Voreinstellung)</th><th>Bedeutung</th></tr>
+  <tr><td><span class="swatch" style="background:#ff3d7f"></span>Geklickt</td><td>Töne, die du im Plugin anklickst</td></tr>
+  <tr><td><span class="swatch" style="background:#2ec4ff"></span>MIDI-Eingang</td><td>Töne vom MIDI-Keyboard oder aus Clips</td></tr>
+  <tr><td><span class="swatch" style="background:#ffc23d"></span>Akkord</td><td>Gefüllte Dreiecke und Akkordnamen</td></tr>
+  <tr><td><span class="swatch" style="background:#a98bff"></span>Pfad</td><td>Spur der letzten Akkorde</td></tr>
+</table>
+
+<h2>7 Gitarrengriffbrett</h2>
+<figure>
+  <img src="griffbrett.png" alt="Fenster mit aufgeklapptem Griffbrett">
+  <figcaption>G-Dur mit aufgeklapptem Griffbrett: kräftig gefüllt sind die klingenden Tonhöhen, umrandet derselbe Ton in anderen Oktaven</figcaption>
+</figure>
+<p>Der Knopf <i>Griffbrett</i> in der Kopfleiste klappt es zwischen Tonnetz und Klaviatur auf. Es zeigt die Bünde 0–15;
+jede Bundstelle zeigt ihren Ton in der Tonfarbe und spielt beim Anklicken genau diese Tonhöhe.</p>
+<ul>
+  <li><b>Leuchten:</b> Klingt eine Note, sind die Stellen mit genau dieser Tonhöhe kräftig gefüllt. Alle anderen Stellen
+      desselben Tons in anderen Oktaven bekommen einen farbigen Rand.</li>
+  <li><b>Stimmung:</b> aus der Liste wählen – Standard, Drop D, Halbton tiefer, DADGAD, Open G, Open D, 7-Saiter,
+      Bass 4-saitig, Bass 5-saitig – oder frei im Feld daneben eintippen und mit <span class="key">Enter</span> übernehmen:
+      tiefste Saite zuerst, mit Oktave, z. B. <code>E1 A1 D2 G2 H2 E3</code>. Die Anzahl der Einträge ist die Saitenzahl (1–10).
+      Ungültige Eingaben werden rot umrandet und nicht übernommen. Die Stimmung wird im Projekt gespeichert.</li>
+  <li><b>Ausrichtung:</b> <i>Tabulatur</i> (hohe Saite oben, wie in Tabs) oder <i>Spielerblick</i> (tiefe Saite oben),
+      dazu <i>Linkshänder</i> (Sattel rechts). Diese Wahl gilt für alle Projekte.</li>
+</ul>
+<div class="tip"><b>Oktavzählung:</b> Tonnetz zählt wie Ableton, C3 = MIDI-Note 60. Die tiefe E-Saite der Gitarre heißt
+deshalb „E1“ – in vielen Gitarrenbüchern steht dafür „E2“. Es ist derselbe Ton.</div>
+
+<h2>8 Tonleiter-Designer</h2>
+<figure>
+  <img src="designer.png" alt="Fenster mit aufgeklapptem Tonleiter-Designer">
+  <figcaption>Designer mit der Skala Hirajoshi auf D, Oktavmodus „Echte Tonhöhen“, darunter das Griffbrett</figcaption>
+</figure>
+<p>Der Knopf <i>Designer</i> klappt den Editor unter der Kopfleiste auf. Jede Änderung ist sofort im Tonnetz, auf der
+Klaviatur und auf dem Griffbrett zu sehen und zu hören.</p>
+<ul>
+  <li><b>12 Ton-Schalter:</b> ein Ton je Halbton ab dem Grundton, an oder aus. Der Grundton ist immer enthalten.</li>
+  <li><b>Formel:</b> Halbtonschritte wie <code>2-1-2-2-1-3-1</code> oder Stufen ab 0 wie <code>0 2 3 5 7 8 11</code>,
+      mit <span class="key">Enter</span> übernehmen. Ungültige Eingaben werden rot umrandet.</li>
+  <li><b>Neu, Speichern, Speichern unter…, Umbenennen…, Löschen</b> – wie Presets in einem Synthesizer.
+      Löschen fragt nach und verschiebt die Datei in den Papierkorb.</li>
+  <li><b>Kategorien:</b> Beim Speichern vergibst du Name und Kategorie. In der Skalenliste erscheinen eigene Skalen
+      nach Kategorien gruppiert hinter den Ableton-Skalen.</li>
+  <li><b>Ableton-Skalen</b> sind schreibgeschützt. Wer eine davon ändert, bearbeitet automatisch eine Kopie
+      („… (bearbeitet)“), die sich mit <i>Speichern</i> unter eigenem Namen sichern lässt.</li>
+  <li>Eine ungespeicherte Skala ist in der Skalenliste mit ● markiert.</li>
+</ul>
+
+<h2>9 Was wird wo gespeichert?</h2>
+<table>
+  <tr><th>Was</th><th>Wo</th></tr>
+  <tr><td>Grundton, Skala, Velocity, Oktave, Modus, Notennamen, aktive eigene Skala, Gitarrenstimmung</td>
+      <td>Im Ableton-Projekt – das Projekt öffnet sich auch auf einem anderen Rechner richtig.</td></tr>
+  <tr><td>Eigene Skalen</td><td><code>Dokumente\Tonnetz\Skalen\&lt;Kategorie&gt;\&lt;Name&gt;.json</code><br>
+      Zum Sichern oder Weitergeben einfach diesen Ordner kopieren.</td></tr>
+  <tr><td>Farben, Griffbrett-Ausrichtung</td><td><code>%APPDATA%\Tonnetz\Tonnetz.settings</code> (gilt für alle Projekte)</td></tr>
+</table>
+
+<h2>10 Fehlerbehebung</h2>
+<table>
+  <tr><th>Problem</th><th>Lösung</th></tr>
+  <tr><td>Klicks klingen nicht, das MIDI-Keyboard aber schon</td>
+      <td>Auf Spur 2 im unteren Feld von <i>MIDI From</i> „Tonnetz“ wählen statt „Pre FX“ oder „Post FX“.</td></tr>
+  <tr><td>Es klingt gar nichts</td>
+      <td>Auf Spur 2 ein Instrument laden und <i>Monitor</i> auf <b>In</b> stellen; prüfen, dass keine der beiden Spuren stummgeschaltet ist.</td></tr>
+  <tr><td>Das MIDI-Keyboard wird nicht angezeigt</td><td>Spur 1 (mit Tonnetz) scharfschalten.</td></tr>
+  <tr><td>Tonnetz fehlt in der Plug-in-Liste</td>
+      <td>Liegt der Ordner <code>Tonnetz.vst3</code> vollständig in <code>C:\Program Files\Common Files\VST3</code>?
+      In Ableton den VST3-Systemordner einschalten und <i>Neu scannen</i>.</td></tr>
+  <tr><td>Kopieren nach „Program Files“ schlägt fehl</td><td>Ableton vorher schließen und die Administrator-Abfrage bestätigen.</td></tr>
+  <tr><td>Ein Ton verstummt zu früh</td>
+      <td>Wird derselbe Ton gleichzeitig angeklickt und auf dem MIDI-Keyboard gespielt, beendet bei den meisten Instrumenten
+      das erste Loslassen beide – MIDI unterscheidet die beiden Quellen nicht.</td></tr>
+  <tr><td>„Tonart erkennen“ liefert nichts oder etwas Unerwartetes</td>
+      <td>Erst einige Takte spielen. Die Erkennung unterscheidet nur Dur und Moll.</td></tr>
+  <tr><td>Tonnetz ist sehr klein</td>
+      <td>Designer oder Griffbrett zuklappen, oder das Fenster an der rechten unteren Ecke größer ziehen.</td></tr>
+</table>
+
+</body>
+</html>

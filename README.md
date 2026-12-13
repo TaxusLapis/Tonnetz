@@ -4,6 +4,8 @@ VST3-Instrument und Standalone-Programm für Windows: ein klickbares **Tonnetz**
 aufklappbarem **Gitarrengriffbrett**, die sich der gewählten Tonart anpassen, und ein **Tonleiter-Designer** für eigene Skalen.
 Jeder Klick sendet MIDI an die DAW. Die vollständige Anforderungsliste steht in [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
+Die Bedienungsanleitung für Anwender: [docs/anleitung/Tonnetz-Anleitung.pdf](docs/anleitung/Tonnetz-Anleitung.pdf).
+
 ## Installation
 
 Das fertige Plugin liegt nach dem Build unter `build\Tonnetz_artefacts\Release\VST3\Tonnetz.vst3`.
@@ -88,4 +90,11 @@ Selbsttests (Musiktheorie, Bibliothek, MIDI-Fluss, Klicks in Tonnetz und Griffbr
 
 ```powershell
 cmake --build build --config Debug --target TonnetzTests; .\build\TonnetzTests_artefacts\Debug\TonnetzTests.exe build\snapshots
+```
+
+Die Anleitung entsteht aus `docs/anleitung/Tonnetz-Anleitung.html`; die Bilder daneben sind Kopien aus `build\snapshots`
+(`01_c-dur.png`, `07_griffbrett_g-dur.png`, `03_designer_hirajoshi.png`). Nach Änderungen die PDF mit Edge neu drucken:
+
+```powershell
+$d = "$PWD\docs\anleitung"; Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "--headless=new --no-pdf-header-footer --user-data-dir=`"$env:TEMP\tonnetz-edge`" --print-to-pdf=`"$d\Tonnetz-Anleitung.pdf`" `"$d\Tonnetz-Anleitung.html`""
 ```
