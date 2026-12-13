@@ -1,0 +1,74 @@
+# Tonnetz
+
+VST3-Instrument und Standalone-Programm für Windows: ein klickbares **Tonnetz** mit **Klaviatur**,
+die sich der gewählten Tonart anpassen, und ein **Tonleiter-Designer** für eigene Skalen.
+Jeder Klick sendet MIDI an die DAW. Die vollständige Anforderungsliste steht in [SPEZIFIKATION.md](SPEZIFIKATION.md).
+
+## Installation
+
+Das fertige Plugin liegt nach dem Build unter `build\Tonnetz_artefacts\Release\VST3\Tonnetz.vst3`.
+Ableton sucht VST3-Plugins in `C:\Program Files\Common Files\VST3`. Der Ordner braucht Administratorrechte.
+Dieser Befehl kopiert das Plugin dorthin (Windows fragt einmal nach Bestätigung):
+
+```powershell
+Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile -Command Copy-Item -Recurse -Force ''C:\LLM Artefakte\Plugins Audio\Tonnetz\build\Tonnetz_artefacts\Release\VST3\Tonnetz.vst3'' ''C:\Program Files\Common Files\VST3\'''
+```
+
+Danach in Ableton: *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner verwenden* einschalten, dann *Neu scannen*.
+
+Zum Ausprobieren ohne DAW: `build\Tonnetz_artefacts\Release\Standalone\Tonnetz.exe`.
+Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS Wavetable Synth“ wählen, dann klingen die Klicks.
+
+## Einrichtung in Ableton Live 12
+
+1. **MIDI-Spur 1:** „Tonnetz“ als Instrument laden (Kategorie *Plug-Ins → VST3 → Eigenbau*).
+2. **MIDI-Spur 2:** das Instrument laden, das klingen soll. *MIDI From* = Spur 1 (z. B. „1-Tonnetz“), darunter „Tonnetz“; *Monitor* = **In**.
+3. Klicks im Tonnetz oder auf der Klaviatur spielen jetzt das Instrument auf Spur 2.
+4. Ein MIDI-Keyboard oder Clips auf Spur 1 werden im Tonnetz angezeigt und ebenfalls an Spur 2 weitergereicht
+   (Spur 1 dafür scharfschalten).
+
+## Bedienung
+
+| Was | Wie |
+|---|---|
+| Ton spielen | Knoten im Tonnetz oder Taste anklicken; klingt, solange die Maustaste gedrückt ist |
+| Intervall / Dreiklang | Kante (Quinte, große oder kleine Terz) bzw. Dreieck (Dur oder Moll) anklicken |
+| Glissando | Mit gedrückter Maustaste über Knoten, Kanten, Dreiecke oder Tasten ziehen |
+| Tonart | Grundton und Skala oben wählen (◀ ▶ blättert), beides ist in Ableton automatisierbar |
+| Tonart erkennen | Erst einige Noten spielen, dann den Knopf drücken (erkennt Dur/Moll) |
+| Oktave / Modus | *Ab Grundton*: alle Töne in der Oktave ab dem Grundton. *Echte Tonhöhen*: jeder Knoten hat seine eigene Höhe (rechts +7, rechts oben +4, rechts unten +3) |
+| Klaviatur verschieben | ◀ ▶ rechts über der Klaviatur |
+| Farben | *Farben…*: geklickt, MIDI-Eingang, Akkord, Pfad. Gilt für alle Projekte |
+| Akkordpfad | Die letzten 8 Akkorde als verblassende Spur; *Pfad löschen* setzt sie zurück |
+
+Leitereigene Dreiecke tragen ihre Stufe (I, ii, ♭VI …). Leiterfremde Töne sind abgedunkelt, aber spielbar.
+
+## Tonleiter-Designer
+
+*Designer* klappt den Editor auf. Jede Änderung ist sofort im Tonnetz und auf der Klaviatur zu sehen.
+
+- **12 Ton-Schalter** relativ zum Grundton, oder eine **Formel**: Halbtonschritte `2-1-2-2-1-3-1`
+  oder Stufen ab 0 `0 2 3 5 7 8 11`. Ungültige Eingaben werden rot umrandet und nicht übernommen.
+- **Neu, Speichern, Speichern unter…, Umbenennen…, Löschen**, wie Presets in einem Synthesizer.
+  Löschen verschiebt die Datei in den Papierkorb.
+- Die 35 Ableton-Skalen sind schreibgeschützt. Wer sie ändert, bearbeitet eine Kopie.
+- Eigene Skalen liegen als JSON in `Dokumente\Tonnetz\Skalen\<Kategorie>\<Name>.json`.
+  Unterordner sind Kategorien. Die gerade aktive Skala wird zusätzlich im Ableton-Projekt gespeichert.
+
+## Selbst bauen
+
+Voraussetzungen: Visual Studio 2022 (C++), CMake ≥ 3.22, Git. JUCE 8.0.15 wird beim ersten Konfigurieren geladen.
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+```
+
+```powershell
+cmake --build build --config Release --target Tonnetz_VST3 Tonnetz_Standalone
+```
+
+Selbsttests (Musiktheorie, Bibliothek, MIDI-Fluss, Klicks, Dialoge), optional mit Bildschirmfotos in `build\snapshots`:
+
+```powershell
+cmake --build build --config Debug --target TonnetzTests; .\build\TonnetzTests_artefacts\Debug\TonnetzTests.exe build\snapshots
+```
