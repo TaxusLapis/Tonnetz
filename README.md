@@ -13,17 +13,24 @@ Die Bedienungsanleitung für Anwender: [docs/anleitung/Tonnetz-Anleitung.pdf](do
 
 ## Installation
 
-Das fertige Plugin liegt nach dem Build unter `build\Tonnetz_artefacts\Release\VST3\Tonnetz.vst3`.
-Ableton sucht VST3-Plugins in `C:\Program Files\Common Files\VST3`. Der Ordner braucht Administratorrechte.
-Dieser Befehl kopiert das Plugin dorthin (Windows fragt einmal nach Bestätigung):
+Fertig gebaut für Windows (64 Bit) liegt alles im Ordner [`release/`](release/); Zusatzsoftware ist nicht nötig:
+
+- `release/Tonnetz.vst3`: das Plugin für Ableton und andere VST3-Programme
+- `release/Tonnetz.exe`: das Standalone-Programm zum Ausprobieren ohne DAW, startet per Doppelklick
+
+Auf GitHub das Repository über *Code → Download ZIP* laden und entpacken. Ableton sucht VST3-Plugins in
+`C:\Program Files\Common Files\VST3`; der Ordner braucht Administratorrechte. Im entpackten Ordner kopiert dieser
+Befehl das Plugin dorthin (Windows fragt einmal nach Bestätigung):
 
 ```powershell
-Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile -Command Copy-Item -Recurse -Force ''C:\LLM Artefakte\Plugins Audio\Tonnetz\build\Tonnetz_artefacts\Release\VST3\Tonnetz.vst3'' ''C:\Program Files\Common Files\VST3\'''
+Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -Command Copy-Item -Recurse -Force '$PWD\release\Tonnetz.vst3' 'C:\Program Files\Common Files\VST3\'"
 ```
 
 Danach in Ableton: *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner verwenden* einschalten, dann *Neu scannen*.
+Die Dateien sind nicht signiert; Windows kann beim ersten Start von `Tonnetz.exe` warnen
+(*Weitere Informationen → Trotzdem ausführen*). Selbst gebaut liegen sie unter `build\Tonnetz_artefacts\Release`.
 
-Zum Ausprobieren ohne DAW: `build\Tonnetz_artefacts\Release\Standalone\Tonnetz.exe`.
+Zum Ausprobieren ohne DAW: `release\Tonnetz.exe`.
 Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS Wavetable Synth“ wählen, dann klingen die Klicks.
 
 ## Einrichtung in Ableton Live 12

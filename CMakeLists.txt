@@ -3,6 +3,8 @@ project(Tonnetz VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# C++-Laufzeit fest einbinden: Plugin und Programm starten ohne installiertes Visual C++ Redistributable.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # JUCE wird beim ersten Konfigurieren einmalig von GitHub geladen (nur diese Version, ohne Historie).
 include(FetchContent)
