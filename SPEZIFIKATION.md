@@ -122,7 +122,8 @@ Jede Phase wird mit **Was / Womit / Wie / Weshalb** erklärt und als eigener Git
 
 ## 7 Grenzen und Risiken
 
-- **Pelog-Skalen:** Die Skalennamen stammen direkt aus Live 12. Die Tonstufen der beiden Pelog-Skalen sind nach Fachliteratur eingetragen und sollten einmal mit Live verglichen werden. Alle anderen Skalen sind Standarddefinitionen.
+- **Pelog-Skalen:** ~~ungeprüft~~ – am 13.12.2026 in Live 12 verglichen: Die Tonstufen stimmen überein.
+- **MIDI-Weitergabe in Ableton:** am 13.12.2026 bestätigt – Instrument auf Spur 1, „MIDI From“ auf Spur 2 funktioniert.
 - **Doppelt gespielte Note:** Spielst du denselben Ton gleichzeitig per Klick und per Keyboard, beendet das erste Note-Off beide. MIDI kann die Quellen nicht unterscheiden.
 - **Installation:** Der Ordner `C:\Program Files\Common Files\VST3` braucht beim ersten Kopieren eventuell einmal Administratorrechte.
 - **Tonart-Erkennung:** braucht einige Takte Noten und unterscheidet nur Dur und Moll.
