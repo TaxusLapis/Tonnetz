@@ -3,6 +3,7 @@
 
 #include "../Source/Theory.h"
 #include "../Source/ScaleLibrary.h"
+#include "../Source/PluginProcessor.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <iostream>
@@ -117,6 +118,59 @@ void testLibrary()
     }
     dir.deleteRecursively();   // nur der eigene Test-Ordner im Temp-Verzeichnis
 }
+
+bool containsNote (const juce::MidiBuffer& midi, bool on, int note, int velocity = -1)
+{
+    for (const auto e : midi)
+    {
+        const auto m = e.getMessage();
+        if ((on ? m.isNoteOn() : m.isNoteOff()) && m.getNoteNumber() == note && (velocity < 0 || m.getVelocity() == velocity))
+            return true;
+    }
+    return false;
+}
+
+void testProcessor()
+{
+    TonnetzProcessor proc;
+    proc.prepareToPlay (44100.0, 64);
+    juce::AudioBuffer<float> audio (2, 64);
+    juce::MidiBuffer midi;
+
+    // Eingehendes MIDI (Keyboard/Clip) und ein Klick in der Oberfläche landen gemeinsam im Ausgang.
+    midi.addEvent (juce::MidiMessage::noteOn (1, 50, (juce::uint8) 90), 10);
+    proc.clickState.noteOn (1, 60, 100.0f / 127.0f);
+    proc.processBlock (audio, midi);
+    CHECK (containsNote (midi, true, 50, 90) && containsNote (midi, true, 60, 100));
+    CHECK (proc.inputState.isNoteOn (1, 50) && ! proc.inputState.isNoteOn (1, 60));   // Quellen getrennt angezeigt
+    CHECK (proc.clickState.isNoteOn (1, 60) && ! proc.clickState.isNoteOn (1, 50));
+    const auto histogram = proc.recentHistogram();
+    CHECK (histogram[2] == 1.0f && histogram[0] == 1.0f);   // 50 = D, 60 = C
+    CHECK (audio.getMagnitude (0, 64) == 0.0f);
+
+    proc.clickState.noteOff (1, 60, 0.0f);   // Maus losgelassen -> Note-Off im nächsten Block
+    midi.clear();
+    proc.processBlock (audio, midi);
+    CHECK (containsNote (midi, false, 60));
+
+    // Projekt speichern und wieder laden: die eigene Skala reist im Projekt mit.
+    proc.setRoot (7);
+    proc.setScale ({ "Testskala", "Exotisch", 0b10010001 });   // 0 4 7
+    juce::MemoryBlock saved;
+    proc.getStateInformation (saved);
+
+    TonnetzProcessor restored;
+    restored.setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (restored.root() == 7);
+    const auto s = restored.currentScale();
+    CHECK (s.name == "Testskala" && s.category == "Exotisch" && s.mask == 0b10010001 && ! s.isFactory());
+
+    restored.setStateInformation ("Unsinn", 6);   // kaputte Daten dürfen nichts verändern
+    CHECK (restored.root() == 7 && restored.currentScale().name == "Testskala");
+
+    restored.setScale (theory::factoryScales()[24]);
+    CHECK (restored.currentScale().name == "Hirajoshi" && restored.intParam ("scale") == 24);
+}
 } // namespace
 
 int main()
@@ -125,6 +179,7 @@ int main()
 
     testTheory();
     testLibrary();
+    testProcessor();
 
     std::cout << (failures == 0 ? "ALLE TESTS OK" : "TESTS FEHLGESCHLAGEN") << " (" << failures << " Fehler)\n";
     return failures == 0 ? 0 : 1;

@@ -1,11 +1,16 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "Theory.h"
 
-// Der "Audio-Teil" des Plugins: läuft im Audio-Thread der DAW und reicht MIDI weiter.
+// Der "Audio-Teil" des Plugins: läuft im Audio-Thread der DAW.
+// Er mischt die Klicks aus der Oberfläche in den MIDI-Strom, reicht eingehendes MIDI durch,
+// hält die Parameter und speichert alles im Projekt.
 class TonnetzProcessor final : public juce::AudioProcessor
 {
 public:
+    static constexpr int customScaleIndex = 35;   // Eintrag "Eigene Skala" im Skala-Parameter
+
     TonnetzProcessor();
 
     void prepareToPlay (double, int) override {}
@@ -29,9 +34,32 @@ public:
     const juce::String getProgramName (int) override { return {}; }
     void changeProgramName (int, const juce::String&) override {}
 
-    void getStateInformation (juce::MemoryBlock&) override {}
-    void setStateInformation (const void*, int) override {}
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    // Aktuelle Tonart. Werks-Skalen stehen im Parameter, eine eigene Skala zusätzlich hier im Prozessor.
+    int root() const;
+    void setRoot (int pitchClass);
+    theory::Scale currentScale() const;
+    void setScale (const theory::Scale&);
+
+    int intParam (const char* id) const { return (int) apvts.getRawParameterValue (id)->load(); }
+
+    // Wie oft jede Tonklasse unter den letzten 64 Note-Ons vorkam (für "Tonart erkennen").
+    std::array<float, 12> recentHistogram() const;
+
+    juce::AudioProcessorValueTreeState apvts;
+    juce::MidiKeyboardState clickState;   // Klicks in Tonnetz und Klaviatur
+    juce::MidiKeyboardState inputState;   // eingehendes MIDI, nur zur Anzeige
 
 private:
+    void setParam (const char* id, int value);
+
+    mutable juce::CriticalSection scaleLock;
+    theory::Scale customScale { "Neue Skala", "Eigene", 1 };
+
+    std::array<std::atomic<int>, 64> recentNotes {};
+    std::atomic<unsigned> recentCount { 0 };
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TonnetzProcessor)
 };
