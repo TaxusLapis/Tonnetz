@@ -9,7 +9,14 @@ VST3-Instrument, Audio Unit und Standalone-Programm für Windows und macOS: ein 
 aufklappbarem **Gitarrengriffbrett**, die sich der gewählten Tonart anpassen, und ein **Tonleiter-Designer** für eigene Skalen.
 Jeder Klick sendet MIDI an die DAW. Die vollständige Anforderungsliste steht in [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
-Die Bedienungsanleitung für Anwender: [docs/anleitung/Tonnetz-Anleitung.pdf](docs/anleitung/Tonnetz-Anleitung.pdf).
+Die Bedienungsanleitung für Anwender (Windows und Mac): [docs/anleitung/Tonnetz-Anleitung.pdf](docs/anleitung/Tonnetz-Anleitung.pdf).
+
+| Wofür | Windows | Mac |
+|---|---|---|
+| Ableton Live und andere VST3-Programme | `Tonnetz.vst3` | `Tonnetz.vst3` |
+| Logic Pro (im MIDI-FX-Slot) | – | `Tonnetz MIDI FX.component` |
+| Andere Audio-Unit-Programme | – | `Tonnetz.component` |
+| Ausprobieren ohne DAW | `Tonnetz.exe` | `Tonnetz.app` |
 
 ## Installation unter Windows
 
@@ -38,10 +45,13 @@ Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS W
 Der Mac-Build entsteht auf GitHub (Workflow [`macos.yml`](.github/workflows/macos.yml)), weil sich Mac-Programme
 nur auf einem Mac übersetzen lassen. Er läuft auf Apple Silicon und Intel ab macOS 10.13.
 
-1. Auf GitHub unter *Actions → macOS* den neuesten grünen Lauf öffnen und unten bei *Artifacts* **Tonnetz-macOS.zip**
-   laden (dafür muss man bei GitHub angemeldet sein; GitHub hebt es 90 Tage auf). Bei einem Release liegt dieselbe Datei
-   dauerhaft unter *Releases*. Per Doppelklick entpacken, dann ist der Ordner `Tonnetz-macOS` da.
-2. Im Terminal das Installationsskript aufrufen (Pfad anpassen, falls der Ordner woanders liegt):
+1. Auf GitHub unter [*Actions → macOS*](https://github.com/TaxusLapis/Tonnetz/actions/workflows/macos.yml) den neuesten
+   grünen Lauf öffnen und unten bei *Artifacts* **Tonnetz-macOS.zip** laden (dafür muss man bei GitHub angemeldet sein;
+   GitHub hebt es 90 Tage auf). Bei einem Release liegt dieselbe Datei dauerhaft unter
+   [*Releases*](https://github.com/TaxusLapis/Tonnetz/releases). Per Doppelklick entpacken, dann ist der Ordner
+   `Tonnetz-macOS` da.
+2. DAW schließen, im Terminal (*Programme → Dienstprogramme*) das Installationsskript aufrufen. Liegt der Ordner nicht
+   in *Downloads*: `bash ` tippen und `installieren.sh` aus dem Finder ins Terminal-Fenster ziehen.
 
 ```bash
 bash ~/Downloads/Tonnetz-macOS/installieren.sh
@@ -63,7 +73,12 @@ das Skript entfernt diese Kennung. Wer lieber von Hand kopiert, braucht danach
 
 Eigene Skalen liegen auf dem Mac in `~/Documents/Tonnetz/Skalen` (Finder: *Dokumente*), die persönlichen
 Einstellungen in `~/Library/Application Support/Tonnetz`. Beim ersten Speichern einer Skala fragt macOS eventuell,
-ob die DAW auf den Ordner *Dokumente* zugreifen darf.
+ob die DAW auf den Ordner *Dokumente* zugreifen darf. Skalen-Dateien passen auf beiden Systemen.
+
+Zum Ausprobieren ohne DAW: `Tonnetz.app` (nach der Installation unter *Programme* im Benutzerordner). Der Mac hat keinen
+eingebauten MIDI-Klangerzeuger wie Windows; unter *Options → Audio/MIDI Settings* den MIDI-Ausgang an ein Programm mit
+Instrument schicken, z. B. über den IAC-Treiber (*Audio-MIDI-Setup → Fenster → MIDI-Studio einblenden → IAC-Treiber →
+Gerät ist online*) an GarageBand oder Logic.
 
 ## Einrichtung in Logic Pro (Mac)
 
@@ -91,7 +106,7 @@ Auf dem Mac *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner verwenden*
    Wichtig: im unteren Feld wirklich „Tonnetz“ wählen, nicht „Pre FX“ oder „Post FX“. Die beiden reichen nur die
    Keyboard-Noten weiter, die Klicks entstehen erst im Plugin.
 3. Klicks im Tonnetz, auf der Klaviatur oder auf dem Griffbrett spielen jetzt das Instrument auf Spur 2.
-   Zum Aufnehmen Spur 2 scharfschalten (Strg+Klick auf Arm, wenn Spur 1 ebenfalls scharf bleiben soll).
+   Zum Aufnehmen Spur 2 scharfschalten (Strg+Klick, am Mac ⌘+Klick auf Arm, wenn Spur 1 ebenfalls scharf bleiben soll).
 4. Ein MIDI-Keyboard oder Clips auf Spur 1 werden im Tonnetz angezeigt und ebenfalls an Spur 2 weitergereicht
    (Spur 1 dafür scharfschalten).
 
@@ -102,7 +117,7 @@ Auf dem Mac *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner verwenden*
 | Ton spielen | Knoten im Tonnetz, Taste oder Bundstelle anklicken; klingt, solange die Maustaste gedrückt ist |
 | Intervall / Dreiklang | Kante (Quinte, große oder kleine Terz) bzw. Dreieck (Dur oder Moll) anklicken |
 | Glissando | Mit gedrückter Maustaste über Knoten, Kanten, Dreiecke, Tasten oder Bünde ziehen |
-| Tonart | Grundton und Skala oben wählen (◀ ▶ blättert), beides ist in Ableton automatisierbar |
+| Tonart | Grundton und Skala oben wählen (◀ ▶ blättert), beides ist in der DAW automatisierbar |
 | Tonart erkennen | Erst einige Noten spielen, dann den Knopf drücken (erkennt Dur/Moll) |
 | Oktave / Modus | *Ab Grundton*: alle Töne in der Oktave ab dem Grundton. *Echte Tonhöhen*: jeder Knoten hat seine eigene Höhe (rechts +7, rechts oben +4, rechts unten +3) |
 | Klaviatur verschieben | ◀ ▶ rechts über der Klaviatur |
@@ -123,7 +138,7 @@ alle anderen Stellen desselben Tons tragen einen farbigen Rand.
 - **Ausrichtung:** *Tabulatur* (hohe Saite oben) oder *Spielerblick* (tiefe Saite oben), dazu *Linkshänder*
   (Sattel rechts). Gilt als persönliche Einstellung für alle Projekte.
 
-Oktavzählung wie in Ableton: C3 = MIDI 60, die tiefe E-Saite der Gitarre ist also E1.
+Oktavzählung wie in Ableton und Logic: C3 = MIDI 60, die tiefe E-Saite der Gitarre ist also E1.
 
 ## Tonleiter-Designer
 
@@ -136,7 +151,7 @@ Oktavzählung wie in Ableton: C3 = MIDI 60, die tiefe E-Saite der Gitarre ist al
 - Die 35 Ableton-Skalen sind schreibgeschützt. Wer sie ändert, bearbeitet eine Kopie.
 - Eigene Skalen liegen als JSON in `Dokumente\Tonnetz\Skalen\<Kategorie>\<Name>.json`
   (Mac: `~/Documents/Tonnetz/Skalen/<Kategorie>/<Name>.json`).
-  Unterordner sind Kategorien. Die gerade aktive Skala wird zusätzlich im Ableton-Projekt gespeichert.
+  Unterordner sind Kategorien. Die gerade aktive Skala wird zusätzlich im DAW-Projekt gespeichert.
 
 ## Selbst bauen
 
@@ -156,13 +171,6 @@ Selbsttests (Musiktheorie, Bibliothek, MIDI-Fluss, Klicks in Tonnetz und Griffbr
 
 ```powershell
 cmake --build build --config Debug --target TonnetzTests; .\build\TonnetzTests_artefacts\Debug\TonnetzTests.exe build\snapshots
-```
-
-Die Anleitung entsteht aus `docs/anleitung/Tonnetz-Anleitung.html`; die Bilder daneben sind Kopien aus `build\snapshots`
-(`01_c-dur.png`, `07_griffbrett_g-dur.png`, `03_designer_hirajoshi.png`). Nach Änderungen die PDF mit Edge neu drucken:
-
-```powershell
-$d = "$PWD\docs\anleitung"; Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "--headless=new --no-pdf-header-footer --user-data-dir=`"$env:TEMP\tonnetz-edge`" --print-to-pdf=`"$d\Tonnetz-Anleitung.pdf`" `"$d\Tonnetz-Anleitung.html`""
 ```
 
 ### macOS
@@ -190,6 +198,25 @@ Apples Prüfprogramm für Audio Units, nachdem beide `.component` nach `~/Librar
 ```bash
 auval -v aumu Tnz1 Eign && auval -v aumi Tnz2 Eign
 ```
+
+### Anleitung (PDF)
+
+Die Anleitung entsteht aus `docs/anleitung/Tonnetz-Anleitung.html`; die Bilder daneben sind Kopien aus `build\snapshots`
+(`01_c-dur.png`, `07_griffbrett_g-dur.png`, `03_designer_hirajoshi.png`). Der Mac-Workflow legt dieselben Bilder im
+Artifact *Testberichte* ab. Nach Änderungen die PDF neu drucken, unter Windows mit Edge:
+
+```powershell
+$d = "$PWD\docs\anleitung"; Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "--headless=new --no-pdf-header-footer --user-data-dir=`"$env:TEMP\tonnetz-edge`" --print-to-pdf=`"$d\Tonnetz-Anleitung.pdf`" `"$d\Tonnetz-Anleitung.html`""
+```
+
+Am Mac mit Chrome:
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer --print-to-pdf="$PWD/docs/anleitung/Tonnetz-Anleitung.pdf" "file://$PWD/docs/anleitung/Tonnetz-Anleitung.html"
+```
+
+Die Anleitung ist für Segoe UI gesetzt. Wo die Schrift fehlt (Mac, Linux), nimmt der Browser Arial; der Aufbau bleibt
+gleich, nur das Schriftbild wirkt etwas anders.
 
 ## Lizenz
 

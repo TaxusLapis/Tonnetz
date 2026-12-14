@@ -34,8 +34,8 @@
 <body>
 
 <h1>Tonnetz</h1>
-<div class="subtitle">Tonnetz, Klaviatur und Gitarrengriffbrett als VST3-Instrument – Bedienungsanleitung</div>
-<div class="meta">Version 0.1.0 · Windows 10/11 (64 Bit) · getestet mit Ableton Live 12</div>
+<div class="subtitle">Tonnetz, Klaviatur und Gitarrengriffbrett für Windows und Mac – Bedienungsanleitung</div>
+<div class="meta">Version 0.1.0 · Windows 10/11 (64 Bit) und macOS ab 10.13 · unter Windows getestet mit Ableton Live 12</div>
 
 <p><b>Tonnetz</b> zeigt Töne gleichzeitig auf drei Arten: als <b>Tonnetz</b> (Quinten und Terzen als Dreiecksgitter),
 als <b>Klaviatur</b> und als <b>Gitarrengriffbrett</b>. Alle drei passen sich der gewählten Tonart an, sind anklickbar und
@@ -47,6 +47,7 @@ eines Synthesizers.</p>
   <li>Lieferumfang und Voraussetzungen</li>
   <li>Installation</li>
   <li>Einrichtung in Ableton Live 12</li>
+  <li>Einrichtung in Logic Pro (Mac)</li>
   <li>Das Fenster im Überblick</li>
   <li>Spielen</li>
   <li>Tonart, Skalen und Anzeige</li>
@@ -57,15 +58,27 @@ eines Synthesizers.</p>
 </ol>
 
 <h2>1 Lieferumfang und Voraussetzungen</h2>
+<h3>Windows</h3>
 <table>
   <tr><th>Datei</th><th>Inhalt</th></tr>
-  <tr><td>Tonnetz.vst3</td><td>Das Plugin (ein Ordner, der als Ganzes kopiert wird)</td></tr>
-  <tr><td>Tonnetz-Anleitung.pdf</td><td>Diese Anleitung</td></tr>
+  <tr><td>Tonnetz.vst3</td><td>Das Plugin für Ableton Live und andere VST3-Programme (ein Ordner, der als Ganzes kopiert wird)</td></tr>
+  <tr><td>Tonnetz.exe</td><td>Standalone-Programm zum Ausprobieren ohne DAW</td></tr>
 </table>
-<p>Benötigt werden Windows 10 oder 11 (64 Bit) und eine DAW, die VST3-Instrumente mit MIDI-Ausgang unterstützt.
-Die Anleitung beschreibt Ableton Live 12.</p>
+<h3>Mac (Tonnetz-macOS.zip)</h3>
+<table>
+  <tr><th>Datei</th><th>Inhalt</th></tr>
+  <tr><td>Tonnetz.vst3</td><td>Das Plugin für Ableton Live und andere VST3-Programme</td></tr>
+  <tr><td>Tonnetz MIDI FX.component</td><td>Die Variante für Logic Pro; sie kommt in den MIDI-FX-Slot vor dem Instrument</td></tr>
+  <tr><td>Tonnetz.component</td><td>Das Plugin als Audio Unit (Instrument) für andere AU-Programme</td></tr>
+  <tr><td>Tonnetz.app</td><td>Standalone-Programm zum Ausprobieren ohne DAW</td></tr>
+  <tr><td>installieren.sh</td><td>Installiert alles mit einem Befehl im Terminal</td></tr>
+</table>
+<p>Benötigt wird Windows 10 oder 11 (64 Bit) oder macOS 10.13 oder neuer (Apple Silicon oder Intel), dazu eine DAW, die VST3-Instrumente mit
+MIDI-Ausgang unterstützt, oder auf dem Mac Logic Pro. Die Anleitung beschreibt Ableton Live 12 (Windows und Mac) und
+Logic Pro (Mac).</p>
 
 <h2>2 Installation</h2>
+<h3>Windows</h3>
 <ol>
   <li>Die ZIP-Datei entpacken (Rechtsklick → <i>Alle extrahieren…</i>).</li>
   <li>Ableton schließen.</li>
@@ -78,7 +91,34 @@ Die Anleitung beschreibt Ableton Live 12.</p>
 <div class="tip"><b>Update:</b> Für eine neuere Version Ableton schließen und den Ordner <code>Tonnetz.vst3</code> einfach
 überschreiben. Projekte, Skalen und Einstellungen bleiben erhalten.</div>
 
+<h3>Mac</h3>
+<ol>
+  <li><code>Tonnetz-macOS.zip</code> laden (auf GitHub unter <i>Releases</i> oder <i>Actions → macOS</i>) und per
+      Doppelklick entpacken. Es entsteht der Ordner <code>Tonnetz-macOS</code>.</li>
+  <li>Die DAW schließen.</li>
+  <li>Das Programm <i>Terminal</i> öffnen (<i>Programme → Dienstprogramme</i>), diesen Befehl eingeben und mit
+      <span class="key">Return</span> bestätigen:<br><code>bash ~/Downloads/Tonnetz-macOS/installieren.sh</code></li>
+  <li>Die DAW starten. In Ableton <i>Einstellungen → Plug-Ins</i> öffnen, <i>VST3-Plug-In-Systemordner verwenden</i>
+      einschalten und <i>Neu scannen</i> klicken. Logic prüft neue Audio Units beim Start von selbst.</li>
+</ol>
+<div class="tip"><b>Tipp:</b> Liegt der Ordner nicht in <i>Downloads</i>, <code>bash</code> und ein Leerzeichen tippen und dann
+die Datei <code>installieren.sh</code> aus dem Finder ins Terminal-Fenster ziehen – das setzt den richtigen Pfad ein.</div>
+<p>Das Skript braucht keine Administratorrechte und kopiert:</p>
+<table>
+  <tr><th>Datei</th><th>Ziel</th></tr>
+  <tr><td>Tonnetz.vst3</td><td><code>~/Library/Audio/Plug-Ins/VST3</code></td></tr>
+  <tr><td>Tonnetz.component, Tonnetz MIDI FX.component</td><td><code>~/Library/Audio/Plug-Ins/Components</code></td></tr>
+  <tr><td>Tonnetz.app</td><td><code>~/Applications</code> (im Finder: <i>Programme</i> im Benutzerordner)</td></tr>
+</table>
+<div class="note"><b>Warum ein Skript?</b> Tonnetz ist nicht von Apple beglaubigt. macOS markiert alles, was aus dem Internet
+kommt, und würde die Plugins dann nicht laden. Das Skript entfernt diese Markierung für die Tonnetz-Dateien. Wer lieber von
+Hand kopiert, gibt danach für jede kopierte Datei im Terminal ein:<br>
+<code style="white-space: nowrap">xattr -dr com.apple.quarantine &lt;Datei&gt;</code></div>
+<div class="tip"><b>Update:</b> Das Skript der neuen Version genauso aufrufen; es ersetzt die alten Dateien.
+Projekte, Skalen und Einstellungen bleiben erhalten.</div>
+
 <h2>3 Einrichtung in Ableton Live 12</h2>
+<p>Auf Windows und Mac gleich, jeweils mit der VST3-Version. Projekte lassen sich zwischen beiden Systemen austauschen.</p>
 <p>Ableton lädt keine reinen MIDI-Effekte im VST3-Format. Tonnetz ist deshalb ein Instrument, das selbst keinen Klang
 erzeugt, sondern MIDI an eine zweite Spur weitergibt:</p>
 <ol>
@@ -96,10 +136,32 @@ Diese beiden reichen nur die Noten eines MIDI-Keyboards weiter – die Klicks im
 
 <h3>Klicks aufnehmen</h3>
 <p>Spur 2 scharfschalten und die Aufnahme starten – Ableton nimmt alles auf, was über „MIDI From: Tonnetz“ ankommt,
-auch die Klicks. Sollen beide Spuren gleichzeitig scharf sein, mit <span class="key">Strg</span>+Klick auf den
-Arm-Knopf der zweiten Spur.</p>
+auch die Klicks. Sollen beide Spuren gleichzeitig scharf sein, mit <span class="key">Strg</span>+Klick
+(Mac: <span class="key">⌘</span>+Klick) auf den Arm-Knopf der zweiten Spur.</p>
 
-<h2>4 Das Fenster im Überblick</h2>
+<h2>4 Einrichtung in Logic Pro (Mac)</h2>
+<p>Logic gibt den MIDI-Ausgang eines Instrument-Plugins nicht an andere Spuren weiter. Dafür gibt es <b>Tonnetz MIDI FX</b>:
+Es sitzt im MIDI-FX-Slot direkt vor dem Instrument derselben Spur und spielt es.</p>
+<ol>
+  <li>Eine <b>Software-Instrument-Spur</b> anlegen und das Instrument laden, das klingen soll (z. B. ein Piano).</li>
+  <li>Im Kanalzug auf den Slot <b>MIDI FX</b> klicken (über dem Instrument-Slot) und
+      <i>Audio Units → Eigenbau → Tonnetz MIDI FX</i> wählen.</li>
+  <li>Das Tonnetz-Fenster öffnet sich. Klicks im Tonnetz, auf der Klaviatur und auf dem Griffbrett spielen jetzt das
+      Instrument dieser Spur.</li>
+</ol>
+<div class="note"><b>Wichtig:</b> In Logic <i>Tonnetz MIDI FX</i> im MIDI-FX-Slot verwenden, nicht „Tonnetz“ im Instrument-Slot.
+Das Instrument „Tonnetz“ erzeugt selbst keinen Klang, und Logic reicht seine Noten nicht weiter.</div>
+
+<h3>Mit MIDI-Keyboard, Regionen oder Computertastatur spielen</h3>
+<p>Die Spur auswählen. Noten vom MIDI-Keyboard, aus Regionen der Spur oder von Logics <i>Musical Typing</i>
+(<span class="key">⌘</span>+<span class="key">K</span>) erscheinen im Tonnetz, auf der Klaviatur und auf dem Griffbrett
+und gehen unverändert an das Instrument.</p>
+
+<h3>Klicks aufnehmen</h3>
+<p>Logic nimmt auf, was in die Spur hineingeht, nicht die Klicks im MIDI-Effekt. Ab Logic Pro 10.5 gibt es dafür im
+Kontextmenü des MIDI-FX-Slots den Befehl <i>Record MIDI to Track Here</i> (deutsch sinngemäß „MIDI hier auf Spur aufnehmen“).</p>
+
+<h2>5 Das Fenster im Überblick</h2>
 <figure>
   <img src="uebersicht.png" alt="Hauptfenster mit Tonnetz und Klaviatur">
   <figcaption>Hauptfenster in C-Dur: Kopfleiste, Tonnetz, Bedienleiste und Klaviatur</figcaption>
@@ -116,7 +178,7 @@ Arm-Knopf der zweiten Spur.</p>
 <p>Jede der zwölf Tonklassen hat eine feste Farbe, die in allen drei Ansichten gleich ist. Fährt die Maus über einen Ton,
 leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich an der rechten unteren Ecke vergrößern.</p>
 
-<h2>5 Spielen</h2>
+<h2>6 Spielen</h2>
 <table>
   <tr><th>Aktion</th><th>So geht's</th></tr>
   <tr><td>Einzelton</td><td>Knoten im Tonnetz, Taste oder Bundstelle anklicken. Der Ton klingt, solange die Maustaste gedrückt ist.</td></tr>
@@ -124,16 +186,16 @@ leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich
   <tr><td>Dreiklang</td><td>Ein Dreieck im Tonnetz anklicken: spielt den Dur- oder Moll-Dreiklang.</td></tr>
   <tr><td>Glissando</td><td>Mit gedrückter Maustaste über Knoten, Kanten, Dreiecke, Tasten oder Bünde ziehen.</td></tr>
   <tr><td>Anschlagstärke</td><td>Regler <i>Velocity</i> (1–127) in der Bedienleiste; gilt für alle Klicks.</td></tr>
-  <tr><td>Oktave</td><td>Legt fest, in welcher Oktave das Tonnetz spielt (C3 = MIDI-Note 60, wie in Ableton).</td></tr>
+  <tr><td>Oktave</td><td>Legt fest, in welcher Oktave das Tonnetz spielt (C3 = MIDI-Note 60, wie in Ableton und Logic).</td></tr>
   <tr><td>Oktavmodus</td><td><i>Ab Grundton</i>: jeder Ton erklingt in der Oktave ab dem Grundton.<br>
       <i>Echte Tonhöhen</i>: jeder Knoten hat seine eigene Tonhöhe und zeigt sie mit Oktavzahl an
       (rechts +7, rechts oben +4, rechts unten +3 Halbtöne). Knoten außerhalb des MIDI-Bereichs sind grau.</td></tr>
 </table>
 
-<h2>6 Tonart, Skalen und Anzeige</h2>
+<h2>7 Tonart, Skalen und Anzeige</h2>
 <ul>
   <li><b>Grundton und Skala</b> wählst du in der Kopfleiste. Zur Wahl stehen alle 35 Skalen aus Ableton Live 12 und deine
-      eigenen Skalen. Beide Werte lassen sich in Ableton automatisieren.</li>
+      eigenen Skalen. Beide Werte lassen sich in der DAW automatisieren.</li>
   <li><b>Tonart erkennen:</b> erst einige Noten spielen, dann den Knopf drücken. Erkannt werden Dur- und Moll-Tonarten.</li>
   <li><b>Leitereigene Töne</b> sind farbig, <b>leiterfremde</b> abgedunkelt – aber weiterhin spielbar.
       Der Grundton trägt einen weißen Ring.</li>
@@ -145,6 +207,7 @@ leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich
   <li><b>Notennamen:</b> Deutsch (H, B, Cis, Es) oder Englisch (B, Bb, C#, Eb). Die Vorzeichen richten sich nach der Tonart
       (Fis in D-Dur, Ges in Des-Dur).</li>
 </ul>
+<div style="break-inside: avoid">
 <h3>Farben</h3>
 <p>Unter <i>Farben…</i> stellst du vier Farben ein. Sie gelten für alle Projekte:</p>
 <table>
@@ -154,8 +217,9 @@ leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich
   <tr><td><span class="swatch" style="background:#ffc23d"></span>Akkord</td><td>Gefüllte Dreiecke und Akkordnamen</td></tr>
   <tr><td><span class="swatch" style="background:#a98bff"></span>Pfad</td><td>Spur der letzten Akkorde</td></tr>
 </table>
+</div>
 
-<h2>7 Gitarrengriffbrett</h2>
+<h2>8 Gitarrengriffbrett</h2>
 <figure>
   <img src="griffbrett.png" alt="Fenster mit aufgeklapptem Griffbrett">
   <figcaption>G-Dur mit aufgeklapptem Griffbrett: kräftig gefüllt sind die klingenden Tonhöhen, umrandet derselbe Ton in anderen Oktaven</figcaption>
@@ -172,10 +236,10 @@ jede Bundstelle zeigt ihren Ton in der Tonfarbe und spielt beim Anklicken genau 
   <li><b>Ausrichtung:</b> <i>Tabulatur</i> (hohe Saite oben, wie in Tabs) oder <i>Spielerblick</i> (tiefe Saite oben),
       dazu <i>Linkshänder</i> (Sattel rechts). Diese Wahl gilt für alle Projekte.</li>
 </ul>
-<div class="tip"><b>Oktavzählung:</b> Tonnetz zählt wie Ableton, C3 = MIDI-Note 60. Die tiefe E-Saite der Gitarre heißt
+<div class="tip"><b>Oktavzählung:</b> Tonnetz zählt wie Ableton und Logic, C3 = MIDI-Note 60. Die tiefe E-Saite der Gitarre heißt
 deshalb „E1“ – in vielen Gitarrenbüchern steht dafür „E2“. Es ist derselbe Ton.</div>
 
-<h2>8 Tonleiter-Designer</h2>
+<h2>9 Tonleiter-Designer</h2>
 <figure>
   <img src="designer.png" alt="Fenster mit aufgeklapptem Tonleiter-Designer">
   <figcaption>Designer mit der Skala Hirajoshi auf D, Oktavmodus „Echte Tonhöhen“, darunter das Griffbrett</figcaption>
@@ -195,28 +259,42 @@ Klaviatur und auf dem Griffbrett zu sehen und zu hören.</p>
   <li>Eine ungespeicherte Skala ist in der Skalenliste mit ● markiert.</li>
 </ul>
 
-<h2>9 Was wird wo gespeichert?</h2>
+<h2>10 Was wird wo gespeichert?</h2>
 <table>
   <tr><th>Was</th><th>Wo</th></tr>
   <tr><td>Grundton, Skala, Velocity, Oktave, Modus, Notennamen, aktive eigene Skala, Gitarrenstimmung</td>
-      <td>Im Ableton-Projekt – das Projekt öffnet sich auch auf einem anderen Rechner richtig.</td></tr>
-  <tr><td>Eigene Skalen</td><td><code>Dokumente\Tonnetz\Skalen\&lt;Kategorie&gt;\&lt;Name&gt;.json</code><br>
-      Zum Sichern oder Weitergeben einfach diesen Ordner kopieren.</td></tr>
-  <tr><td>Farben, Griffbrett-Ausrichtung</td><td><code>%APPDATA%\Tonnetz\Tonnetz.settings</code> (gilt für alle Projekte)</td></tr>
+      <td>Im DAW-Projekt (Ableton oder Logic) – das Projekt öffnet sich auch auf einem anderen Rechner richtig,
+      ein Ableton-Projekt auch auf dem jeweils anderen System.</td></tr>
+  <tr><td>Eigene Skalen</td><td>Windows: <code>Dokumente\Tonnetz\Skalen\&lt;Kategorie&gt;\&lt;Name&gt;.json</code><br>
+      Mac: <code>~/Documents/Tonnetz/Skalen/&lt;Kategorie&gt;/&lt;Name&gt;.json</code> (Finder: <i>Dokumente</i>)<br>
+      Zum Sichern oder Weitergeben einfach diesen Ordner kopieren; die Dateien passen auf beiden Systemen.</td></tr>
+  <tr><td>Farben, Griffbrett-Ausrichtung</td><td>Windows: <code>%APPDATA%\Tonnetz\Tonnetz.settings</code><br>
+      Mac: <code>~/Library/Application Support/Tonnetz/Tonnetz.settings</code><br>(gilt für alle Projekte)</td></tr>
 </table>
 
-<h2>10 Fehlerbehebung</h2>
+<h2>11 Fehlerbehebung</h2>
 <table>
   <tr><th>Problem</th><th>Lösung</th></tr>
   <tr><td>Klicks klingen nicht, das MIDI-Keyboard aber schon</td>
-      <td>Auf Spur 2 im unteren Feld von <i>MIDI From</i> „Tonnetz“ wählen statt „Pre FX“ oder „Post FX“.</td></tr>
+      <td>Ableton: Auf Spur 2 im unteren Feld von <i>MIDI From</i> „Tonnetz“ wählen statt „Pre FX“ oder „Post FX“.</td></tr>
   <tr><td>Es klingt gar nichts</td>
-      <td>Auf Spur 2 ein Instrument laden und <i>Monitor</i> auf <b>In</b> stellen; prüfen, dass keine der beiden Spuren stummgeschaltet ist.</td></tr>
-  <tr><td>Das MIDI-Keyboard wird nicht angezeigt</td><td>Spur 1 (mit Tonnetz) scharfschalten.</td></tr>
-  <tr><td>Tonnetz fehlt in der Plug-in-Liste</td>
-      <td>Liegt der Ordner <code>Tonnetz.vst3</code> vollständig in <code>C:\Program Files\Common Files\VST3</code>?
-      In Ableton den VST3-Systemordner einschalten und <i>Neu scannen</i>.</td></tr>
-  <tr><td>Kopieren nach „Program Files“ schlägt fehl</td><td>Ableton vorher schließen und die Administrator-Abfrage bestätigen.</td></tr>
+      <td>Ableton: Auf Spur 2 ein Instrument laden und <i>Monitor</i> auf <b>In</b> stellen; prüfen, dass keine der beiden Spuren stummgeschaltet ist.</td></tr>
+  <tr><td>Das MIDI-Keyboard wird nicht angezeigt</td><td>Ableton: Spur 1 (mit Tonnetz) scharfschalten. Logic: die Spur mit Tonnetz MIDI FX auswählen.</td></tr>
+  <tr><td>Tonnetz fehlt in Abletons Plug-in-Liste</td>
+      <td>Liegt der Ordner <code>Tonnetz.vst3</code> vollständig in <code>C:\Program Files\Common Files\VST3</code>
+      (Mac: <code>~/Library/Audio/Plug-Ins/VST3</code>)? In Ableton den VST3-Systemordner einschalten und <i>Neu scannen</i>.</td></tr>
+  <tr><td>Kopieren nach „Program Files“ schlägt fehl (Windows)</td><td>Ableton vorher schließen und die Administrator-Abfrage bestätigen.</td></tr>
+  <tr><td>Mac: Die DAW lädt Tonnetz nicht oder meldet, es könne nicht geöffnet werden</td>
+      <td>Die Quarantäne-Markierung ist noch gesetzt: <code>installieren.sh</code> erneut ausführen (Kapitel 2) und die DAW neu starten.</td></tr>
+  <tr><td>Logic: Tonnetz MIDI FX fehlt in der Liste</td>
+      <td>Es erscheint nur im MIDI-FX-Slot, nicht bei den Instrumenten. Fehlt es dort: <i>Logic Pro → Einstellungen →
+      Plug-in-Manager</i>, nach „Tonnetz“ suchen und <i>Erneut prüfen</i> wählen.</td></tr>
+  <tr><td>Logic: Klicks klingen nicht</td>
+      <td>Tonnetz MIDI FX muss im MIDI-FX-Slot einer Software-Instrument-Spur sitzen, und im Instrument-Slot darunter muss
+      ein klingendes Instrument geladen sein.</td></tr>
+  <tr><td>Mac: Eigene Skalen lassen sich nicht speichern</td>
+      <td>macOS fragt beim ersten Mal, ob die DAW auf den Ordner <i>Dokumente</i> zugreifen darf. Wurde das abgelehnt:
+      <i>Systemeinstellungen → Datenschutz &amp; Sicherheit → Dateien und Ordner</i>, bei der DAW <i>Dokumente</i> einschalten.</td></tr>
   <tr><td>Ein Ton verstummt zu früh</td>
       <td>Wird derselbe Ton gleichzeitig angeklickt und auf dem MIDI-Keyboard gespielt, beendet bei den meisten Instrumenten
       das erste Loslassen beide – MIDI unterscheidet die beiden Quellen nicht.</td></tr>
