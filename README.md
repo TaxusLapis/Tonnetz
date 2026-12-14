@@ -38,9 +38,9 @@ Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS W
 Der Mac-Build entsteht auf GitHub (Workflow [`macos.yml`](.github/workflows/macos.yml)), weil sich Mac-Programme
 nur auf einem Mac übersetzen lassen. Er läuft auf Apple Silicon und Intel ab macOS 10.13.
 
-1. Auf GitHub unter *Actions → macOS* den neuesten grünen Lauf öffnen und unten bei *Artifacts* **Tonnetz-macOS** laden
-   (bei einem Release liegt `Tonnetz-macOS.zip` auch unter *Releases*). Das Artifact ist ein ZIP mit einem ZIP darin;
-   beide per Doppelklick entpacken, bis der Ordner `Tonnetz-macOS` da ist.
+1. Auf GitHub unter *Actions → macOS* den neuesten grünen Lauf öffnen und unten bei *Artifacts* **Tonnetz-macOS.zip**
+   laden (dafür muss man bei GitHub angemeldet sein; GitHub hebt es 90 Tage auf). Bei einem Release liegt dieselbe Datei
+   dauerhaft unter *Releases*. Per Doppelklick entpacken, dann ist der Ordner `Tonnetz-macOS` da.
 2. Im Terminal das Installationsskript aufrufen (Pfad anpassen, falls der Ordner woanders liegt):
 
 ```bash
@@ -75,7 +75,8 @@ Logic gibt den MIDI-Ausgang von Instrument-Plugins nicht an andere Spuren weiter
 3. Klicks im Tonnetz, auf der Klaviatur oder dem Griffbrett spielen jetzt dieses Instrument.
    Ein MIDI-Keyboard und Regionen auf der Spur werden im Tonnetz angezeigt und unverändert durchgereicht.
 4. Logic nimmt das Eingangssignal der Spur auf, nicht die Klicks. Um die Klicks aufzunehmen, bietet Logic
-   (ab 10.5) im Kontextmenü des MIDI-FX-Plugins *MIDI hier auf Spur aufnehmen* (*Record MIDI to Track Here*).
+   (ab 10.5) im Kontextmenü des MIDI-FX-Slots den Befehl *Record MIDI to Track Here*
+   (deutsch sinngemäß „MIDI hier auf Spur aufnehmen“).
 
 Taucht das Plugin nicht auf: *Logic Pro → Einstellungen → Plug-in-Manager*, „Tonnetz“ suchen und
 *Erneut prüfen* wählen.

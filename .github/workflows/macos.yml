@@ -1,6 +1,6 @@
 # Baut Tonnetz auf einem Mac von GitHub: Audio Unit, VST3 und Standalone-App als Universal Binary
 # (Apple Silicon + Intel), dazu die AU-Variante für den MIDI-FX-Slot von Logic Pro.
-# Prüft mit den Selbsttests, Apples auval und pluginval; das fertige ZIP liegt danach unter
+# Prüft mit den Selbsttests, Apples auval und pluginval; das fertige Tonnetz-macOS.zip liegt danach unter
 # Actions → dieser Lauf → Artifacts. Ein Tag "v…" hängt das ZIP zusätzlich an ein GitHub-Release.
 name: macOS
 
@@ -21,7 +21,7 @@ jobs:
       ART: build/Tonnetz_artefacts/Release
       FX: build/TonnetzMidiFX_artefacts/Release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Konfigurieren
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -84,13 +84,13 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$d" dist/Tonnetz-macOS.zip
           ls -la dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7   # ohne zweites ZIP drumherum: das Artifact heißt Tonnetz-macOS.zip
         with:
-          name: Tonnetz-macOS
           path: dist/Tonnetz-macOS.zip
+          archive: false
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: Testberichte
