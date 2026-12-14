@@ -3,6 +3,11 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Theory.h"
 
+// 1 nur im Mac-Ziel "Tonnetz MIDI FX" für den MIDI-FX-Slot von Logic Pro: reiner MIDI-Effekt ohne Audio-Kanäle.
+#ifndef TONNETZ_MIDI_FX
+ #define TONNETZ_MIDI_FX 0
+#endif
+
 // Der "Audio-Teil" des Plugins: läuft im Audio-Thread der DAW.
 // Er mischt die Klicks aus der Oberfläche in den MIDI-Strom, reicht eingehendes MIDI durch,
 // hält die Parameter und speichert alles im Projekt.
@@ -25,7 +30,7 @@ public:
     const juce::String getName() const override { return "Tonnetz"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return true; }
-    bool isMidiEffect() const override { return false; }
+    bool isMidiEffect() const override { return TONNETZ_MIDI_FX != 0; }
     double getTailLengthSeconds() const override { return 0.0; }
 
     int getNumPrograms() override { return 1; }

@@ -1,0 +1,110 @@
+# Baut Tonnetz auf einem Mac von GitHub: Audio Unit, VST3 und Standalone-App als Universal Binary
+# (Apple Silicon + Intel), dazu die AU-Variante für den MIDI-FX-Slot von Logic Pro.
+# Prüft mit den Selbsttests, Apples auval und pluginval; das fertige ZIP liegt danach unter
+# Actions → dieser Lauf → Artifacts. Ein Tag "v…" hängt das ZIP zusätzlich an ein GitHub-Release.
+name: macOS
+
+on:
+  push:
+    paths-ignore: ["release/**", "docs/**", "**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # nur für das Release bei Tags
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      ART: build/Tonnetz_artefacts/Release
+      FX: build/TonnetzMidiFX_artefacts/Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Konfigurieren
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Bauen
+        run: cmake --build build --config Release --parallel "$(sysctl -n hw.ncpu)"
+
+      - name: Selbsttests (Instrument und MIDI-Effekt)
+        run: |
+          set -o pipefail
+          build/TonnetzTests_artefacts/Release/TonnetzTests screenshots | tee tests.log
+          build/TonnetzTestsMidiFX_artefacts/Release/TonnetzTestsMidiFX | tee -a tests.log
+
+      - name: Signieren (ad hoc) und Architekturen prüfen
+        run: |
+          set -euo pipefail
+          for b in "$ART/AU/Tonnetz.component" "$FX/AU/Tonnetz MIDI FX.component" \
+                   "$ART/VST3/Tonnetz.vst3" "$ART/Standalone/Tonnetz.app"; do
+            codesign --force --deep --sign - "$b"
+            codesign --verify --deep --strict "$b"
+            exe="$b/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$b/Contents/Info.plist")"
+            archs="$(lipo -archs "$exe")"
+            echo "$b: $archs"
+            [[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || { echo "::error::$b ist kein Universal Binary ($archs)"; exit 1; }
+          done
+
+      - name: Audio Units prüfen (auval)
+        run: |
+          set -o pipefail
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$ART/AU/Tonnetz.component" "$FX/AU/Tonnetz MIDI FX.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -a | grep -i Eign || true
+          auval -strict -v aumu Tnz1 Eign | tee auval.log
+          auval -strict -v aumi Tnz2 Eign | tee -a auval.log
+
+      - name: pluginval (VST3 und AU)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          pv=pluginval.app/Contents/MacOS/pluginval
+          for p in "$ART/VST3/Tonnetz.vst3" ~/Library/Audio/Plug-Ins/Components/Tonnetz.component \
+                   ~/Library/Audio/Plug-Ins/Components/"Tonnetz MIDI FX.component"; do
+            echo "== $p"
+            "$pv" --strictness-level 10 --skip-gui-tests --validate-in-process --output-dir pluginval-logs --validate "$p"
+          done
+
+      - name: Paket schnüren
+        run: |
+          set -euo pipefail
+          d=dist/Tonnetz-macOS
+          mkdir -p "$d"
+          ditto "$ART/AU/Tonnetz.component"         "$d/Tonnetz.component"
+          ditto "$FX/AU/Tonnetz MIDI FX.component"  "$d/Tonnetz MIDI FX.component"
+          ditto "$ART/VST3/Tonnetz.vst3"            "$d/Tonnetz.vst3"
+          ditto "$ART/Standalone/Tonnetz.app"       "$d/Tonnetz.app"
+          cp packaging/macos/installieren.sh "$d/"
+          # ditto erhält Bundles, Symlinks, Ausführungsrechte und Signaturen (ein normales ZIP nicht immer)
+          ditto -c -k --sequesterRsrc --keepParent "$d" dist/Tonnetz-macOS.zip
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tonnetz-macOS
+          path: dist/Tonnetz-macOS.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Testberichte
+          path: |
+            screenshots/
+            tests.log
+            auval.log
+            pluginval-logs/
+          if-no-files-found: ignore
+
+      - name: An Release anhängen (nur bei Tags v…)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Tonnetz $GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" dist/Tonnetz-macOS.zip --clobber

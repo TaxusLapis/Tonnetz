@@ -1,6 +1,6 @@
 # Tonnetz – Spezifikation und Umsetzungsplan
 
-Stand: 13.12.2026 · Ziel-DAW: Ableton Live 12 Suite · Plattform: Windows 11
+Stand: 14.12.2026 · Ziel-DAW: Ableton Live 12 Suite, auf dem Mac zusätzlich Logic Pro · Plattform: Windows 11 und macOS
 
 ## 1 Ziel
 
@@ -11,8 +11,8 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 | Thema | Entscheidung | Weshalb |
 |---|---|---|
 | Sprache, Framework | C++20 mit **JUCE 8** | Branchenstandard für Audio-Plugins. Liefert VST3-Hülle, Oberfläche, MIDI, Zustandsspeicherung und eine fertige klickbare Klaviatur, die wir nur erweitern. |
-| Bauwerkzeug | CMake + Visual Studio 2022 (beides vorhanden) | JUCE bindet sich direkt in CMake ein; kein zusätzliches Werkzeug nötig. |
-| Formate | **VST3** + **Standalone-App** | VST2 wird von Steinberg nicht mehr vergeben. Die Standalone-App dient zum Testen ohne DAW. |
+| Bauwerkzeug | CMake + Visual Studio 2022 (beides vorhanden); auf dem Mac CMake + Xcode bzw. Command Line Tools | JUCE bindet sich direkt in CMake ein; kein zusätzliches Werkzeug nötig. Der Mac-Build läuft auf GitHub Actions (macOS-Runner), weil Mac-Programme nur auf einem Mac übersetzt werden. |
+| Formate | **VST3** + **Standalone-App**; auf dem Mac zusätzlich **Audio Unit** (Instrument) und **AU-MIDI-Effekt** für Logic | VST2 wird von Steinberg nicht mehr vergeben. Die Standalone-App dient zum Testen ohne DAW. Logic lädt nur Audio Units und leitet den MIDI-Ausgang von Instrumenten nicht weiter; ein MIDI-Effekt im MIDI-FX-Slot spielt das Instrument derselben Spur. |
 | Plugin-Typ | „Instrument“ mit MIDI-Eingang und -Ausgang, gibt stilles Audio aus | Ableton lädt keine VST3-MIDI-Effekte von Drittherstellern. Als Instrument sitzt es auf einer MIDI-Spur, und Ableton kann seinen MIDI-Ausgang an andere Spuren weiterleiten. |
 | Oktavzählung | Wie Ableton: **C3 = MIDI-Note 60** | Gleiche Zahlen im Plugin und in Live. |
 | Lizenz | JUCE 8 ist für private Nutzung kostenlos (Starter-Lizenz bzw. AGPLv3) | Bei einem späteren Verkauf die JUCE-Lizenz erneut prüfen. |
@@ -56,7 +56,10 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 
 - **A4.1 Klicks:** erzeugen Note-On/Note-Off auf MIDI-Kanal 1 und gehen über den MIDI-Ausgang des Plugins an die DAW.
 - **A4.2 Zusammenführung:** Eingehendes MIDI wird mit den Klicks zusammen ausgegeben.
-- **A4.3 Plattform:** nur Windows (VST3 und Standalone).
+- **A4.3 Plattform:**
+  - Windows 64 Bit: VST3 und Standalone.
+  - macOS ab 10.13, Universal Binary (Apple Silicon und Intel): VST3, Audio Unit (Instrument), Audio Unit „Tonnetz MIDI FX“ (MIDI-Effekt für den MIDI-FX-Slot von Logic Pro) und Standalone.
+  - Beide Plattformen speichern den Projektzustand gleich; VST3-Projekte lassen sich zwischen Windows und Mac austauschen.
 
 ### A5 Tonart
 
@@ -107,6 +110,8 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 3. **Mit MIDI-Keyboard spielen:** Spur 1 scharfschalten (Arm). Die Noten werden im Tonnetz angezeigt und an Spur 2 weitergereicht.
 4. **Clips:** Clips auf Spur 1 werden ebenfalls angezeigt und weitergereicht.
 
+**Logic Pro (Mac):** „Tonnetz MIDI FX“ in den MIDI-FX-Slot einer Software-Instrument-Spur laden. Klicks spielen das Instrument dieser Spur; Keyboard und Regionen werden angezeigt und durchgereicht.
+
 ## 5 Aufbau des Codes
 
 | Datei | Aufgabe |
@@ -120,7 +125,9 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 | `Source/KeyboardComponent.*` | JUCE-Klaviatur, erweitert um Tonfarben, Namen, Hover und Skalen-Abdunklung. |
 | `Source/ScaleDesigner.*` | Oberfläche des Tonleiter-Designers. |
 | `Source/FretboardComponent.*` | Zeichnen und Klicken im Gitarrengriffbrett, Bedienung von Stimmung und Ausrichtung. |
-| `Tests/TonnetzTests.cpp` | Selbsttests der Musiktheorie; erzeugt zusätzlich Bildschirmfotos der Oberfläche zur Kontrolle. |
+| `Tests/TonnetzTests.cpp` | Selbsttests der Musiktheorie; erzeugt zusätzlich Bildschirmfotos der Oberfläche zur Kontrolle. Auf dem Mac zusätzlich als MIDI-Effekt übersetzt (`TonnetzTestsMidiFX`). |
+| `.github/workflows/macos.yml` | Mac-Build auf GitHub: Universal Binary, Ad-hoc-Signatur, Selbsttests, auval, pluginval, ZIP als Artifact. |
+| `packaging/macos/installieren.sh` | Installiert die Mac-Dateien für den Benutzer und entfernt die Quarantäne-Kennung. |
 
 ## 6 Umsetzungsplan
 
@@ -135,6 +142,7 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 | P6 | Tonleiter-Designer und Bibliothek | Eigene Skala anlegen, speichern, umbenennen, löschen, blättern; Projekt-Wiederherstellung. |
 | P7 | Abschluss | Release-Build, automatische VST3-Prüfung (pluginval), Test in Ableton, Kurzanleitung. |
 | P8 | Gitarrengriffbrett | Klick und Glissando spielen die richtige Tonhöhe in jeder Ausrichtung; Stimmungen; Projekt-Wiederherstellung. |
+| P9 | macOS | Universal Binary baut auf GitHub; Selbsttests beider Varianten grün; auval und pluginval bestanden; Test in Ableton (VST3) und Logic (MIDI FX) auf einem echten Mac. |
 
 Jede Phase wird mit **Was / Womit / Wie / Weshalb** erklärt und als eigener Git-Stand gesichert.
 
@@ -145,6 +153,8 @@ Jede Phase wird mit **Was / Womit / Wie / Weshalb** erklärt und als eigener Git
 - **Doppelt gespielte Note:** Spielst du denselben Ton gleichzeitig per Klick und per Keyboard, beendet das erste Note-Off beide. MIDI kann die Quellen nicht unterscheiden.
 - **Installation:** Der Ordner `C:\Program Files\Common Files\VST3` braucht beim ersten Kopieren eventuell einmal Administratorrechte.
 - **Tonart-Erkennung:** braucht einige Takte Noten und unterscheidet nur Dur und Moll.
+- **macOS ohne Beglaubigung:** Die Mac-Dateien sind nur ad hoc signiert, nicht notarisiert. Aus dem Internet geladen, muss die Quarantäne-Kennung entfernt werden (macht `installieren.sh`). Eine Notarisierung bräuchte ein Apple-Entwicklerkonto.
+- **Logic nimmt keine Klicks auf:** Logic zeichnet das Eingangssignal der Spur auf, nicht die Ausgabe des MIDI-Effekts; dafür gibt es dort „MIDI hier auf Spur aufnehmen“.
 
 ## Anhang A – Ableton-Live-12-Skalen (35)
 
