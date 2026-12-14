@@ -5,13 +5,13 @@ Wenn es jemandem hilft beim Musikmachen wunderbar. Wenn nicht, auch gut.
 
 # Tonnetz
 
-VST3-Instrument und Standalone-Programm für Windows: ein klickbares **Tonnetz** mit **Klaviatur** und
+VST3-Instrument, Audio Unit und Standalone-Programm für Windows und macOS: ein klickbares **Tonnetz** mit **Klaviatur** und
 aufklappbarem **Gitarrengriffbrett**, die sich der gewählten Tonart anpassen, und ein **Tonleiter-Designer** für eigene Skalen.
 Jeder Klick sendet MIDI an die DAW. Die vollständige Anforderungsliste steht in [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
 Die Bedienungsanleitung für Anwender: [docs/anleitung/Tonnetz-Anleitung.pdf](docs/anleitung/Tonnetz-Anleitung.pdf).
 
-## Installation
+## Installation unter Windows
 
 Fertig gebaut für Windows (64 Bit) liegt alles im Ordner [`release/`](release/); Zusatzsoftware ist nicht nötig:
 
@@ -33,7 +33,58 @@ Die Dateien sind nicht signiert; Windows kann beim ersten Start von `Tonnetz.exe
 Zum Ausprobieren ohne DAW: `release\Tonnetz.exe`.
 Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS Wavetable Synth“ wählen, dann klingen die Klicks.
 
+## Installation auf dem Mac
+
+Der Mac-Build entsteht auf GitHub (Workflow [`macos.yml`](.github/workflows/macos.yml)), weil sich Mac-Programme
+nur auf einem Mac übersetzen lassen. Er läuft auf Apple Silicon und Intel ab macOS 10.13.
+
+1. Auf GitHub unter *Actions → macOS* den neuesten grünen Lauf öffnen und unten bei *Artifacts* **Tonnetz-macOS.zip**
+   laden (dafür muss man bei GitHub angemeldet sein; GitHub hebt es 90 Tage auf). Bei einem Release liegt dieselbe Datei
+   dauerhaft unter *Releases*. Per Doppelklick entpacken, dann ist der Ordner `Tonnetz-macOS` da.
+2. Im Terminal das Installationsskript aufrufen (Pfad anpassen, falls der Ordner woanders liegt):
+
+```bash
+bash ~/Downloads/Tonnetz-macOS/installieren.sh
+```
+
+Das Skript kopiert ohne Administratorrechte:
+
+| Datei | Ziel | Wofür |
+|---|---|---|
+| `Tonnetz.vst3` | `~/Library/Audio/Plug-Ins/VST3` | Ableton Live und andere VST3-Programme |
+| `Tonnetz.component` | `~/Library/Audio/Plug-Ins/Components` | dasselbe Instrument als Audio Unit |
+| `Tonnetz MIDI FX.component` | `~/Library/Audio/Plug-Ins/Components` | Logic Pro, im MIDI-FX-Slot |
+| `Tonnetz.app` | `~/Applications` | Standalone-Programm zum Ausprobieren |
+
+Die Dateien sind nur ad hoc signiert, nicht von Apple beglaubigt (dafür bräuchte es ein bezahltes Entwicklerkonto).
+macOS markiert alles aus dem Internet mit einer Quarantäne-Kennung und würde die Plugins dann nicht laden;
+das Skript entfernt diese Kennung. Wer lieber von Hand kopiert, braucht danach
+`xattr -dr com.apple.quarantine <Datei>` für jede kopierte Datei.
+
+Eigene Skalen liegen auf dem Mac in `~/Documents/Tonnetz/Skalen` (Finder: *Dokumente*), die persönlichen
+Einstellungen in `~/Library/Application Support/Tonnetz`. Beim ersten Speichern einer Skala fragt macOS eventuell,
+ob die DAW auf den Ordner *Dokumente* zugreifen darf.
+
+## Einrichtung in Logic Pro (Mac)
+
+Logic gibt den MIDI-Ausgang von Instrument-Plugins nicht an andere Spuren weiter. Dafür gibt es die Variante
+**Tonnetz MIDI FX**, die direkt vor dem Instrument im selben Kanalzug sitzt:
+
+1. Eine Software-Instrument-Spur mit dem Instrument anlegen, das klingen soll.
+2. Im Kanalzug auf den Slot **MIDI FX** (über dem Instrument) klicken: *Audio Units → Eigenbau → Tonnetz MIDI FX*.
+3. Klicks im Tonnetz, auf der Klaviatur oder dem Griffbrett spielen jetzt dieses Instrument.
+   Ein MIDI-Keyboard und Regionen auf der Spur werden im Tonnetz angezeigt und unverändert durchgereicht.
+4. Logic nimmt das Eingangssignal der Spur auf, nicht die Klicks. Um die Klicks aufzunehmen, bietet Logic
+   (ab 10.5) im Kontextmenü des MIDI-FX-Slots den Befehl *Record MIDI to Track Here*
+   (deutsch sinngemäß „MIDI hier auf Spur aufnehmen“).
+
+Taucht das Plugin nicht auf: *Logic Pro → Einstellungen → Plug-in-Manager*, „Tonnetz“ suchen und
+*Erneut prüfen* wählen.
+
 ## Einrichtung in Ableton Live 12
+
+Auf Windows und Mac gleich, am besten mit der VST3-Version. Projekte lassen sich zwischen Windows und Mac austauschen.
+Auf dem Mac *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner verwenden* einschalten.
 
 1. **MIDI-Spur 1:** „Tonnetz“ als Instrument laden (Kategorie *Plug-Ins → VST3 → Eigenbau*).
 2. **MIDI-Spur 2:** das Instrument laden, das klingen soll. *MIDI From* = Spur 1 (z. B. „1-Tonnetz“), darunter „Tonnetz“; *Monitor* = **In**.
@@ -83,10 +134,13 @@ Oktavzählung wie in Ableton: C3 = MIDI 60, die tiefe E-Saite der Gitarre ist al
 - **Neu, Speichern, Speichern unter…, Umbenennen…, Löschen**, wie Presets in einem Synthesizer.
   Löschen verschiebt die Datei in den Papierkorb.
 - Die 35 Ableton-Skalen sind schreibgeschützt. Wer sie ändert, bearbeitet eine Kopie.
-- Eigene Skalen liegen als JSON in `Dokumente\Tonnetz\Skalen\<Kategorie>\<Name>.json`.
+- Eigene Skalen liegen als JSON in `Dokumente\Tonnetz\Skalen\<Kategorie>\<Name>.json`
+  (Mac: `~/Documents/Tonnetz/Skalen/<Kategorie>/<Name>.json`).
   Unterordner sind Kategorien. Die gerade aktive Skala wird zusätzlich im Ableton-Projekt gespeichert.
 
 ## Selbst bauen
+
+### Windows
 
 Voraussetzungen: Visual Studio 2022 (C++), CMake ≥ 3.22, Git. JUCE 8.0.15 wird beim ersten Konfigurieren geladen.
 
@@ -109,6 +163,32 @@ Die Anleitung entsteht aus `docs/anleitung/Tonnetz-Anleitung.html`; die Bilder d
 
 ```powershell
 $d = "$PWD\docs\anleitung"; Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "--headless=new --no-pdf-header-footer --user-data-dir=`"$env:TEMP\tonnetz-edge`" --print-to-pdf=`"$d\Tonnetz-Anleitung.pdf`" `"$d\Tonnetz-Anleitung.html`""
+```
+
+### macOS
+
+Voraussetzungen: Xcode (oder nur die *Command Line Tools*: `xcode-select --install`), CMake ≥ 3.22
+(`brew install cmake`). CMake baut automatisch ein Universal Binary (arm64 + x86_64) ab macOS 10.13.
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+```
+
+```bash
+cmake --build build --config Release --parallel
+```
+
+Danach liegen unter `build/Tonnetz_artefacts/Release` die Ordner `AU`, `VST3` und `Standalone`,
+unter `build/TonnetzMidiFX_artefacts/Release/AU` die Logic-Variante. Selbsttests für beide Varianten:
+
+```bash
+build/TonnetzTests_artefacts/Release/TonnetzTests build/snapshots && build/TonnetzTestsMidiFX_artefacts/Release/TonnetzTestsMidiFX
+```
+
+Apples Prüfprogramm für Audio Units, nachdem beide `.component` nach `~/Library/Audio/Plug-Ins/Components` kopiert sind:
+
+```bash
+auval -v aumu Tnz1 Eign && auval -v aumi Tnz2 Eign
 ```
 
 ## Lizenz

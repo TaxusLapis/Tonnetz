@@ -1,5 +1,5 @@
 // Selbsttests: prüfen die Musiktheorie, die Skalen-Bibliothek und den MIDI-Fluss ohne DAW.
-// Aufruf: TonnetzTests.exe [Ordner für Bildschirmfotos]
+// Aufruf: TonnetzTests[.exe] [Ordner für Bildschirmfotos]
 
 #include "../Source/Theory.h"
 #include "../Source/ScaleLibrary.h"
@@ -155,7 +155,13 @@ void testProcessor()
 {
     TonnetzProcessor proc;
     proc.prepareToPlay (44100.0, 64);
-    juce::AudioBuffer<float> audio (2, 64);
+
+    // Instrument: stiller Stereo-Ausgang. MIDI-Effekt (Mac, Logic): gar keine Audio-Kanäle.
+    CHECK (proc.isMidiEffect() == (TONNETZ_MIDI_FX != 0));
+    CHECK (proc.getTotalNumOutputChannels() == (TONNETZ_MIDI_FX != 0 ? 0 : 2));
+    CHECK (proc.getTotalNumInputChannels() == 0);
+
+    juce::AudioBuffer<float> audio (proc.getTotalNumOutputChannels(), 64);
     juce::MidiBuffer midi;
 
     // Eingehendes MIDI (Keyboard/Clip) und ein Klick in der Oberfläche landen gemeinsam im Ausgang.
@@ -237,13 +243,17 @@ T* findChild (juce::Component& parent, const juce::String& buttonText = {})
     for (auto* child : parent.getChildren())
     {
         if (auto* match = dynamic_cast<T*> (child))
+        {
             if constexpr (std::is_base_of_v<juce::Button, T>)
             {
                 if (match->getButtonText() == buttonText)
                     return match;
             }
             else
+            {
                 return match;
+            }
+        }
 
         if (auto* found = findChild<T> (*child, buttonText))
             return found;

@@ -1,6 +1,6 @@
 # Drittanbieter-Hinweise (Third-party notices)
 
-Das fertige Plugin (VST3 und Standalone) enthält in kompilierter Form Code aus dem
+Das fertige Plugin (VST3, Audio Unit und Standalone) enthält in kompilierter Form Code aus dem
 JUCE Framework 8.0.15 und den unten aufgeführten Bibliotheken, die JUCE mitbringt.
 Das Repository selbst enthält diesen Code nicht; CMake lädt JUCE beim Bauen herunter.
 Die Lizenztexte unten sind unverändert aus dem JUCE-Quellbaum übernommen
@@ -302,6 +302,13 @@ Quelle im JUCE-Baum: `modules/juce_graphics/unicode/sheenbidi/LICENSE`
    limitations under the License.
 
 ```
+
+## Apple AudioUnitSDK – Apache License 2.0 (nur macOS, Audio Units)
+
+Quelle im JUCE-Baum: `modules/juce_audio_plugin_client/AU/AudioUnitSDK/LICENSE.txt`
+
+Steckt nur in den Mac-Audio-Units (`Tonnetz.component`, `Tonnetz MIDI FX.component`). Der Lizenztext ist
+wortgleich mit der Apache License 2.0 im Abschnitt SheenBidi oben.
 
 ## libpng – PNG Reference Library License
 

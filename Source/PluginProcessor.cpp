@@ -30,7 +30,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 } // namespace
 
 TonnetzProcessor::TonnetzProcessor()
-    : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+    : AudioProcessor (TONNETZ_MIDI_FX ? BusesProperties()   // MIDI-Effekt: gar keine Audio-Kanäle
+                                      : BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "Tonnetz", createLayout())
 {
 }
@@ -38,12 +39,16 @@ TonnetzProcessor::TonnetzProcessor()
 bool TonnetzProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto out = layouts.getMainOutputChannelSet();
-    return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
+    if constexpr (TONNETZ_MIDI_FX != 0)
+        return out.isDisabled();
+    else
+        return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
 }
 
 void TonnetzProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
-    audio.clear();   // stilles Audio: Ableton verlangt einen Audioausgang, wir erzeugen nur MIDI
+    audio.clear();   // stilles Audio: Ableton verlangt einen Audioausgang, wir erzeugen nur MIDI.
+                     // Im MIDI-Effekt hat der Puffer keine Kanäle, aber trotzdem die Blocklänge.
 
     for (const auto event : midi)   // eingehendes MIDI anzeigen; es bleibt unverändert im Puffer
         inputState.processNextMidiEvent (event.getMessage());
