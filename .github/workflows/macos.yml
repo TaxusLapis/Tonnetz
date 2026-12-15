@@ -96,7 +96,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: Testberichte
+          name: Testberichte-macOS
           path: |
             screenshots/
             tests.log
@@ -109,5 +109,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Tonnetz $GITHUB_REF_NAME"
+          # macOS und Windows laufen gleichzeitig: wer zuerst kommt, legt das Release an
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Tonnetz $GITHUB_REF_NAME" || true
           gh release upload "$GITHUB_REF_NAME" dist/Tonnetz-macOS.zip --clobber

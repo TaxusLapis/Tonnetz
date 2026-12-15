@@ -1,6 +1,6 @@
 # Tonnetz – Spezifikation und Umsetzungsplan
 
-Stand: 14.12.2026 · Ziel-DAW: Ableton Live 12 Suite, auf dem Mac zusätzlich Logic Pro · Plattform: Windows 11 und macOS
+Stand: 15.12.2026 · Ziel-DAW: Ableton Live 12 Suite, auf dem Mac zusätzlich Logic Pro · Plattform: Windows 11 und macOS
 
 ## 1 Ziel
 
@@ -48,16 +48,21 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 
 - **A3.1 Mitleuchten:** Jeder klingende Ton leuchtet in beiden Ansichten: die Taste und alle Knoten seiner Tonklasse. Im Modus „Echte Tonhöhen“ bekommt der exakte Knoten zusätzlich einen Ring.
 - **A3.2 MIDI-Eingang:** Eingehendes MIDI (Keyboard, Clip) wird angezeigt und unverändert durchgereicht.
-- **A3.3 Eigene Farben für vier Zustände:** geklickter Ton, eingehende MIDI-Note, erkannter Akkord und Akkordpfad. Alle vier sind per Farbwähler einstellbar und gelten als persönliche Einstellung in allen Projekten.
-- **A3.4 Akkorderkennung:** Dur- und Moll-Dreiklänge aus allen klingenden Tönen (Klicks und MIDI-Eingang). Ihr Dreieck wird gefüllt, der Name steht als Text daneben (z. B. „a-Moll“). Bei mehr Tönen werden alle enthaltenen Dreiklänge markiert, z. B. Cmaj7 → C-Dur und e-Moll.
-- **A3.5 Akkordpfad:** Die letzten 8 erkannten Akkorde bleiben als verblassende Dreiecke sichtbar, in zeitlicher Reihenfolge verbunden. Ein Button „Pfad löschen“ setzt ihn zurück.
+- **A3.3 Eigene Farben für fünf Zustände:** geklickter Ton, eingehende MIDI-Note, erkannter Akkord, Akkordpfad und fixierter Ton. Alle fünf sind per Farbwähler unter „Einstellungen…“ einstellbar und gelten als persönliche Einstellung in allen Projekten.
+- **A3.4 Akkorderkennung:** Dur- und Moll-Dreiklänge aus allen klingenden Tönen (Klicks, fixierte Töne und MIDI-Eingang). Ihr Dreieck wird gefüllt, der Name steht als Text daneben (z. B. „a-Moll“). Bei mehr Tönen werden alle enthaltenen Dreiklänge markiert, z. B. Cmaj7 → C-Dur und e-Moll.
+- **A3.5 Akkordpfad:** Die letzten 8 neu erklungenen Akkorde (geklickt, fixiert oder per MIDI-Eingang) bleiben sichtbar, und ihre Reihenfolge ist ablesbar:
+  - Im Tonnetz trägt jedes Pfad-Dreieck eine Nummer (1 = ältester Akkord; derselbe Akkord an derselben Stelle zeigt z. B. „1·3“), Pfeile führen von Akkord zu Akkord. Der zuletzt gespielte Akkord ist weiß umrandet. Pfad-Dreiecke tragen ihre Stufe auch dann, wenn sie leiterfremd sind.
+  - Eine Leiste unter dem Tonnetz zeigt dieselbe Folge als nummerierte Marken mit Akkordsymbol und Stufe, z. B. „1 C I → 2 a vi → 3 F IV → 4 G V“.
+  - Jeder Akkord liegt an einem bestimmten Dreieck: ein geklicktes Dreieck genau dort, sonst das Dreieck direkt neben dem vorigen Akkord. So hängt der Weg zusammen und bleibt im sichtbaren Bereich.
+  - **Tonartwechsel** (von Hand, per Automation oder per „Tonart erkennen“): Der Pfad bleibt erhalten, mit denselben Akkorden in derselben Reihenfolge. Er liegt dort, wo diese Akkorde im neu zentrierten Tonnetz stehen, und die Stufen gelten für die neue Tonart (C – a – F – G ist in C-Dur I – vi – IV – V, in G-Dur IV – ii – ♭VII – I). Liefe er dabei aus dem Bild, wird er als Ganzes an eine gleichwertige Stelle des Gitters verschoben (gleiche Töne, gleiche Form).
+  - Der Pfad wird im Projekt gespeichert und übersteht das Schließen des Plugin-Fensters. Aufgezeichnet wird, solange das Fenster offen ist. „Pfad löschen“ setzt ihn zurück.
 
 ### A4 MIDI an die DAW
 
 - **A4.1 Klicks:** erzeugen Note-On/Note-Off auf MIDI-Kanal 1 und gehen über den MIDI-Ausgang des Plugins an die DAW.
 - **A4.2 Zusammenführung:** Eingehendes MIDI wird mit den Klicks zusammen ausgegeben.
 - **A4.3 Plattform:**
-  - Windows 64 Bit: VST3 und Standalone.
+  - Windows 64 Bit: VST3 und Standalone. Gebaut lokal mit Visual Studio oder auf GitHub (Workflow `windows.yml`).
   - macOS ab 10.13, Universal Binary (Apple Silicon und Intel): VST3, Audio Unit (Instrument), Audio Unit „Tonnetz MIDI FX“ (MIDI-Effekt für den MIDI-FX-Slot von Logic Pro) und Standalone.
   - Beide Plattformen speichern den Projektzustand gleich; VST3-Projekte lassen sich zwischen Windows und Mac austauschen.
 
@@ -103,6 +108,25 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
   - Die Stimmung wird im Projekt gespeichert.
 - **A7.6 Ausrichtung:** Umschaltbar zwischen „Tabulatur“ (hohe Saite oben) und „Spielerblick“ (tiefe Saite oben), dazu „Linkshänder“ (Sattel rechts). Persönliche Einstellung für alle Projekte, wie die Farben.
 
+### A8 Fixieren
+
+- **A8.1 Was:** Einzeltöne (Knoten), Zweiklänge (Kanten) und Dreiklänge (Dreiecke) im Tonnetz, außerdem Klaviertasten und Bundstellen lassen sich fixieren. Geste: **Rechtsklick** oder **Umschalt+Klick** (Mac: auch Ctrl-Klick). Dieselbe Geste auf einen schon fixierten Eintrag löst ihn.
+- **A8.2 Reihenfolge:** Fixierte Einträge bilden eine Folge (höchstens 16) in der Reihenfolge des Fixierens. Eine Leiste unter dem Tonnetz zeigt sie als nummerierte Marken (Dreiklang als Akkordsymbol, Einzelton mit Oktave, sonst Tonnamen). Klick auf eine Marke spielt den Eintrag (beim Einprogrammieren), Rechtsklick löst ihn. „Alle lösen“ leert die Folge.
+- **A8.3 Modus, umschaltbar:**
+  - **„MIDI senden“** (Standard): Fixieren sendet sofort Note-On; die Töne klingen, bis sie gelöst werden.
+  - **„Einprogrammieren“:** Fixieren ist still, es wird kein MIDI gesendet. ◀ ▶ spielen die Einträge nacheinander (im Kreis): Jeder Eintrag klingt, bis zum nächsten Schritt weitergeschaltet wird; ■ beendet die Wiedergabe.
+  - Wechsel zurück auf „MIDI senden“: Alle fixierten Töne klingen zusammen.
+- **A8.4 Anzeige:** Fixierte Knoten tragen eine Marke in der Farbe „Fixiert“, fixierte Kanten und Dreiecke sind in dieser Farbe nachgezogen, fixierte Tasten haben oben einen Balken, fixierte Bundstellen einen Rand. Der Eintrag, der gerade schrittweise klingt, ist kräftiger hervorgehoben. Klingende fixierte Töne leuchten in der Farbe „Fixiert“.
+- **A8.5 MIDI:** Klick und Fixierung können denselben Ton halten. Er geht nur einmal an und erst aus, wenn keine der beiden Quellen ihn mehr hält; ein Klick auf einen fixierten Ton beendet ihn also nicht.
+- **A8.6 Speichern:** Fixierungen und Modus werden im Projekt gespeichert. Im Modus „MIDI senden“ klingen die fixierten Töne nach dem Öffnen des Projekts wieder.
+
+### A9 Sprache
+
+- **A9.1 Sprachen:** Die Oberfläche gibt es auf Deutsch und Englisch, umschaltbar unter „Einstellungen…“ ohne Neustart. Beim ersten Start gilt die Sprache des Betriebssystems (sonst Englisch). Die Wahl gilt als persönliche Einstellung für alle Projekte und alle offenen Tonnetz-Fenster.
+- **A9.2 Sprachdateien:** Alle Texte stehen in JSON-Dateien (`Resources/Sprachen/de.json`, `en.json`, ins Plugin eingebaut): `{ "language": "Deutsch", "code": "de", "strings": { "header.key": "Tonart", … } }`. Platzhalter wie `{name}` werden beim Anzeigen ersetzt.
+- **A9.3 Erweiterbar:** Weitere Sprachen legt man als JSON-Datei in `Dokumente\Tonnetz\Sprachen` ab (Mac: `~/Documents/Tonnetz/Sprachen`). Der Knopf „Sprachordner…“ legt den Ordner an und füllt den Unterordner `Vorlagen` mit den eingebauten Dateien als Vorlage. Fehlende Texte erscheinen auf Englisch. Eine Datei mit dem Code einer eingebauten Sprache ersetzt einzelne Texte. Defekte Dateien werden übersprungen.
+- **A9.4 Was nicht übersetzt wird:** die Namen der Ableton-Skalen (wie in Live), Notennamen (eigene Einstellung „Deutsch/Englisch“, A1.4) und Akkordnamen (folgen den Notennamen). Parameternamen in der DAW folgen der Sprache beim Laden des Plugins.
+
 ## 4 Benutzung in Ableton
 
 1. **MIDI-Spur 1:** „Tonnetz“ als Instrument laden.
@@ -116,17 +140,22 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 
 | Datei | Aufgabe |
 |---|---|
-| `CMakeLists.txt` | Projektbeschreibung: lädt JUCE, definiert Plugin und Test-Programm. |
-| `Source/Theory.*` | Reine Musiktheorie ohne Oberfläche: Skalen, Notennamen und Vorzeichen, Dreiklang-Erkennung, Stufen, Tonart-Erkennung, Formel-Parser, Gitarrenstimmungen. |
+| `CMakeLists.txt` | Projektbeschreibung: lädt JUCE, definiert Plugin und Test-Programm, baut die Sprachdateien ein. |
+| `Source/Theory.*` | Reine Musiktheorie ohne Oberfläche: Skalen, Notennamen und Vorzeichen, Dreiklang-Erkennung, Stufen, Tonart-Erkennung, Formel-Parser, Gitarrenstimmungen, Tonnetz-Gitter und Akkordpfad. |
+| `Source/Strings.*` | Sprachen: lädt die eingebauten und eigenen JSON-Dateien, liefert Texte mit Platzhaltern. |
+| `Resources/Sprachen/*.json` | Texte der Oberfläche auf Deutsch und Englisch; Vorlage für weitere Sprachen. |
+| `Source/Settings.h` | Persönliche Einstellungen für alle Projekte: Sprache, Farben, Griffbrett-Ausrichtung. |
+| `Source/ChipRow.h` | Leiste mit nummerierten Marken für Akkordpfad und Fixierungen. |
 | `Source/ScaleLibrary.*` | Werks- und Benutzer-Skalen: Laden, Speichern, Umbenennen, Löschen, Kategorien, Blättern. |
-| `Source/PluginProcessor.*` | Audio/MIDI-Teil: Parameter, MIDI-Zusammenführung, Speichern im Projekt. |
-| `Source/PluginEditor.*` | Fensteraufbau: Kopfleiste, Designer, Tonnetz, Klaviatur. |
+| `Source/PluginProcessor.*` | Audio/MIDI-Teil: Parameter, MIDI-Zusammenführung von Klicks und Fixierungen, Akkordpfad, Fixieren, Speichern im Projekt. |
+| `Source/PluginEditor.*` | Fensteraufbau: Kopfleiste, Designer, Tonnetz, Pfad-und-Fixieren-Leiste, Klaviatur, Einstellungen. |
 | `Source/TonnetzComponent.*` | Zeichnen und Klicken im Tonnetz. |
 | `Source/KeyboardComponent.*` | JUCE-Klaviatur, erweitert um Tonfarben, Namen, Hover und Skalen-Abdunklung. |
 | `Source/ScaleDesigner.*` | Oberfläche des Tonleiter-Designers. |
 | `Source/FretboardComponent.*` | Zeichnen und Klicken im Gitarrengriffbrett, Bedienung von Stimmung und Ausrichtung. |
 | `Tests/TonnetzTests.cpp` | Selbsttests der Musiktheorie; erzeugt zusätzlich Bildschirmfotos der Oberfläche zur Kontrolle. Auf dem Mac zusätzlich als MIDI-Effekt übersetzt (`TonnetzTestsMidiFX`). |
 | `.github/workflows/macos.yml` | Mac-Build auf GitHub: Universal Binary, Ad-hoc-Signatur, Selbsttests, auval, pluginval, ZIP als Artifact. |
+| `.github/workflows/windows.yml` | Windows-Build auf GitHub: VST3 und Standalone, Selbsttests, pluginval, ZIP als Artifact. |
 | `packaging/macos/installieren.sh` | Installiert die Mac-Dateien für den Benutzer und entfernt die Quarantäne-Kennung. |
 
 ## 6 Umsetzungsplan
@@ -143,6 +172,9 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 | P7 | Abschluss | Release-Build, automatische VST3-Prüfung (pluginval), Test in Ableton, Kurzanleitung. |
 | P8 | Gitarrengriffbrett | Klick und Glissando spielen die richtige Tonhöhe in jeder Ausrichtung; Stimmungen; Projekt-Wiederherstellung. |
 | P9 | macOS | Universal Binary baut auf GitHub; Selbsttests beider Varianten grün; auval und pluginval bestanden; Test in Ableton (VST3) und Logic (MIDI FX) auf einem echten Mac. |
+| P10 | Akkordpfad tonartfest | Nummern und Pfeile in Spielreihenfolge; nach Tonartwechsel (Hand und Erkennung) dieselben Akkorde, richtig verschoben, Stufen der neuen Tonart; Projekt-Wiederherstellung. |
+| P11 | Fixieren | Knoten, Kanten, Dreiecke, Tasten, Bundstellen; „MIDI senden“ hält, „Einprogrammieren“ ist still und spielt schrittweise; Klick auf fixierten Ton beendet ihn nicht; Projekt-Wiederherstellung. |
+| P12 | Sprachen | Alle Texte aus JSON, Deutsch und Englisch vollständig (Test prüft jeden Schlüssel im Quelltext), eigene Sprachdatei wird geladen, Umschalten ohne Neustart; Windows-Build auf GitHub; Anleitung auf Deutsch und Englisch (`Tonnetz-Manual`) mit Bildern aus den Selbsttests. |
 
 Jede Phase wird mit **Was / Womit / Wie / Weshalb** erklärt und als eigener Git-Stand gesichert.
 
@@ -150,7 +182,8 @@ Jede Phase wird mit **Was / Womit / Wie / Weshalb** erklärt und als eigener Git
 
 - **Pelog-Skalen:** ~~ungeprüft~~ – am 13.12.2026 in Live 12 verglichen: Die Tonstufen stimmen überein.
 - **MIDI-Weitergabe in Ableton:** am 13.12.2026 bestätigt – Instrument auf Spur 1, „MIDI From“ auf Spur 2 funktioniert.
-- **Doppelt gespielte Note:** Spielst du denselben Ton gleichzeitig per Klick und per Keyboard, beendet das erste Note-Off beide. MIDI kann die Quellen nicht unterscheiden.
+- **Doppelt gespielte Note:** Spielst du denselben Ton gleichzeitig per Klick (oder Fixierung) und per Keyboard, beendet das erste Note-Off beide. MIDI kann die Quellen nicht unterscheiden. Klicks und Fixierungen untereinander stören sich nicht (A8.5).
+- **Pfad bei geschlossenem Fenster:** Der Akkordpfad wird nur aufgezeichnet, solange das Plugin-Fenster offen ist; gespeichert bleibt er immer.
 - **Installation:** Der Ordner `C:\Program Files\Common Files\VST3` braucht beim ersten Kopieren eventuell einmal Administratorrechte.
 - **Tonart-Erkennung:** braucht einige Takte Noten und unterscheidet nur Dur und Moll.
 - **macOS ohne Beglaubigung:** Die Mac-Dateien sind nur ad hoc signiert, nicht notarisiert. Aus dem Internet geladen, muss die Quarantäne-Kennung entfernt werden (macht `installieren.sh`). Eine Notarisierung bräuchte ein Apple-Entwicklerkonto.

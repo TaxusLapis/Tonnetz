@@ -1,29 +1,24 @@
 #include "ScaleDesigner.h"
+#include "Strings.h"
 
+using i18n::tr;
 using theory::utf8;
 
 ScaleDesigner::ScaleDesigner (TonnetzProcessor& p, ScaleLibrary& l, const ViewState& v, std::function<void()> changed)
     : proc (p), library (l), view (v), libraryChanged (std::move (changed))
 {
-    title.setText ("Tonleiter-Designer", juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f).withStyle ("Bold"));
-    formulaLabel.setText ("Formel", juce::dontSendNotification);
     nameLabel.setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.8f));
     nameLabel.setMinimumHorizontalScale (0.8f);
-    nameLabel.setTooltip (utf8 ("Werks-Skalen sind schreibgeschützt: Änderungen erzeugen eine ungespeicherte Kopie."));
 
     for (int d = 0; d < 12; ++d)
     {
         auto& b = degrees[(size_t) d];
-        b.setTooltip (d == 0 ? utf8 ("Grundton – immer Teil der Skala")
-                             : utf8 ("Ton ") + juce::String (d) + utf8 (" Halbtöne über dem Grundton an/aus"));
         if (d > 0)   // der Grundton bleibt immer an
             b.onClick = [this, d] { applyMask (proc.currentScale().mask ^ (1 << d)); };
         addAndMakeVisible (b);
     }
 
-    formula.setTextToShowWhenEmpty ("z. B. 2-1-2-2-1-3-1", juce::Colours::grey);
-    formula.setTooltip (utf8 ("Halbtonschritte (2-1-2-2-1-3-1) oder Stufen ab 0 (0 2 3 5 7 8 11), Eingabetaste übernimmt"));
     formula.onTextChange = [this] { checkFormula(); };
     formula.onReturnKey = [this]
     {
@@ -38,11 +33,6 @@ ScaleDesigner::ScaleDesigner (TonnetzProcessor& p, ScaleLibrary& l, const ViewSt
             refresh();   // ungültige Eingabe verwerfen
     };
 
-    newButton.setButtonText ("Neu");
-    saveButton.setButtonText ("Speichern");
-    saveAsButton.setButtonText (utf8 ("Speichern unter…"));
-    renameButton.setButtonText (utf8 ("Umbenennen…"));
-    deleteButton.setButtonText (utf8 ("Löschen"));
     newButton.onClick = [this] { newScale(); };
     saveButton.onClick = [this] { save(); };
     saveAsButton.onClick = [this] { saveAs(); };
@@ -52,6 +42,24 @@ ScaleDesigner::ScaleDesigner (TonnetzProcessor& p, ScaleLibrary& l, const ViewSt
     for (auto* c : std::initializer_list<juce::Component*> { &title, &formulaLabel, &nameLabel, &formula, &newButton,
                                                             &saveButton, &saveAsButton, &renameButton, &deleteButton })
         addAndMakeVisible (c);
+    applyTexts();
+}
+
+void ScaleDesigner::applyTexts()
+{
+    title.setText (tr ("designer.title"), juce::dontSendNotification);
+    formulaLabel.setText (tr ("designer.formula"), juce::dontSendNotification);
+    nameLabel.setTooltip (tr ("designer.factoryTip"));
+    for (int d = 0; d < 12; ++d)
+        degrees[(size_t) d].setTooltip (d == 0 ? tr ("designer.rootTip") : tr ("designer.degreeTip", { { "n", juce::String (d) } }));
+    formula.setTextToShowWhenEmpty (tr ("designer.formulaHint"), juce::Colours::grey);
+    formula.setTooltip (tr ("designer.formulaTip"));
+    newButton.setButtonText (tr ("designer.new"));
+    saveButton.setButtonText (tr ("designer.save"));
+    saveAsButton.setButtonText (tr ("designer.saveAs"));
+    renameButton.setButtonText (tr ("designer.rename"));
+    deleteButton.setButtonText (tr ("designer.delete"));
+    refresh();
 }
 
 void ScaleDesigner::setModified (bool m)
@@ -79,11 +87,11 @@ void ScaleDesigner::refresh()
         checkFormula();
     }
 
-    auto text = s.category + " / " + s.name;
+    auto text = i18n::scaleCategory (s.category) + " / " + s.name;
     if (s.isFactory())
-        text << utf8 ("  · schreibgeschützt");
+        text << utf8 ("  · ") << tr ("designer.readOnly");
     if (isModified())
-        text << utf8 ("   ● ungespeichert");
+        text << utf8 ("   ● ") << tr ("designer.unsaved");
     nameLabel.setText (text, juce::dontSendNotification);
 
     const bool saved = ! s.isFactory() && library.indexOf (s) >= 0;
@@ -106,8 +114,8 @@ void ScaleDesigner::applyMask (theory::PcMask mask)
     auto s = proc.currentScale();
     if (s.isFactory())
     {
-        s.name = s.name + utf8 (" (bearbeitet)");
-        s.category = "Eigene";
+        s.name = s.name + " (" + tr ("designer.edited") + ")";
+        s.category = tr ("scale.defaultCategory");
         s.factoryIndex = -1;
     }
     s.mask = mask | 1;
@@ -118,7 +126,7 @@ void ScaleDesigner::applyMask (theory::PcMask mask)
 
 void ScaleDesigner::newScale()
 {
-    proc.setScale ({ "Neue Skala", "Eigene", 1 });
+    proc.setScale ({ tr ("scale.newName"), tr ("scale.defaultCategory"), 1 });
     modified = true;
     refresh();
 }
@@ -136,9 +144,9 @@ void ScaleDesigner::saveAs()
 {
     auto preset = proc.currentScale();
     if (preset.isFactory())
-        preset.category = "Eigene";
+        preset.category = tr ("scale.defaultCategory");
 
-    askNameAndCategory (utf8 ("Skala speichern unter"), preset, [this] (juce::String name, juce::String category)
+    askNameAndCategory (tr ("designer.saveAsTitle"), preset, [this] (juce::String name, juce::String category)
     {
         auto s = proc.currentScale();
         s.name = name;
@@ -146,9 +154,9 @@ void ScaleDesigner::saveAs()
         s.factoryIndex = -1;
 
         if (library.contains (category, name))
-            confirm (utf8 ("Überschreiben?"),
-                     utf8 ("„") + name + utf8 ("“ gibt es in der Kategorie „") + category + utf8 ("“ schon. Überschreiben?"),
-                     utf8 ("Überschreiben"), [this, s] { store (s); });
+            confirm (tr ("designer.overwriteTitle"),
+                     tr ("designer.overwriteMessage", { { "name", name }, { "category", category } }),
+                     tr ("designer.overwrite"), [this, s] { store (s); });
         else
             store (s);
     });
@@ -170,7 +178,7 @@ void ScaleDesigner::store (const theory::Scale& s)
 void ScaleDesigner::rename()
 {
     const auto old = proc.currentScale();
-    askNameAndCategory (utf8 ("Skala umbenennen"), old, [this, old] (juce::String name, juce::String category)
+    askNameAndCategory (tr ("designer.renameTitle"), old, [this, old] (juce::String name, juce::String category)
     {
         if (const auto result = library.rename (old, name, category); result.failed())
         {
@@ -189,9 +197,7 @@ void ScaleDesigner::rename()
 void ScaleDesigner::remove()
 {
     const auto s = proc.currentScale();
-    confirm (utf8 ("Skala löschen"),
-             utf8 ("„") + s.name + utf8 ("“ wird in den Papierkorb verschoben. Die Töne bleiben als ungespeicherte Skala aktiv."),
-             utf8 ("Löschen"), [this, s]
+    confirm (tr ("designer.deleteTitle"), tr ("designer.deleteMessage", { { "name", s.name } }), tr ("designer.delete"), [this, s]
     {
         if (const auto result = library.remove (s); result.failed())
         {
@@ -224,11 +230,11 @@ void ScaleDesigner::openDialog (juce::AlertWindow* window, std::function<void (i
 void ScaleDesigner::askNameAndCategory (const juce::String& titleText, const theory::Scale& preset,
                                         std::function<void (juce::String, juce::String)> onOk)
 {
-    auto* window = new juce::AlertWindow (titleText, "Name und Kategorie der Skala:", juce::MessageBoxIconType::NoIcon);
-    window->addTextEditor ("name", preset.name, "Name:");
-    window->addTextEditor ("category", preset.category, "Kategorie:");
-    window->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey));
-    window->addButton ("Abbrechen", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    auto* window = new juce::AlertWindow (titleText, tr ("designer.askNameCategory"), juce::MessageBoxIconType::NoIcon);
+    window->addTextEditor ("name", preset.name, tr ("designer.name"));
+    window->addTextEditor ("category", preset.category, tr ("designer.category"));
+    window->addButton (tr ("dialog.ok"), 1, juce::KeyPress (juce::KeyPress::returnKey));
+    window->addButton (tr ("dialog.cancel"), 0, juce::KeyPress (juce::KeyPress::escapeKey));
 
     openDialog (window, [window, onOk] (int result)
     {
@@ -242,7 +248,7 @@ void ScaleDesigner::confirm (const juce::String& titleText, const juce::String& 
 {
     auto* window = new juce::AlertWindow (titleText, message, juce::MessageBoxIconType::QuestionIcon);
     window->addButton (okText, 1, juce::KeyPress (juce::KeyPress::returnKey));
-    window->addButton ("Abbrechen", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    window->addButton (tr ("dialog.cancel"), 0, juce::KeyPress (juce::KeyPress::escapeKey));
     openDialog (window, [onOk] (int result)
     {
         if (result == 1)
@@ -252,8 +258,8 @@ void ScaleDesigner::confirm (const juce::String& titleText, const juce::String& 
 
 void ScaleDesigner::showError (const juce::String& message)
 {
-    auto* window = new juce::AlertWindow ("Nicht gespeichert", message, juce::MessageBoxIconType::WarningIcon);
-    window->addButton ("OK", 0, juce::KeyPress (juce::KeyPress::returnKey));
+    auto* window = new juce::AlertWindow (tr ("designer.notSaved"), message, juce::MessageBoxIconType::WarningIcon);
+    window->addButton (tr ("dialog.ok"), 0, juce::KeyPress (juce::KeyPress::returnKey));
     openDialog (window, [] (int) {});
 }
 

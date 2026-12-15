@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Images: screenshots from the self-tests (build\snapshots):
+     en-overview.png = en_01_c-major.png, en-fretboard.png = en_07_fretboard_g-major.png,
+     en-designer.png = en_03_designer_hirajoshi.png, en-settings.png = en_06_settings.png,
+     en-path.png = en_09_path_c-major.png, en-path-key-change.png = en_10_path_after_change_g-major.png,
+     en-pinning.png = en_11_pins_program.png
+     German manual: Tonnetz-Anleitung.html -->
+<title>Tonnetz – User manual</title>
+<style>
+  @page { size: A4; margin: 17mm 16mm 17mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2026; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 2mm; color: #0b6f9c; letter-spacing: -0.3pt; }
+  h2 { font-size: 15pt; color: #0b6f9c; margin: 7mm 0 2.5mm; padding-bottom: 1.2mm; border-bottom: 1.5px solid #cfe6f1; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 4.5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.2mm; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 10pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 1.6mm 2.2mm; border-bottom: 1px solid #dde3e8; }
+  th { background: #eef5f9; font-weight: 600; }
+  tr { break-inside: avoid; }
+  td:first-child { width: 32%; font-weight: 600; }
+  code, .key { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9.5pt; background: #f1f3f5; padding: 0.2mm 1.2mm; border-radius: 1mm; }
+  figure { margin: 2mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #c9ced4; border-radius: 1.5mm; display: block; }
+  figcaption { font-size: 9pt; color: #5b636d; margin-top: 1.2mm; }
+  .subtitle { font-size: 12.5pt; color: #4b535c; margin-bottom: 1.5mm; }
+  .meta { font-size: 9.5pt; color: #5b636d; margin-bottom: 6mm; }
+  .note { background: #fff6e0; border-left: 3px solid #f0b429; padding: 2.2mm 3mm; margin: 2mm 0 3.5mm; break-inside: avoid; }
+  .tip { background: #e9f6fc; border-left: 3px solid #2ea7d8; padding: 2.2mm 3mm; margin: 2mm 0 3.5mm; break-inside: avoid; }
+  .page-break { break-before: page; }
+  .toc { columns: 2; column-gap: 8mm; font-size: 10pt; margin-bottom: 4mm; padding-left: 5mm; }
+  .swatch { display: inline-block; width: 3mm; height: 3mm; border-radius: 0.6mm; vertical-align: -0.3mm; margin-right: 1mm; }
+</style>
+</head>
+<body>
+
+<h1>Tonnetz</h1>
+<div class="subtitle">Tonnetz, keyboard and guitar fretboard for Windows and Mac – User manual</div>
+<div class="meta">Version 0.2.0 · Windows 10/11 (64-bit) and macOS 10.13 or later · tested on Windows with Ableton Live 12</div>
+
+<p><b>Tonnetz</b> shows notes in three ways at once: as a <b>Tonnetz</b> (fifths and thirds as a triangular lattice),
+as a <b>keyboard</b> and as a <b>guitar fretboard</b>. All three follow the chosen key, can be clicked and send MIDI to
+your DAW. At a glance you see which key matches which fret and which node in the Tonnetz. With the
+<b>scale designer</b> you create your own scales, exotic ones included, and manage them like synthesizer presets.</p>
+<p>The <b>chord path</b> numbers the chords you play and keeps their order even after a key change. Notes, intervals and
+triads can be <b>pinned</b>: as held notes, or programmed first and then played step by step. The interface is available
+in English and German; more languages can be added as files. <i>Eine deutsche Anleitung gibt es als
+Tonnetz-Anleitung.pdf.</i></p>
+
+<ol class="toc">
+  <li>Contents and requirements</li>
+  <li>Installation</li>
+  <li>Setup in Ableton Live 12</li>
+  <li>Setup in Logic Pro (Mac)</li>
+  <li>The window at a glance</li>
+  <li>Playing</li>
+  <li>Key, scales and display</li>
+  <li>Chord path</li>
+  <li>Pinning</li>
+  <li>Guitar fretboard</li>
+  <li>Scale designer</li>
+  <li>Language and settings</li>
+  <li>What is stored where?</li>
+  <li>Troubleshooting</li>
+</ol>
+
+<h2>1 Contents and requirements</h2>
+<h3>Windows (Tonnetz-Windows.zip)</h3>
+<table>
+  <tr><th>File</th><th>Contents</th></tr>
+  <tr><td>Tonnetz.vst3</td><td>The plug-in for Ableton Live and other VST3 hosts (a folder that is copied as a whole)</td></tr>
+  <tr><td>Tonnetz.exe</td><td>Standalone app to try Tonnetz without a DAW</td></tr>
+</table>
+<h3>Mac (Tonnetz-macOS.zip)</h3>
+<table>
+  <tr><th>File</th><th>Contents</th></tr>
+  <tr><td>Tonnetz.vst3</td><td>The plug-in for Ableton Live and other VST3 hosts</td></tr>
+  <tr><td>Tonnetz MIDI FX.component</td><td>The version for Logic Pro; it goes into the MIDI FX slot in front of the instrument</td></tr>
+  <tr><td>Tonnetz.component</td><td>The plug-in as an Audio Unit (instrument) for other AU hosts</td></tr>
+  <tr><td>Tonnetz.app</td><td>Standalone app to try Tonnetz without a DAW</td></tr>
+  <tr><td>installieren.sh</td><td>Installs everything with one Terminal command (“installieren” is German for “install”)</td></tr>
+</table>
+<p>You need Windows 10 or 11 (64-bit) or macOS 10.13 or later (Apple silicon or Intel), plus a DAW that supports VST3
+instruments with MIDI output, or Logic Pro on the Mac. This manual covers Ableton Live 12 (Windows and Mac) and
+Logic Pro (Mac).</p>
+
+<h2>2 Installation</h2>
+<h3>Windows</h3>
+<ol>
+  <li>Download <code>Tonnetz-Windows.zip</code> (on GitHub under <i>Releases</i>, or under <i>Actions → Windows</i>: open
+      the latest green run and scroll down to <i>Artifacts</i>) and unzip it (right-click → <i>Extract All…</i>).</li>
+  <li>Quit Ableton.</li>
+  <li>Copy the folder <code>Tonnetz.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>.
+      Windows asks for administrator rights – confirm with <i>Continue</i>.</li>
+  <li>Start Ableton, open <i>Settings → Plug-Ins</i>, turn on <i>Use VST3 Plug-In System Folders</i>
+      and click <i>Rescan</i>.</li>
+</ol>
+<p>The plug-in then appears in the browser under <i>Plug-Ins → VST3 → Eigenbau → Tonnetz</i>.</p>
+<div class="tip"><b>Updating:</b> to install a newer version, quit Ableton and simply overwrite the folder
+<code>Tonnetz.vst3</code>. Projects, scales and settings are kept.</div>
+
+<h3>Mac</h3>
+<ol>
+  <li>Download <code>Tonnetz-macOS.zip</code> (on GitHub under <i>Releases</i> or <i>Actions → macOS</i>) and double-click it
+      to unzip. This creates the folder <code>Tonnetz-macOS</code>.</li>
+  <li>Quit your DAW.</li>
+  <li>Open <i>Terminal</i> (<i>Applications → Utilities</i>), type this command and press
+      <span class="key">Return</span>:<br><code>bash ~/Downloads/Tonnetz-macOS/installieren.sh</code></li>
+  <li>Start your DAW. In Ableton open <i>Settings → Plug-Ins</i>, turn on <i>Use VST3 Plug-In System Folders</i>
+      and click <i>Rescan</i>. Logic checks new Audio Units by itself at startup.</li>
+</ol>
+<div class="tip"><b>Tip:</b> if the folder is not in <i>Downloads</i>, type <code>bash</code> and a space, then drag the file
+<code>installieren.sh</code> from the Finder into the Terminal window – this inserts the correct path.</div>
+<p>The script needs no administrator rights and copies:</p>
+<table>
+  <tr><th>File</th><th>Destination</th></tr>
+  <tr><td>Tonnetz.vst3</td><td><code>~/Library/Audio/Plug-Ins/VST3</code></td></tr>
+  <tr><td>Tonnetz.component, Tonnetz MIDI FX.component</td><td><code>~/Library/Audio/Plug-Ins/Components</code></td></tr>
+  <tr><td>Tonnetz.app</td><td><code>~/Applications</code> (in the Finder: <i>Applications</i> in your home folder)</td></tr>
+</table>
+<div class="note"><b>Why a script?</b> Tonnetz is not notarized by Apple. macOS marks everything downloaded from the
+internet and would then refuse to load the plug-ins. The script removes this mark from the Tonnetz files. If you prefer to
+copy by hand, run this in Terminal afterwards for every copied file:<br>
+<code style="white-space: nowrap">xattr -dr com.apple.quarantine &lt;file&gt;</code></div>
+<div class="tip"><b>Updating:</b> run the script of the new version the same way; it replaces the old files.
+Projects, scales and settings are kept.</div>
+
+<h2>3 Setup in Ableton Live 12</h2>
+<p>The same on Windows and Mac, using the VST3 version. Projects can be moved between both systems.</p>
+<p>Ableton does not load pure MIDI effects in VST3 format. Tonnetz is therefore an instrument that makes no sound itself
+but passes MIDI on to a second track:</p>
+<ol>
+  <li><b>MIDI track 1:</b> load “Tonnetz”.</li>
+  <li><b>MIDI track 2:</b> load the instrument you want to hear (for example a piano).</li>
+  <li>On track 2, under <i>MIDI From</i>: upper field = track 1 (e.g. “1-Tonnetz”), lower field = <b>“Tonnetz”</b>.</li>
+  <li>On track 2 set <i>Monitor</i> to <b>In</b>.</li>
+</ol>
+<div class="note"><b>Important:</b> the lower <i>MIDI From</i> field must say “Tonnetz”, not “Pre FX” or “Post FX”.
+Those two only pass on the notes of a MIDI keyboard – clicks in the plug-in would not arrive.</div>
+
+<h3>Playing with a MIDI keyboard, clips or the computer keyboard</h3>
+<p>Arm track 1. Notes from a MIDI keyboard, from clips on track 1 or from Ableton’s computer MIDI keyboard
+(key <span class="key">M</span>) then appear in the Tonnetz, on the keyboard and on the fretboard, and sound through track 2.</p>
+
+<h3>Recording clicks</h3>
+<p>Arm track 2 and start recording – Ableton records everything that arrives via “MIDI From: Tonnetz”, clicks included.
+To arm both tracks at the same time, <span class="key">Ctrl</span>+click (Mac: <span class="key">⌘</span>+click) the arm
+button of the second track.</p>
+
+<h2>4 Setup in Logic Pro (Mac)</h2>
+<p>Logic does not pass the MIDI output of an instrument plug-in on to other tracks. That is what <b>Tonnetz MIDI FX</b> is
+for: it sits in the MIDI FX slot right in front of the instrument on the same track and plays it.</p>
+<ol>
+  <li>Create a <b>software instrument track</b> and load the instrument you want to hear (for example a piano).</li>
+  <li>In the channel strip click the <b>MIDI FX</b> slot (above the instrument slot) and choose
+      <i>Audio Units → Eigenbau → Tonnetz MIDI FX</i>.</li>
+  <li>The Tonnetz window opens. Clicks in the Tonnetz, on the keyboard and on the fretboard now play the instrument on
+      this track.</li>
+</ol>
+<div class="note"><b>Important:</b> in Logic use <i>Tonnetz MIDI FX</i> in the MIDI FX slot, not “Tonnetz” in the
+instrument slot. The “Tonnetz” instrument makes no sound itself, and Logic does not pass its notes on.</div>
+
+<h3>Playing with a MIDI keyboard, regions or the computer keyboard</h3>
+<p>Select the track. Notes from a MIDI keyboard, from regions on the track or from Logic’s <i>Musical Typing</i>
+(<span class="key">⌘</span>+<span class="key">K</span>) appear in the Tonnetz, on the keyboard and on the fretboard,
+and go on to the instrument unchanged.</p>
+
+<h3>Recording clicks</h3>
+<p>Logic records what goes into the track, not the clicks inside the MIDI effect. From Logic Pro 10.5 on, the context
+menu of the MIDI FX slot has the command <i>Record MIDI to Track Here</i> for this.</p>
+
+<h2>5 The window at a glance</h2>
+<figure>
+  <img src="en-overview.png" alt="Main window with Tonnetz and keyboard">
+  <figcaption>Main window in C major: header, Tonnetz, path and pin bar, control strip and keyboard</figcaption>
+</figure>
+<table>
+  <tr><th>Area</th><th>Contents</th></tr>
+  <tr><td>Header</td><td>Root, scale with ◀ ▶ to step through, <i>Detect key</i>, buttons for <i>Designer</i> and <i>Fretboard</i></td></tr>
+  <tr><td>Tonnetz</td><td>Horizontally fifths (+7), to the upper right major thirds (+4), to the lower right minor thirds (+3).
+      Every triangle is a major or minor triad. The centre is always the root of the key.</td></tr>
+  <tr><td>Path and pin bar</td><td>On the left <i>Clear path</i> and the most recently played chords (chapter 8),
+      on the right the mode <i>Send MIDI</i> / <i>Program</i>, ◀ ▶ ■, the pinned entries and <i>Release all</i>
+      (chapter 9)</td></tr>
+  <tr><td>Control strip</td><td>Octave, octave mode, velocity, note names (German/English), <i>Settings…</i>
+      (language and colours), keyboard shift</td></tr>
+  <tr><td>Keyboard</td><td>Three octaves, shifted by octaves with ◀ ▶ at the top right</td></tr>
+</table>
+<p>Each of the twelve pitch classes has a fixed colour that is the same in all three views. When the mouse moves over a note,
+the same note lights up in the other views too. Drag the bottom right corner to resize the window.</p>
+
+<h2>6 Playing</h2>
+<table>
+  <tr><th>Action</th><th>How</th></tr>
+  <tr><td>Single note</td><td>Click a node in the Tonnetz, a key or a fret position. The note sounds while the mouse button is held.</td></tr>
+  <tr><td>Interval</td><td>Click an edge in the Tonnetz: fifth, major or minor third.</td></tr>
+  <tr><td>Triad</td><td>Click a triangle in the Tonnetz: plays the major or minor triad.</td></tr>
+  <tr><td>Glissando</td><td>Drag with the mouse button held over nodes, edges, triangles, keys or frets.</td></tr>
+  <tr><td>Pinning</td><td>Right-click or <span class="key">Shift</span>+click (Mac also <span class="key">Ctrl</span>+click)
+      a node, edge, triangle, key or fret position – see chapter 9.</td></tr>
+  <tr><td>Velocity</td><td>The <i>Velocity</i> slider (1–127) in the control strip; applies to all clicks and pinned notes.</td></tr>
+  <tr><td>Octave</td><td>Sets the octave the Tonnetz plays in (C3 = MIDI note 60, as in Ableton and Logic).</td></tr>
+  <tr><td>Octave mode</td><td><i>From root</i>: every note sounds in the octave starting at the root.<br>
+      <i>True pitches</i>: every node has its own pitch and shows it with an octave number
+      (right +7, upper right +4, lower right +3 semitones). Nodes outside the MIDI range are grey.</td></tr>
+</table>
+
+<h2>7 Key, scales and display</h2>
+<ul>
+  <li><b>Root and scale</b> are chosen in the header. All 35 scales from Ableton Live 12 are available, plus your own
+      scales. Both values can be automated in the DAW.</li>
+  <li><b>Detect key:</b> play a few notes first, then press the button. Major and minor keys are detected.</li>
+  <li><b>Notes in the scale</b> are coloured, <b>notes outside the scale</b> are dimmed – but still playable.
+      The root has a white ring.</li>
+  <li><b>Degrees:</b> triangles in the scale show their degree (I, ii, ♭VI …), minor triads in lower case.</li>
+  <li><b>Chords:</b> when the three notes of a major or minor triad sound, the triangle is filled and the chord name is shown
+      at the top left (e.g. “A minor”). With more notes, all contained triads are shown.</li>
+  <li><b>Chord path:</b> the most recently played chords stay visible and numbered, even after a key change
+      (chapter 8).</li>
+  <li><b>Note names:</b> German (H, B, Cis, Es) or English (B, Bb, C#, Eb). Accidentals follow the key
+      (F# in D major, Gb in Db major). Note names are independent of the interface language.</li>
+</ul>
+
+<h2>8 Chord path</h2>
+<figure>
+  <img src="en-path.png" alt="Chord path C – Am – F – G in C major">
+  <figcaption>C major: C, Am, F and G clicked one after another. The numbers show the order, the arrows the direction;
+  the bar below the Tonnetz lists chord and degree.</figcaption>
+</figure>
+<p>Every major or minor triad that starts to sound is added to the path – whether it was clicked in the plug-in, pinned,
+or played from a MIDI keyboard, a clip or a region.</p>
+<ul>
+  <li><b>In the Tonnetz</b> the triangle of every path chord is filled in the path colour and carries a number: 1 is the
+      oldest chord. Arrows lead from one chord to the next, the newest has a white outline. If two path chords lie on the
+      same triangle, their numbers are combined, e.g. “1·3”.</li>
+  <li><b>In the bar</b> below the Tonnetz the same sequence appears as tags: number, chord and degree in the current key,
+      e.g. <code>1 C I → 2 Am vi → 3 F IV → 4 G V</code>.</li>
+  <li>The path keeps the last <b>8 chords</b>; after that the oldest drops out. The same chord twice in a row counts
+      once.</li>
+  <li><i>Clear path</i> resets it.</li>
+</ul>
+<h3>Key change</h3>
+<p>When the key changes – by hand in the header, with ◀ ▶ or with <i>Detect key</i> – the path stays: the same chords in
+the same order. The Tonnetz re-centres on the new root, and the path is drawn where the chords lie in the new picture.
+The degrees in the Tonnetz and in the bar follow the new key.</p>
+<figure>
+  <img src="en-path-key-change.png" alt="The same chord path after changing to G major">
+  <figcaption>After <i>Detect key</i> in G major: the same sequence C – Am – F – G, now as IV – ii – ♭VII – I</figcaption>
+</figure>
+<div class="tip"><b>Good to know:</b> the path is saved with the project. It is recorded while the plug-in window is
+open.</div>
+
+<h2>9 Pinning</h2>
+<figure>
+  <img src="en-pinning.png" alt="Pinned notes in Program mode">
+  <figcaption><i>Program</i> mode: C major triad, third A–C and F3 pinned; the second entry (A–C) is sounding and
+  highlighted</figcaption>
+</figure>
+<p>Pinning holds notes without keeping the mouse button pressed: a single note, a dyad (fifth, major or minor third)
+or a triad.</p>
+<table>
+  <tr><th>What</th><th>How</th></tr>
+  <tr><td>Pin</td><td>Right-click or <span class="key">Shift</span>+click a node (single note), an edge (dyad) or a
+      triangle (triad) in the Tonnetz, a key on the keyboard or a fret position.
+      On the Mac <span class="key">Ctrl</span>+click works too.</td></tr>
+  <tr><td>Release</td><td>The same gesture again, or right-click the tag in the bar.
+      <i>Release all</i> releases everything.</td></tr>
+  <tr><td>Display</td><td>Pinned elements are outlined in the <i>Pinned</i> colour, nodes carry a dot, keys a bar at the top.
+      The bar lists the entries numbered in the order they were pinned, e.g.
+      <code>1 C</code>, <code>2 A–C</code>, <code>3 F3</code>.</td></tr>
+</table>
+<div style="break-inside: avoid">
+<p>The drop-down in the bar decides whether pinning sends MIDI right away:</p>
+<table>
+  <tr><th>Mode</th><th>What happens</th></tr>
+  <tr><td>Send MIDI</td><td>Pinning sends a note-on immediately; the notes sound until they are released. Several pinned
+      entries sound together. Clicking a pinned note does not stop it.</td></tr>
+  <tr><td>Program</td><td>Pinning is silent, no MIDI is sent. ▶ and ◀ play the entries one after another; each sounds
+      until the next step, and after the last one it starts again at the first. ■ stops.
+      Clicking a tag in the bar plays exactly that entry.</td></tr>
+</table>
+</div>
+<p>Switching back to <i>Send MIDI</i> sounds all pinned notes together. Up to 16 entries are possible. Pins and mode are
+saved with the project. If a major or minor triad sounds, it is also added to the chord path – so stepping through with ▶
+builds a numbered chord sequence.</p>
+<div class="tip"><b>Tip:</b> program a sequence, step through it with ▶ and record on the second track at the same time:
+this turns an idea in the Tonnetz into a MIDI clip.</div>
+
+<h2>10 Guitar fretboard</h2>
+<figure>
+  <img src="en-fretboard.png" alt="Window with the fretboard shown">
+  <figcaption>G major with the fretboard shown: the sounding pitches are filled, the same note in other octaves is outlined</figcaption>
+</figure>
+<p>The <i>Fretboard</i> button in the header shows it between the Tonnetz and the keyboard. It shows frets 0–15;
+every fret position shows its note in the note colour and plays exactly this pitch when clicked.</p>
+<ul>
+  <li><b>Highlighting:</b> when a note sounds, the positions with exactly this pitch are filled. All other positions of the
+      same note in other octaves get a coloured outline.</li>
+  <li><b>Tuning:</b> choose from the list – Standard, Drop D, Half step down, DADGAD, Open G, Open D, 7-string,
+      Bass 4 strings, Bass 5 strings – or type it into the field next to it and press <span class="key">Enter</span>:
+      lowest string first, with octave, e.g. <code>E1 A1 D2 G2 B2 E3</code>. The number of entries is the number of strings
+      (1–10). Invalid input gets a red outline and is not applied. The tuning is saved with the project.</li>
+  <li><b>Orientation:</b> <i>Tablature</i> (high string on top, as in tabs) or <i>Player’s view</i> (low string on top),
+      plus <i>Left-handed</i> (nut on the right). This choice applies to all projects.</li>
+</ul>
+<div class="tip"><b>Octave numbers:</b> Tonnetz counts like Ableton and Logic, C3 = MIDI note 60. The low E string of the
+guitar is therefore called “E1” – many guitar books call it “E2”. It is the same note.</div>
+
+<h2>11 Scale designer</h2>
+<figure>
+  <img src="en-designer.png" alt="Window with the scale designer shown">
+  <figcaption>Designer with the Hirajoshi scale on D, octave mode “True pitches”, fretboard below</figcaption>
+</figure>
+<p>The <i>Designer</i> button shows the editor below the header. Every change is immediately visible and audible in the
+Tonnetz, on the keyboard and on the fretboard.</p>
+<ul>
+  <li><b>12 note switches:</b> one note per semitone from the root, on or off. The root is always included.</li>
+  <li><b>Formula:</b> semitone steps such as <code>2-1-2-2-1-3-1</code> or degrees from 0 such as <code>0 2 3 5 7 8 11</code>,
+      applied with <span class="key">Enter</span>. Invalid input gets a red outline.</li>
+  <li><b>New, Save, Save as…, Rename…, Delete</b> – like presets in a synthesizer.
+      Delete asks first and moves the file to the trash.</li>
+  <li><b>Categories:</b> when saving you give a name and a category. In the scale list your own scales appear grouped by
+      category after the Ableton scales.</li>
+  <li><b>Ableton scales</b> are read-only. Changing one automatically edits a copy (“… (edited)”), which you can keep under
+      your own name with <i>Save</i>.</li>
+  <li>An unsaved scale is marked with ● in the scale list.</li>
+</ul>
+
+<h2>12 Language and settings</h2>
+<figure>
+  <img src="en-settings.png" alt="Settings with language and colours">
+  <figcaption><i>Settings…</i>: the language at the top, the five colours below</figcaption>
+</figure>
+<p>The <i>Settings…</i> button in the control strip opens language and colours. Both apply to all projects.</p>
+<h3>Language</h3>
+<p>Choose English, Deutsch or one of your own languages. The interface switches immediately, without a restart. On first
+start Tonnetz uses the system language if it is available, otherwise English. Parameter names in the DAW change the next
+time the plug-in is loaded.</p>
+<p>All texts are stored in JSON files. To add <b>your own language</b>:</p>
+<ol>
+  <li>Click <i>Language folder…</i>. This opens <code>Documents\Tonnetz\Sprachen</code>
+      (Mac: <code>~/Documents/Tonnetz/Sprachen</code>; “Sprachen” means languages). The subfolder <code>Vorlagen</code>
+      (templates) contains the built-in files <code>de.json</code> and <code>en.json</code> and a short guide.</li>
+  <li>Copy <code>Vorlagen\en.json</code> into the folder <code>Sprachen</code> and rename it, e.g. to
+      <code>fr.json</code>.</li>
+  <li>In a text editor change <code>"language"</code> at the top (display name, e.g. <code>"Français"</code>) and
+      <code>"code"</code> (a short code in lower case, e.g. <code>"fr"</code>).</li>
+  <li>Translate the texts to the right of the colon. The keys on the left and placeholders in curly braces such as
+      <code>{name}</code> stay unchanged.</li>
+  <li>Save, open <i>Settings…</i> again and choose the new language.</li>
+</ol>
+<p>Missing texts appear in English. A file with the code <code>de</code> or <code>en</code> replaces only the texts it
+contains – this way you can change single terms of the built-in languages.</p>
+<div style="break-inside: avoid">
+<h3>Colours</h3>
+<p>Click one of the five colours to select it for editing:</p>
+<table>
+  <tr><th>Colour (default)</th><th>Meaning</th></tr>
+  <tr><td><span class="swatch" style="background:#ff3d7f"></span>Clicked</td><td>Notes you click in the plug-in</td></tr>
+  <tr><td><span class="swatch" style="background:#2ec4ff"></span>MIDI input</td><td>Notes from a MIDI keyboard or from clips</td></tr>
+  <tr><td><span class="swatch" style="background:#ffc23d"></span>Chord</td><td>Filled triangles and chord names</td></tr>
+  <tr><td><span class="swatch" style="background:#a98bff"></span>Path</td><td>Chord path with numbers and arrows</td></tr>
+  <tr><td><span class="swatch" style="background:#4ee38a"></span>Pinned</td><td>Pinned notes, edges and triangles</td></tr>
+</table>
+</div>
+
+<h2>13 What is stored where?</h2>
+<table>
+  <tr><th>What</th><th>Where</th></tr>
+  <tr><td>Root, scale, velocity, octave, mode, note names, active custom scale, guitar tuning, chord path,
+      pins and pin mode</td>
+      <td>In the DAW project (Ableton or Logic) – the project opens correctly on another computer too, and an Ableton project
+      on the other system as well.</td></tr>
+  <tr><td>Your own scales</td><td>Windows: <code>Documents\Tonnetz\Skalen\&lt;category&gt;\&lt;name&gt;.json</code><br>
+      Mac: <code>~/Documents/Tonnetz/Skalen/&lt;category&gt;/&lt;name&gt;.json</code> (“Skalen” means scales)<br>
+      To back them up or share them, simply copy this folder; the files work on both systems.</td></tr>
+  <tr><td>Your own languages</td><td>Windows: <code>Documents\Tonnetz\Sprachen\&lt;code&gt;.json</code><br>
+      Mac: <code>~/Documents/Tonnetz/Sprachen/&lt;code&gt;.json</code></td></tr>
+  <tr><td>Language, colours, fretboard orientation</td><td>Windows: <code>%APPDATA%\Tonnetz\Tonnetz.settings</code><br>
+      Mac: <code>~/Library/Application Support/Tonnetz/Tonnetz.settings</code><br>(applies to all projects)</td></tr>
+</table>
+
+<h2>14 Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>Solution</th></tr>
+  <tr><td>Clicks make no sound, but the MIDI keyboard does</td>
+      <td>Ableton: on track 2 choose “Tonnetz” in the lower <i>MIDI From</i> field instead of “Pre FX” or “Post FX”.</td></tr>
+  <tr><td>Nothing sounds at all</td>
+      <td>Ableton: load an instrument on track 2 and set <i>Monitor</i> to <b>In</b>; check that neither track is muted.</td></tr>
+  <tr><td>The MIDI keyboard is not shown</td><td>Ableton: arm track 1 (with Tonnetz). Logic: select the track with Tonnetz MIDI FX.</td></tr>
+  <tr><td>Tonnetz is missing from Ableton’s plug-in list</td>
+      <td>Is the whole <code>Tonnetz.vst3</code> folder in <code>C:\Program Files\Common Files\VST3</code>
+      (Mac: <code>~/Library/Audio/Plug-Ins/VST3</code>)? In Ableton turn on the VST3 system folder and click <i>Rescan</i>.</td></tr>
+  <tr><td>Copying to “Program Files” fails (Windows)</td><td>Quit Ableton first and confirm the administrator prompt.</td></tr>
+  <tr><td>Mac: the DAW does not load Tonnetz or says it cannot be opened</td>
+      <td>The quarantine mark is still set: run <code>installieren.sh</code> again (chapter 2) and restart the DAW.</td></tr>
+  <tr><td>Logic: Tonnetz MIDI FX is not in the list</td>
+      <td>It only appears in the MIDI FX slot, not with the instruments. If it is missing there: <i>Logic Pro → Settings →
+      Plug-in Manager</i>, search for “Tonnetz” and choose <i>Reset &amp; Rescan Selection</i>.</td></tr>
+  <tr><td>Logic: clicks make no sound</td>
+      <td>Tonnetz MIDI FX must sit in the MIDI FX slot of a software instrument track, and an instrument that makes sound
+      must be loaded in the instrument slot below it.</td></tr>
+  <tr><td>Mac: your own scales cannot be saved</td>
+      <td>The first time, macOS asks whether the DAW may access the <i>Documents</i> folder. If this was denied:
+      <i>System Settings → Privacy &amp; Security → Files and Folders</i>, turn on <i>Documents</i> for the DAW.</td></tr>
+  <tr><td>A note stops too early</td>
+      <td>If the same note is clicked and played on the MIDI keyboard at the same time, most instruments end both at the
+      first release – MIDI does not distinguish the two sources.</td></tr>
+  <tr><td>A note keeps sounding</td>
+      <td>It is pinned (mode <i>Send MIDI</i>): right-click its tag in the bar or click <i>Release all</i>.
+      In <i>Program</i> mode ■ ends the current step.</td></tr>
+  <tr><td>Right-click does not pin</td>
+      <td>Use <span class="key">Shift</span>+click, on the Mac also <span class="key">Ctrl</span>+click.
+      With a trackpad on the Mac, turn on secondary click in System Settings.</td></tr>
+  <tr><td>Nothing sounds in <i>Program</i> mode</td>
+      <td>That is intended: pinning is silent there. Press ▶ to play the first entry, or click a tag.</td></tr>
+  <tr><td>The chord path stays empty</td>
+      <td>Only major and minor triads go into the path, and only while the plug-in window is open. For the MIDI keyboard
+      the track must be armed or selected.</td></tr>
+  <tr><td>Your own language is missing from the list</td>
+      <td>The file must be directly in the folder <code>Sprachen</code> (not in <code>Vorlagen</code>), end in
+      <code>.json</code> and be valid JSON – often a comma or a quotation mark is missing. The code may only contain
+      lower-case letters, digits, <code>-</code> and <code>_</code>. Then open <i>Settings…</i> again.</td></tr>
+  <tr><td>“Detect key” returns nothing or something unexpected</td>
+      <td>Play a few bars first. Detection only distinguishes major and minor.</td></tr>
+  <tr><td>The Tonnetz is very small</td>
+      <td>Hide the designer or the fretboard, or drag the bottom right corner of the window to make it larger.</td></tr>
+</table>
+
+</body>
+</html>

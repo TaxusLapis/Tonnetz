@@ -1,13 +1,16 @@
-// Selbsttests: prüfen die Musiktheorie, die Skalen-Bibliothek und den MIDI-Fluss ohne DAW.
-// Aufruf: TonnetzTests[.exe] [Ordner für Bildschirmfotos]
+// Selbsttests: prüfen die Musiktheorie, die Sprachen, die Skalen-Bibliothek, Akkordpfad, Fixieren und den
+// MIDI-Fluss ohne DAW. Aufruf: TonnetzTests[.exe] [Ordner für Bildschirmfotos]
 
 #include "../Source/Theory.h"
 #include "../Source/ScaleLibrary.h"
 #include "../Source/PluginProcessor.h"
 #include "../Source/PluginEditor.h"
+#include "../Source/Strings.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <iostream>
+#include <regex>
+#include <set>
 
 namespace
 {
@@ -107,6 +110,158 @@ void testTheory()
         for (const bool german : { true, false })
             CHECK (parseTuning (formatTuning (t.notes, german), german) == t.notes);
     CHECK (! parseTuning ("", true) && ! parseTuning ("E1 Q2", true) && ! parseTuning ("E1 E1 E1 E1 E1 E1 E1 E1 E1 E1 E1", true));
+}
+
+// Akkordpfad: Reihenfolge, Lage im Gitter und Verhalten beim Tonartwechsel
+void testChordPath()
+{
+    using namespace theory;
+    CHECK (fifthIndex (0) == 0 && fifthIndex (7) == 1 && fifthIndex (5) == -1 && fifthIndex (6) == 6 && fifthIndex (1) == -5);
+
+    // Jedes gewählte Dreieck enthält die richtigen Töne und liegt im sichtbaren Fenster um den Grundton
+    for (int root = 0; root < 12; ++root)
+        for (int r = 0; r < 12; ++r)
+            for (const bool minor : { false, true })
+            {
+                const auto c = nearestChord ({ r, minor }, root, { (double) fifthIndex (root), 0.0 });
+                CHECK (pc (7 * c.a + 4 * c.b) == r && inWindow (c, root) && c.triad.minor == minor);
+            }
+
+    const Triad C { 0, false }, a { 9, true }, F { 5, false }, G { 7, false };
+    ChordPath p;
+    for (const auto& t : { C, a, F, G })   // jeder Akkord einzeln gespielt und losgelassen
+    {
+        CHECK (p.update ({ t }, {}, 0));
+        p.update ({}, {}, 0);
+    }
+    CHECK (p.chords.size() == 4 && p.chords[0].triad == C && p.chords[1].triad == a && p.chords[2].triad == F && p.chords[3].triad == G);
+    CHECK ((p.chords[0] == PathChord { C, 0, 0 }));   // der erste Akkord liegt am Grundton in der Bildmitte
+    const auto gap = [] (const PathChord& x, const PathChord& y)
+    {
+        const auto p1 = latticeCentre (x), p2 = latticeCentre (y);
+        return std::hypot (p1.x - p2.x, p1.y - p2.y);
+    };
+    CHECK (gap (p.chords[0], p.chords[1]) < 0.6 && gap (p.chords[1], p.chords[2]) < 0.6);   // Nachbardreiecke
+
+    CHECK (! p.update ({}, {}, 0));          // nichts Neues
+    CHECK (p.update ({ G }, {}, 0) == false); // derselbe Akkord direkt noch einmal kommt nicht doppelt hinein
+    p.update ({}, {}, 0);
+
+    // Tonartwechsel nach G-Dur: dieselben Akkorde in derselben Reihenfolge, als Ganzes um eine Periode
+    // des Gitters verschoben (oder gar nicht), alle im Fenster um G, Stufen jetzt IV ii ♭VII I
+    const auto before = p.chords;
+    p.update ({}, {}, 7);
+    CHECK (p.chords.size() == 4);
+    const int da = p.chords[0].a - before[0].a, db = p.chords[0].b - before[0].b;
+    CHECK (pc (7 * da + 4 * db) == 0);
+    for (size_t i = 0; i < p.chords.size(); ++i)
+    {
+        const auto& c = p.chords[i];
+        CHECK (c.triad == before[i].triad && c.a - before[i].a == da && c.b - before[i].b == db);
+        CHECK (pc (7 * c.a + 4 * c.b) == c.triad.root && inWindow (c, 7));
+    }
+    CHECK (romanNumeral (C, 7) == "IV" && romanNumeral (a, 7) == "ii" && romanNumeral (F, 7) == utf8 ("♭VII") && romanNumeral (G, 7) == "I");
+
+    for (const int root : { 6, 1, 11, 3 })   // auch weite Wechsel halten den Pfad im Bild
+    {
+        p.update ({}, {}, root);
+        for (const auto& c : p.chords)
+            CHECK (inWindow (c, root) && pc (7 * c.a + 4 * c.b) == c.triad.root);
+    }
+
+    // Ein gedrücktes Dreieck wird genau dort eingetragen; zwei neue Dreiklänge auf einmal kommen beide hinein
+    ChordPath q;
+    const PathChord far { C, 4, -1 };
+    q.update ({ C }, { far }, 0);
+    CHECK (q.chords.size() == 1 && q.chords[0] == far);
+    q.update ({ C, Triad { 4, true } }, {}, 0);   // Cmaj7: e-Moll kommt dazu
+    CHECK (q.chords.size() == 2 && q.chords[1].triad == Triad ({ 4, true }));
+
+    ChordPath r;   // höchstens 8 Akkorde, die ältesten fallen heraus
+    for (int i = 0; i < 12; ++i)
+    {
+        r.update ({ Triad { pc (7 * i), false } }, {}, 0);
+        r.update ({}, {}, 0);
+    }
+    CHECK (r.chords.size() == ChordPath::maxLength && r.chords.back().triad.root == pc (77) && r.chords.front().triad.root == pc (28));
+    for (const auto& c : r.chords)
+        CHECK (inWindow (c, 0));   // auch ein langer Quintenzirkel läuft nicht aus dem Bild
+}
+
+std::set<juce::String> placeholders (const juce::String& text)
+{
+    std::set<juce::String> result;
+    for (int i = text.indexOfChar ('{'); i >= 0; i = text.indexOfChar (i + 1, '{'))
+        result.insert (text.substring (i, text.indexOfChar (i, '}') + 1));
+    return result;
+}
+
+// Sprachen: beide eingebauten Dateien vollständig, jeder Schlüssel aus dem Quelltext vorhanden, eigene Sprachen ladbar
+void testLanguages()
+{
+    using theory::utf8;
+    const auto de = i18n::keys ("de"), en = i18n::keys ("en");
+    CHECK (de.size() > 100 && de == en);
+    for (const auto& key : de)
+    {
+        const auto textDe = i18n::lookup ("de", key), textEn = i18n::lookup ("en", key);
+        CHECK (textDe && textEn && textDe->isNotEmpty() && textEn->isNotEmpty());
+        if (textDe && textEn && placeholders (*textDe) != placeholders (*textEn))
+            std::cout << "  Platzhalter passen nicht: " << key << "\n";
+        CHECK (textDe && textEn && placeholders (*textDe) == placeholders (*textEn));
+    }
+
+    // Jeder Schlüssel, den der Quelltext abruft, steht in beiden Sprachen
+    const std::regex used (R"re("((?:header|tonnetz|keyboard|path|pins|strip|mode|names|settings|colour|designer|dialog|scale|category|library|fretboard|param)\.[A-Za-z]+)")re");
+    int found = 0;
+    for (const auto& file : juce::File (TONNETZ_SOURCE_DIR).getChildFile ("Source").findChildFiles (juce::File::findFiles, false, "*.cpp;*.h"))
+    {
+        const auto text = file.loadFileAsString().toStdString();
+        for (auto it = std::sregex_iterator (text.begin(), text.end(), used); it != std::sregex_iterator(); ++it)
+        {
+            ++found;
+            const juce::String key ((*it)[1].str());
+            if (! de.contains (key))
+                std::cout << "  Schluessel fehlt: " << key << " (" << file.getFileName() << ")\n";
+            CHECK (de.contains (key));
+        }
+    }
+    CHECK (found > 100);
+    for (const auto& t : theory::guitarTunings())
+        CHECK (de.contains ("tuning." + t.id));
+
+    CHECK (i18n::setCurrent ("en") && i18n::current() == "en" && i18n::tr ("header.key") == "Key");
+    CHECK (i18n::tr ("designer.overwriteMessage", { { "name", "X" }, { "category", "Y" } }) == utf8 ("“X” already exists in the category “Y”. Overwrite?"));
+    CHECK (i18n::scaleCategory (theory::factoryScales()[13].category) == utf8 ("Ableton · Variants"));
+    CHECK (i18n::scaleCategory ("Exotisch") == "Exotisch");
+    CHECK (! i18n::setCurrent ("xx") && i18n::current() == "en");
+    CHECK (i18n::tr ("gibt.es.nicht") == "gibt.es.nicht");
+
+    // Eigene Sprache und eigener Ersatztext aus dem Nutzerordner; Defektes wird übersprungen
+    const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                         .getChildFile ("TonnetzSprachen-" + juce::String (juce::Time::currentTimeMillis()));
+    CHECK (dir.createDirectory().wasOk());
+    CHECK (dir.getChildFile ("fr.json").replaceWithText (utf8 (R"({ "language": "Français", "code": "fr", "strings": { "header.key": "Tonalité", "designer.degreeTip": "Note à {n} demi-tons" } })")));
+    CHECK (dir.getChildFile ("mein-deutsch.json").replaceWithText (R"({ "code": "de", "strings": { "header.detect": "Tonart raten" } })"));
+    CHECK (dir.getChildFile ("kaputt.json").replaceWithText ("{ kaputt"));
+    i18n::setUserFolder (dir);
+    const auto list = i18n::languages();
+    CHECK (list.size() == 3 && list[0].builtIn && list[1].builtIn && list[2].code == "fr" && list[2].name == utf8 ("Français") && ! list[2].builtIn);
+    CHECK (i18n::setCurrent ("fr") && i18n::tr ("header.key") == utf8 ("Tonalité"));
+    CHECK (i18n::tr ("header.detect") == "Detect key");   // fehlt im Französischen: Englisch
+    CHECK (i18n::tr ("designer.degreeTip", { { "n", "3" } }) == utf8 ("Note à 3 demi-tons"));
+    CHECK (i18n::setCurrent ("de") && i18n::tr ("header.detect") == "Tonart raten" && i18n::tr ("header.key") == "Tonart");
+
+    CHECK (i18n::exportTemplates().wasOk());   // Vorlagen liegen im Unterordner und gelten nicht als Sprache
+    CHECK (dir.getChildFile ("Vorlagen").getChildFile ("en.json").existsAsFile());
+    CHECK (juce::JSON::parse (dir.getChildFile ("Vorlagen").getChildFile ("de.json"))["code"].toString() == "de");
+    i18n::reload();
+    CHECK (i18n::languages().size() == 3);
+
+    const auto empty = dir.getSiblingFile (dir.getFileName() + "-leer");
+    i18n::setUserFolder (empty);   // zurück zu den eingebauten Sprachen
+    dir.deleteRecursively();
+    CHECK (i18n::setCurrent ("de") && i18n::tr ("header.detect") == "Tonart erkennen");
 }
 
 void testLibrary()
@@ -221,6 +376,147 @@ void testProcessor()
     }
 }
 
+// Fixieren: "MIDI senden" hält die Töne, "Einprogrammieren" ist still und spielt Schritt für Schritt
+void testPins()
+{
+    TonnetzProcessor proc;
+    proc.prepareToPlay (44100.0, 64);
+    juce::AudioBuffer<float> audio (proc.getTotalNumOutputChannels(), 64);
+    juce::MidiBuffer midi;
+    const auto run = [&] { midi.clear(); proc.processBlock (audio, midi); };
+    const auto on = [&] (std::initializer_list<int> notes) { return std::all_of (notes.begin(), notes.end(), [&] (int n) { return containsNote (midi, true, n); }); };
+    const auto off = [&] (std::initializer_list<int> notes) { return std::all_of (notes.begin(), notes.end(), [&] (int n) { return containsNote (midi, false, n); }); };
+    using Pins = std::vector<std::vector<int>>;
+
+    CHECK (proc.pinsSendMidi() && proc.pins().empty() && proc.pinStep() < 0);
+
+    proc.togglePin ({ 64, 60, 67, 60 });   // Dreieck C-Dur; doppelte Noten zählen einmal
+    CHECK ((proc.pins() == Pins { { 60, 64, 67 } }));
+    run();
+    CHECK (on ({ 60, 64, 67 }));
+
+    // Klick auf einen fixierten Ton: kein zweites Note-On, und das Loslassen beendet ihn nicht
+    proc.clickState.noteOn (1, 64, 0.8f);
+    run();
+    CHECK (! containsNote (midi, true, 64));
+    proc.clickState.noteOff (1, 64, 0.0f);
+    run();
+    CHECK (! containsNote (midi, false, 64) && proc.pinState.isNoteOn (1, 64));
+
+    // Einprogrammieren: alles verstummt, Fixieren erzeugt kein MIDI
+    proc.setPinsSendMidi (false);
+    run();
+    CHECK (off ({ 60, 64, 67 }));
+    proc.togglePin ({ 62 });
+    proc.togglePin ({ 69, 65 });
+    run();
+    CHECK (midi.isEmpty() && proc.pins().size() == 3);
+
+    // Schritte: ▶ spielt Eintrag 1, der nächste Schritt löst ihn ab; im Kreis; ■ beendet
+    proc.stepPins (1);
+    run();
+    CHECK (on ({ 60, 64, 67 }) && proc.pinStep() == 0);
+    proc.stepPins (1);
+    run();
+    CHECK (off ({ 60, 64, 67 }) && on ({ 62 }) && proc.pinStep() == 1);
+    proc.stepPins (1);
+    run();
+    CHECK (off ({ 62 }) && on ({ 65, 69 }) && proc.pinStep() == 2);
+    proc.stepPins (1);
+    CHECK (proc.pinStep() == 0);
+    proc.stepPins (-1);
+    CHECK (proc.pinStep() == 2);
+    proc.playPinStep (1);
+    run();
+    CHECK (on ({ 62 }) && proc.pinStep() == 1);
+    proc.stopPins();
+    run();
+    CHECK (off ({ 62 }) && proc.pinStep() < 0);
+
+    // Zurück auf "MIDI senden": alle fixierten Töne klingen zusammen
+    proc.setPinsSendMidi (true);
+    run();
+    CHECK (on ({ 60, 62, 64, 65, 67, 69 }));
+    proc.stepPins (1);   // Schritte gibt es nur beim Einprogrammieren
+    CHECK (proc.pinStep() < 0);
+
+    proc.togglePin ({ 62 });   // noch einmal fixieren = lösen
+    run();
+    CHECK (off ({ 62 }) && (proc.pins() == Pins { { 60, 64, 67 }, { 65, 69 } }));
+    proc.removePin (0);
+    run();
+    CHECK (off ({ 60, 64, 67 }) && (proc.pins() == Pins { { 65, 69 } }));
+
+    // Fixierungen und Modus reisen im Projekt mit; "MIDI senden" klingt nach dem Laden wieder
+    proc.togglePin ({ 48 });
+    juce::MemoryBlock saved;
+    proc.getStateInformation (saved);
+    TonnetzProcessor restored;
+    restored.setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (restored.pins() == proc.pins() && restored.pinsSendMidi() && restored.pinState.isNoteOn (1, 48));
+
+    proc.setPinsSendMidi (false);
+    proc.getStateInformation (saved);
+    TonnetzProcessor quiet;
+    quiet.setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (quiet.pins() == proc.pins() && ! quiet.pinsSendMidi() && ! quiet.pinState.isNoteOn (1, 48));
+
+    proc.setPinsSendMidi (true);
+    proc.clearPins();
+    run();
+    CHECK (off ({ 48, 65, 69 }) && proc.pins().empty());
+
+    for (int i = 0; i < 20; ++i)   // höchstens 16 Einträge
+        proc.togglePin ({ 40 + i });
+    CHECK (proc.pins().size() == TonnetzProcessor::maxPins);
+}
+
+// Der Akkordpfad liegt im Prozessor: Er übersteht das Schließen des Fensters, Projekt-Speichern und Tonartwechsel.
+void testProcessorPath()
+{
+    using theory::Triad;
+    TonnetzProcessor proc;
+    for (const auto& t : { Triad { 0, false }, Triad { 9, true }, Triad { 5, false }, Triad { 7, false } })
+    {
+        CHECK (proc.updateChordPath ({ t }, {}));
+        proc.updateChordPath ({}, {});
+    }
+    CHECK (proc.chordPath().size() == 4);
+
+    juce::MemoryBlock saved;
+    proc.getStateInformation (saved);
+    TonnetzProcessor restored;
+    restored.setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (restored.chordPath() == proc.chordPath());
+    CHECK (! restored.updateChordPath ({}, {}));   // Öffnen des Fensters verändert nichts
+
+    restored.setRoot (7);
+    restored.updateChordPath ({}, {});
+    const auto moved = restored.chordPath();
+    CHECK (moved.size() == 4);
+    for (size_t i = 0; i < moved.size(); ++i)
+        CHECK (moved[i].triad == proc.chordPath()[i].triad && theory::inWindow (moved[i], 7));
+
+    // Kaputte Einträge (Stelle passt nicht zum Akkord) werden beim Laden verworfen
+    auto xml = juce::AudioProcessor::getXmlFromBinary (saved.getData(), (int) saved.getSize());
+    if (auto* path = xml != nullptr ? xml->getChildByName ("ChordPath") : nullptr; path != nullptr && path->getFirstChildElement() != nullptr)
+    {
+        path->getFirstChildElement()->setAttribute ("a", 1);
+        juce::MemoryBlock broken;
+        juce::AudioProcessor::copyXmlToBinary (*xml, broken);
+        TonnetzProcessor fresh;
+        fresh.setStateInformation (broken.getData(), (int) broken.getSize());
+        CHECK (fresh.chordPath().size() == 3);
+    }
+    else
+    {
+        CHECK (false);
+    }
+
+    restored.clearChordPath();
+    CHECK (restored.chordPath().empty());
+}
+
 void snapshot (juce::Component& c, const juce::File& file)
 {
     if (file == juce::File())
@@ -261,12 +557,15 @@ T* findChild (juce::Component& parent, const juce::String& buttonText = {})
     return nullptr;
 }
 
-juce::MouseEvent mouseAt (juce::Component& c, juce::Point<float> p)
+juce::MouseEvent mouseAt (juce::Component& c, juce::Point<float> p, int mods = juce::ModifierKeys::leftButtonModifier)
 {
     const auto now = juce::Time::getCurrentTime();
-    return { juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys::leftButtonModifier, 1.0f, 0.0f, 0.0f,
+    return { juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys (mods), 1.0f, 0.0f, 0.0f,
              0.0f, 0.0f, &c, &c, now, p, now, 1, false };
 }
+
+constexpr int rightClick = juce::ModifierKeys::rightButtonModifier;
+constexpr int shiftClick = juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier;
 
 // Klicks ins Tonnetz: Mittelknoten = Grundton, Dreieck rechts oben = Dur-Dreiklang, Loslassen beendet alles.
 void testTonnetzClicks()
@@ -302,10 +601,56 @@ void testTonnetzClicks()
     up();
     CHECK (sounding().empty());
 
+    // Rechtsklick bzw. Umschalt+Klick fixiert statt zu spielen; Ziehen spielt dann auch nichts
+    std::vector<std::vector<int>> pinned;
+    tonnetz.onPin = [&pinned] (std::vector<int> notes) { pinned.push_back (notes); };
+    const auto triangle = centre + juce::Point<float> (0.5f * s, -s * std::sqrt (3.0f) / 6.0f);
+    tonnetz.mouseDown (mouseAt (tonnetz, triangle, rightClick));
+    tonnetz.mouseDrag (mouseAt (tonnetz, centre + juce::Point<float> (s, 0.0f), rightClick));
+    CHECK (sounding().empty());
+    tonnetz.mouseUp (mouseAt (tonnetz, centre, rightClick));
+    tonnetz.mouseDown (mouseAt (tonnetz, centre + juce::Point<float> (0.5f * s, 0.0f), shiftClick));   // Kante C–G
+    up();
+    CHECK ((pinned == std::vector<std::vector<int>> { { 60, 67, 64 }, { 60, 67 } }) && sounding().empty());
+
+    // Das gedrückte Dreieck meldet seine Stelle im Gitter für den Akkordpfad
+    down (triangle);
+    const auto chords = tonnetz.pressedChords();
+    CHECK (chords.size() == 1 && (chords[0] == theory::PathChord { { 0, false }, 0, 0 }));
+    up();
+    CHECK (tonnetz.pressedChords().empty());
+
     view.pitchMode = true;   // echte Tonhöhen: links vom Mittelknoten liegt die Quinte darunter (F2 = 53)
     down (centre - juce::Point<float> (s, 0.0f));
     CHECK ((sounding() == std::vector<int> { 53 }));
     up();
+}
+
+// Rechtsklick auf Klaviatur und Griffbrett fixiert die Note, ohne sie zu spielen
+void testPinGestures()
+{
+    juce::MidiKeyboardState clicks;
+    ViewState view;
+    std::vector<std::vector<int>> pinned;
+    const auto collect = [&pinned] (std::vector<int> notes) { pinned.push_back (notes); };
+
+    // JUCE trifft Tasten nur in Fenstern auf dem Bildschirm; darum hier direkt über die Tasten-Haken
+    KeyboardComponent keys (clicks, view);
+    keys.setBounds (0, 0, 840, 120);
+    keys.onPin = collect;
+    CHECK (! keys.mouseDownOnKey (52, mouseAt (keys, {}, rightClick)));   // E2 fixieren, nicht spielen
+    CHECK (! keys.mouseDraggedToKey (53, mouseAt (keys, {}, rightClick)));
+    keys.mouseUpOnKey (53, mouseAt (keys, {}, rightClick));
+    CHECK ((pinned == std::vector<std::vector<int>> { { 52 } }));
+    CHECK (keys.mouseDownOnKey (52, mouseAt (keys, {})) && keys.mouseDraggedToKey (53, mouseAt (keys, {})));   // normaler Klick spielt
+    CHECK (pinned.size() == 1);
+
+    FretboardComponent board (clicks, view);
+    board.setBounds (0, 0, 984, 160);
+    board.onPin = collect;
+    board.mouseDown (mouseAt (board, board.centreOf (0, 3), shiftClick));   // tiefe E-Saite, 3. Bund = G1
+    board.mouseUp (mouseAt (board, board.centreOf (0, 3), shiftClick));
+    CHECK (pinned.size() == 2 && (pinned[1] == std::vector<int> { 43 }) && ! clicks.isNoteOn (1, 43));
 }
 
 std::vector<int> soundingNotes (const juce::MidiKeyboardState& state)
@@ -354,11 +699,153 @@ void testFretboardClicks (const juce::File& outDir)
     view.scale = theory::factoryScales()[1];
     view.scaleAbs = theory::rotate (view.scale.mask, 2);
     view.spelling = theory::spell (2, view.scale.mask);
-    view.colours = { juce::Colour (0xffff3d7f), juce::Colour (0xff2ec4ff), juce::Colour (0xffffc23d), juce::Colour (0xffa98bff) };
-    view.active[62] = 2;
-    view.active[65] = view.active[69] = 1;
+    view.colours = { juce::Colour (0xffff3d7f), juce::Colour (0xff2ec4ff), juce::Colour (0xffffc23d), juce::Colour (0xffa98bff),
+                     juce::Colour (0xff4ee38a) };
+    view.active[62] = soundingFromClick;
+    view.active[65] = view.active[69] = soundingFromInput;
+    view.pinned[57] = 1;   // A1 auf der leeren A-Saite fixiert
     if (outDir != juce::File())
         snapshot (board, outDir.getChildFile ("08_griffbrett_linkshaender_dadgad.png"));
+}
+
+// Akkordpfad, Fixieren und Sprachwechsel im Plugin-Fenster, in der gerade eingestellten Sprache (Deutsch oder
+// Englisch; die Bildschirmfotos dienen auch der jeweiligen Anleitung). Läuft vor testEditor: Dessen Dialog-Schritt
+// stürzt unter Linux ohne Fenstermanager (Xvfb) ab; Windows und Mac sind davon nicht betroffen.
+void testEditorFeatures (const juce::File& outDir)
+{
+    const bool english = i18n::current() == "en";
+    const auto file = [&outDir, english] (const char* de, const char* en)
+    {
+        return outDir == juce::File() ? juce::File() : outDir.getChildFile (english ? en : de);
+    };
+
+    TonnetzProcessor proc;
+    std::unique_ptr<TonnetzEditor> editor (dynamic_cast<TonnetzEditor*> (proc.createEditor()));
+    CHECK (editor != nullptr);
+    if (editor == nullptr)
+        return;
+
+    // Akkordpfad in C-Dur: C – a – F – G geklickt, nummeriert; danach Wechsel nach G-Dur: dieselben Akkorde
+    editor->refreshView();
+    if (auto* clear = findChild<juce::TextButton> (*editor, i18n::tr ("path.clear")))
+        clear->onClick();
+    CHECK (proc.chordPath().empty());
+    for (const auto& chord : { std::vector<int> { 60, 64, 67 }, { 57, 60, 64 }, { 53, 57, 60 }, { 55, 59, 62 } })
+    {
+        for (const int n : chord)
+            proc.clickState.noteOn (1, n, 0.8f);
+        editor->refreshView();
+        for (const int n : chord)
+            proc.clickState.noteOff (1, n, 0.0f);
+        editor->refreshView();
+    }
+    const auto path = proc.chordPath();
+    CHECK (path.size() == 4 && path[0].triad == theory::Triad ({ 0, false }) && path[3].triad == theory::Triad ({ 7, false }));
+    snapshot (*editor, file ("09_pfad_c-dur.png", "en_09_path_c-major.png"));
+
+    // Tonart-Erkennung wechselt nach G-Dur: per MIDI kam G-Dur-Material herein
+    juce::AudioBuffer<float> audio (proc.getTotalNumOutputChannels(), 64);
+    juce::MidiBuffer midi;
+    for (const int n : { 55, 59, 62, 55, 57, 59, 60, 62, 64, 66, 67, 67, 71, 74 })
+        midi.addEvent (juce::MidiMessage::noteOn (1, n, (juce::uint8) 90), 0);
+    proc.processBlock (audio, midi);
+    proc.inputState.allNotesOff (0);
+    if (auto* detect = findChild<juce::TextButton> (*editor, i18n::tr ("header.detect")))
+        detect->onClick();
+    CHECK (proc.root() == 7 && proc.currentScale().name == "Major");
+    editor->refreshView();
+    const auto moved = proc.chordPath();
+    CHECK (moved.size() == 4);
+    for (size_t i = 0; i < moved.size(); ++i)
+        CHECK (moved[i].triad == path[i].triad);
+    snapshot (*editor, file ("10_pfad_nach_wechsel_g-dur.png", "en_10_path_after_change_g-major.png"));
+
+    // Fixieren im Modus "Einprogrammieren": C-Dur-Dreieck, Kante C–E, Einzelton; ▶ spielt den zweiten Eintrag
+    proc.setRoot (0);
+    proc.setPinsSendMidi (false);
+    proc.togglePin ({ 60, 64, 67 });
+    proc.togglePin ({ 57, 60 });
+    proc.togglePin ({ 65 });
+    proc.stepPins (1);
+    proc.stepPins (1);
+    editor->refreshView();
+    CHECK (proc.pinState.isNoteOn (1, 57) && proc.pinState.isNoteOn (1, 60) && ! proc.pinState.isNoteOn (1, 64));
+    snapshot (*editor, file ("11_fixieren_einprogrammieren.png", "en_11_pins_program.png"));
+
+    CHECK (findChild<juce::TextButton> (*editor, i18n::tr ("pins.clear")) != nullptr);
+    if (english)
+    {
+        proc.clearPins();
+        return;
+    }
+
+    // Englische Oberfläche: alle Texte wechseln sofort, ohne das Fenster neu zu öffnen
+    CHECK (i18n::setCurrent ("en"));
+    editor->setDesignerOpen (true);
+    editor->refreshView();
+    CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Settings…")) != nullptr);
+    CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Save as…")) != nullptr);
+    CHECK (findChild<juce::TextButton> (*editor, "Clear path") != nullptr && findChild<juce::TextButton> (*editor, "Release all") != nullptr);
+    CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Einstellungen…")) == nullptr);
+    snapshot (*editor, file ("12_english.png", "12_english.png"));
+    CHECK (i18n::setCurrent ("de"));
+    editor->refreshView();
+    CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Einstellungen…")) != nullptr);
+    proc.clearPins();
+}
+
+// Die Bildschirmfotos der englischen Anleitung (Übersicht, Griffbrett, Designer, Einstellungen) mit englischer
+// Oberfläche; ein neues Plugin bekommt dabei englische Notennamen. Ohne Dialog-Schritt, läuft also auch unter Xvfb.
+void testEditorEnglish (const juce::File& outDir)
+{
+    const auto file = [&outDir] (const char* name) { return outDir == juce::File() ? juce::File() : outDir.getChildFile (name); };
+
+    CHECK (i18n::setCurrent ("en"));
+    {
+        TonnetzProcessor proc;
+        CHECK (proc.apvts.getRawParameterValue ("noteNames")->load() == 1.0f);
+        std::unique_ptr<TonnetzEditor> editor (dynamic_cast<TonnetzEditor*> (proc.createEditor()));
+        CHECK (editor != nullptr);
+        if (editor != nullptr)
+        {
+            editor->refreshView();
+            CHECK (findChild<juce::TextButton> (*editor, "Detect key") != nullptr);
+            snapshot (*editor, file ("en_01_c-major.png"));
+
+            proc.setRoot (7);
+            for (const int n : { 67, 71, 74 })
+                proc.clickState.noteOn (1, n, 0.8f);
+            proc.inputState.noteOn (1, 64, 0.8f);
+            editor->setFretboardOpen (true);
+            editor->refreshView();
+            snapshot (*editor, file ("en_07_fretboard_g-major.png"));
+            proc.clickState.allNotesOff (0);
+            proc.inputState.allNotesOff (0);
+
+            proc.setRoot (2);
+            proc.setScale (theory::factoryScales()[24]);
+            setChoice (proc, "octaveMode", 1);
+            editor->setDesignerOpen (true);
+            editor->refreshView();
+            CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Save as…")) != nullptr);
+            snapshot (*editor, file ("en_03_designer_hirajoshi.png"));
+
+            if (auto* button = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Settings…")))
+                button->onClick();
+            auto* callout = findChild<juce::CallOutBox> (*editor);
+            CHECK (callout != nullptr);
+            if (callout != nullptr)
+            {
+                auto* languageBox = findChild<juce::ComboBox> (*callout);
+                CHECK (languageBox != nullptr && languageBox->getText() == "English");
+            }
+            snapshot (*editor, file ("en_06_settings.png"));
+            if (callout != nullptr)
+                callout->dismiss();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+        }
+    }
+    CHECK (i18n::setCurrent ("de"));
 }
 
 // Baut das Plugin-Fenster ohne DAW auf und speichert Bildschirmfotos typischer Zustände.
@@ -400,6 +887,23 @@ void testEditor (const juce::File& outDir)
     editor->refreshView();
     snapshot (*editor, file ("03_designer_hirajoshi.png"));
 
+    // Einstellungen (Sprache, Farben) als Sprechblase über dem Plugin-Fenster. Vor dem Dialog-Schritt, der unter
+    // Linux ohne Fenstermanager abstürzt.
+    if (auto* button = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Einstellungen…")))
+        button->onClick();
+    auto* callout = findChild<juce::CallOutBox> (*editor);
+    CHECK (callout != nullptr);
+    if (callout != nullptr)   // Sprachauswahl mit beiden eingebauten Sprachen, aktuell Deutsch
+    {
+        auto* languageBox = findChild<juce::ComboBox> (*callout);
+        CHECK (languageBox != nullptr && languageBox->getNumItems() == 2 && languageBox->getText() == "Deutsch");
+    }
+    snapshot (*editor, file ("06_einstellungen.png"));
+    if (callout != nullptr)
+        callout->dismiss();
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+    CHECK (findChild<juce::CallOutBox> (*editor) == nullptr);
+
     // Dialog "Speichern unter…" öffnet im Plugin-Fenster und verschwindet nach "Abbrechen" wieder
     if (auto* button = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Speichern unter…")))
         button->onClick();
@@ -410,17 +914,6 @@ void testEditor (const juce::File& outDir)
         dialog->exitModalState (0);
     juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
     CHECK (findChild<juce::AlertWindow> (*editor) == nullptr);
-
-    // Farbdialog als Sprechblase über dem Plugin-Fenster
-    if (auto* button = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Farben…")))
-        button->onClick();
-    auto* callout = findChild<juce::CallOutBox> (*editor);
-    CHECK (callout != nullptr);
-    snapshot (*editor, file ("06_farben.png"));
-    if (callout != nullptr)
-        callout->dismiss();
-    juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
-    CHECK (findChild<juce::CallOutBox> (*editor) == nullptr);
 
     // Englische Namen, es-Moll, gespielt: es-Moll-Dreiklang
     setChoice (proc, "noteNames", 1);
@@ -433,6 +926,7 @@ void testEditor (const juce::File& outDir)
     editor->refreshView();
     snapshot (*editor, file ("04_englisch_es-moll.png"));
     proc.clickState.allNotesOff (0);
+
 }
 } // namespace
 
@@ -447,11 +941,27 @@ int main (int argc, char* argv[])
         snapshotDir.createDirectory();
     }
 
+    // Die Tests laufen auf Deutsch, unabhängig von Betriebssystem und gespeicherter Einstellung, und ohne
+    // eigene Sprachdateien des Nutzers. Ein Settings-Objekt bleibt die ganze Zeit bestehen (wie im Plugin).
+    juce::SharedResourcePointer<Settings> settings;
+    i18n::setUserFolder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("TonnetzKeineSprachen"));
+    CHECK (i18n::setCurrent ("de"));
+
     testTheory();
+    testChordPath();
+    testLanguages();
     testLibrary();
     testProcessor();
+    testPins();
+    testProcessorPath();
     testTonnetzClicks();
+    testPinGestures();
     testFretboardClicks (snapshotDir);
+    testEditorFeatures (snapshotDir);
+    CHECK (i18n::setCurrent ("en"));
+    testEditorFeatures (snapshotDir);
+    CHECK (i18n::setCurrent ("de"));
+    testEditorEnglish (snapshotDir);
     testEditor (snapshotDir);
 
     std::cout << (failures == 0 ? "ALLE TESTS OK" : "TESTS FEHLGESCHLAGEN") << " (" << failures << " Fehler)\n";

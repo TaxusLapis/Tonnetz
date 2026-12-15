@@ -7,9 +7,15 @@ Wenn es jemandem hilft beim Musikmachen wunderbar. Wenn nicht, auch gut.
 
 VST3-Instrument, Audio Unit und Standalone-Programm für Windows und macOS: ein klickbares **Tonnetz** mit **Klaviatur** und
 aufklappbarem **Gitarrengriffbrett**, die sich der gewählten Tonart anpassen, und ein **Tonleiter-Designer** für eigene Skalen.
-Jeder Klick sendet MIDI an die DAW. Die vollständige Anforderungsliste steht in [SPEZIFIKATION.md](SPEZIFIKATION.md).
+Jeder Klick sendet MIDI an die DAW. Ein nummerierter **Akkordpfad** zeigt die Reihenfolge der gespielten Akkorde, auch nach
+einem Tonartwechsel. Töne, Intervalle und Dreiklänge lassen sich **fixieren**: gehalten oder zum Einprogrammieren und
+schrittweisen Abspielen. Die Oberfläche gibt es auf **Deutsch und Englisch**, weitere Sprachen als JSON-Datei.
+Die vollständige Anforderungsliste steht in [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
-Die Bedienungsanleitung für Anwender (Windows und Mac): [docs/anleitung/Tonnetz-Anleitung.pdf](docs/anleitung/Tonnetz-Anleitung.pdf).
+*English:* see [In English](#in-english) below.
+
+Die Bedienungsanleitung für Anwender (Windows und Mac): [docs/anleitung/Tonnetz-Anleitung.pdf](docs/anleitung/Tonnetz-Anleitung.pdf),
+auf Englisch: [docs/anleitung/Tonnetz-Manual.pdf](docs/anleitung/Tonnetz-Manual.pdf).
 
 | Wofür | Windows | Mac |
 |---|---|---|
@@ -20,24 +26,31 @@ Die Bedienungsanleitung für Anwender (Windows und Mac): [docs/anleitung/Tonnetz
 
 ## Installation unter Windows
 
-Fertig gebaut für Windows (64 Bit) liegt alles im Ordner [`release/`](release/); Zusatzsoftware ist nicht nötig:
+Der Windows-Build (64 Bit) entsteht auf GitHub (Workflow [`windows.yml`](.github/workflows/windows.yml)); Zusatzsoftware
+ist nicht nötig.
 
-- `release/Tonnetz.vst3`: das Plugin für Ableton und andere VST3-Programme
-- `release/Tonnetz.exe`: das Standalone-Programm zum Ausprobieren ohne DAW, startet per Doppelklick
-
-Auf GitHub das Repository über *Code → Download ZIP* laden und entpacken. Ableton sucht VST3-Plugins in
-`C:\Program Files\Common Files\VST3`; der Ordner braucht Administratorrechte. Im entpackten Ordner kopiert dieser
-Befehl das Plugin dorthin (Windows fragt einmal nach Bestätigung):
+1. Auf GitHub unter [*Actions → Windows*](https://github.com/TaxusLapis/Tonnetz/actions/workflows/windows.yml) den neuesten
+   grünen Lauf öffnen und unten bei *Artifacts* **Tonnetz-Windows.zip** laden (angemeldet bei GitHub; GitHub hebt es
+   90 Tage auf). Bei einem Release liegt dieselbe Datei dauerhaft unter
+   [*Releases*](https://github.com/TaxusLapis/Tonnetz/releases). Entpacken, dann ist der Ordner `Tonnetz-Windows` da mit
+   - `Tonnetz.vst3`: das Plugin für Ableton und andere VST3-Programme
+   - `Tonnetz.exe`: das Standalone-Programm zum Ausprobieren ohne DAW, startet per Doppelklick
+2. Ableton sucht VST3-Plugins in `C:\Program Files\Common Files\VST3`; der Ordner braucht Administratorrechte.
+   Im Ordner `Tonnetz-Windows` PowerShell öffnen (im Explorer *Datei → In Terminal öffnen* bzw. Umschalt+Rechtsklick →
+   *PowerShell-Fenster hier öffnen*); dieser Befehl kopiert das Plugin dorthin (Windows fragt einmal nach Bestätigung):
 
 ```powershell
-Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -Command Copy-Item -Recurse -Force '$PWD\release\Tonnetz.vst3' 'C:\Program Files\Common Files\VST3\'"
+Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -Command Copy-Item -Recurse -Force '$PWD\Tonnetz.vst3' 'C:\Program Files\Common Files\VST3\'"
 ```
 
 Danach in Ableton: *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner verwenden* einschalten, dann *Neu scannen*.
 Die Dateien sind nicht signiert; Windows kann beim ersten Start von `Tonnetz.exe` warnen
 (*Weitere Informationen → Trotzdem ausführen*). Selbst gebaut liegen sie unter `build\Tonnetz_artefacts\Release`.
 
-Zum Ausprobieren ohne DAW: `release\Tonnetz.exe`.
+Der Ordner [`release/`](release/) im Repository enthält noch die erste Version (0.1.0) ohne Akkordnummern, Fixieren und
+englische Oberfläche.
+
+Zum Ausprobieren ohne DAW: `Tonnetz.exe`.
 Unter *Options → Audio/MIDI Settings* als MIDI-Ausgang z. B. „Microsoft GS Wavetable Synth“ wählen, dann klingen die Klicks.
 
 ## Installation auf dem Mac
@@ -71,8 +84,8 @@ macOS markiert alles aus dem Internet mit einer Quarantäne-Kennung und würde d
 das Skript entfernt diese Kennung. Wer lieber von Hand kopiert, braucht danach
 `xattr -dr com.apple.quarantine <Datei>` für jede kopierte Datei.
 
-Eigene Skalen liegen auf dem Mac in `~/Documents/Tonnetz/Skalen` (Finder: *Dokumente*), die persönlichen
-Einstellungen in `~/Library/Application Support/Tonnetz`. Beim ersten Speichern einer Skala fragt macOS eventuell,
+Eigene Skalen liegen auf dem Mac in `~/Documents/Tonnetz/Skalen` (Finder: *Dokumente*), eigene Sprachen in
+`~/Documents/Tonnetz/Sprachen`, die persönlichen Einstellungen in `~/Library/Application Support/Tonnetz`. Beim ersten Speichern einer Skala fragt macOS eventuell,
 ob die DAW auf den Ordner *Dokumente* zugreifen darf. Skalen-Dateien passen auf beiden Systemen.
 
 Zum Ausprobieren ohne DAW: `Tonnetz.app` (nach der Installation unter *Programme* im Benutzerordner). Der Mac hat keinen
@@ -121,10 +134,54 @@ Auf dem Mac *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner verwenden*
 | Tonart erkennen | Erst einige Noten spielen, dann den Knopf drücken (erkennt Dur/Moll) |
 | Oktave / Modus | *Ab Grundton*: alle Töne in der Oktave ab dem Grundton. *Echte Tonhöhen*: jeder Knoten hat seine eigene Höhe (rechts +7, rechts oben +4, rechts unten +3) |
 | Klaviatur verschieben | ◀ ▶ rechts über der Klaviatur |
-| Farben | *Farben…*: geklickt, MIDI-Eingang, Akkord, Pfad. Gilt für alle Projekte |
-| Akkordpfad | Die letzten 8 Akkorde als verblassende Spur; *Pfad löschen* setzt sie zurück |
+| Akkordpfad | Die letzten 8 Akkorde, nummeriert und mit Pfeilen im Tonnetz, als Leiste darunter; *Pfad löschen* setzt ihn zurück |
+| Fixieren | Rechtsklick oder Umschalt+Klick (Mac auch Ctrl-Klick) auf Knoten, Kante, Dreieck, Taste oder Bundstelle; noch einmal löst |
+| Einstellungen | *Einstellungen…*: Sprache (Deutsch, English, eigene) und die Farben für geklickt, MIDI-Eingang, Akkord, Pfad, fixiert. Gilt für alle Projekte |
 
 Leitereigene Dreiecke tragen ihre Stufe (I, ii, ♭VI …). Leiterfremde Töne sind abgedunkelt, aber spielbar.
+
+## Akkordpfad
+
+Jeder neu erklingende Dur- oder Moll-Dreiklang kommt in den Pfad, egal ob geklickt, fixiert oder per MIDI-Keyboard
+gespielt. Im Tonnetz trägt sein Dreieck eine Nummer (1 = ältester), Pfeile zeigen die Richtung, der neueste Akkord ist
+weiß umrandet. Die Leiste unter dem Tonnetz zeigt dieselbe Folge mit Akkord und Stufe: `1 C I → 2 a vi → 3 F IV → 4 G V`.
+
+Beim **Tonartwechsel**, von Hand oder mit *Tonart erkennen*, bleibt der Pfad stehen: dieselben Akkorde in derselben
+Reihenfolge, dort, wo sie im neu zentrierten Tonnetz liegen, mit den Stufen der neuen Tonart. Dieselbe Folge heißt nach
+dem Wechsel nach G-Dur `IV → ii → ♭VII → I`. Der Pfad wird im Projekt gespeichert; aufgezeichnet wird, solange das
+Plugin-Fenster offen ist.
+
+## Fixieren
+
+Rechtsklick oder Umschalt+Klick fixiert einen Ton (Knoten, Taste, Bundstelle), ein Intervall (Kante) oder einen Dreiklang
+(Dreieck). Fixierte Elemente tragen die Farbe *Fixiert*; die Leiste unter dem Tonnetz zeigt sie nummeriert in der
+Reihenfolge des Fixierens. Rechtsklick auf eine Marke oder dieselbe Geste auf das Element löst es, *Alle lösen* löst alles.
+
+| Modus | Was passiert |
+|---|---|
+| **MIDI senden** | Fixieren sendet sofort Note-On; die Töne klingen, bis sie gelöst werden. Klicks auf einen fixierten Ton beenden ihn nicht. |
+| **Einprogrammieren** | Fixieren ist still, es wird kein MIDI gesendet. ◀ ▶ spielen die Einträge nacheinander, jeder klingt bis zum nächsten Schritt; ■ hört auf; Klick auf eine Marke spielt genau diesen Eintrag. |
+
+Zurück auf *MIDI senden* klingen alle fixierten Töne zusammen. Fixierungen und Modus werden im Projekt gespeichert.
+
+## Sprache
+
+*Einstellungen… → Sprache* schaltet die Oberfläche sofort um, ohne Neustart; beim ersten Start gilt die Sprache des
+Systems. Die Notennamen (deutsch H/B oder englisch B/Bb) sind davon unabhängig und werden unten in der Leiste gewählt.
+Parameternamen in der DAW wechseln beim nächsten Laden des Plugins.
+
+Alle Texte stehen in JSON-Dateien ([`Resources/Sprachen/de.json`](Resources/Sprachen/de.json),
+[`en.json`](Resources/Sprachen/en.json)). Eine **eigene Sprache**:
+
+1. *Einstellungen… → Sprachordner…* öffnet `Dokumente\Tonnetz\Sprachen` (Mac: `~/Documents/Tonnetz/Sprachen`) und legt
+   im Unterordner `Vorlagen` die eingebauten Dateien ab.
+2. `Vorlagen/en.json` in den Ordner `Sprachen` kopieren und umbenennen, z. B. `fr.json`. Oben `"language"`
+   (Anzeigename, z. B. `"Français"`) und `"code"` (z. B. `"fr"`) ändern.
+3. Die Texte rechts vom Doppelpunkt übersetzen. Schlüssel links und Platzhalter wie `{name}` bleiben unverändert.
+4. *Einstellungen…* erneut öffnen und die Sprache wählen.
+
+Fehlende Texte erscheinen auf Englisch. Eine Datei mit dem Code `de` oder `en` ersetzt nur die darin enthaltenen Texte
+der eingebauten Sprache.
 
 ## Gitarrengriffbrett
 
@@ -167,7 +224,8 @@ cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release --target Tonnetz_VST3 Tonnetz_Standalone
 ```
 
-Selbsttests (Musiktheorie, Bibliothek, MIDI-Fluss, Klicks in Tonnetz und Griffbrett, Dialoge), optional mit Bildschirmfotos in `build\snapshots`:
+Selbsttests (Musiktheorie, Akkordpfad, Sprachen, Bibliothek, MIDI-Fluss, Fixieren, Klicks in Tonnetz, Klaviatur und
+Griffbrett, Dialoge), optional mit Bildschirmfotos in `build\snapshots`:
 
 ```powershell
 cmake --build build --config Debug --target TonnetzTests; .\build\TonnetzTests_artefacts\Debug\TonnetzTests.exe build\snapshots
@@ -201,22 +259,48 @@ auval -v aumu Tnz1 Eign && auval -v aumi Tnz2 Eign
 
 ### Anleitung (PDF)
 
-Die Anleitung entsteht aus `docs/anleitung/Tonnetz-Anleitung.html`; die Bilder daneben sind Kopien aus `build\snapshots`
-(`01_c-dur.png`, `07_griffbrett_g-dur.png`, `03_designer_hirajoshi.png`). Der Mac-Workflow legt dieselben Bilder im
-Artifact *Testberichte* ab. Nach Änderungen die PDF neu drucken, unter Windows mit Edge:
+Die Anleitungen entstehen aus `docs/anleitung/Tonnetz-Anleitung.html` und `docs/anleitung/Tonnetz-Manual.html` (englisch).
+Die Bilder daneben sind Kopien der Bildschirmfotos aus `build\snapshots`; welches Bild woher stammt, steht oben in der
+jeweiligen HTML-Datei (z. B. `pfad.png` = `09_pfad_c-dur.png`, `en-path.png` = `en_09_path_c-major.png`). Die Workflows
+legen dieselben Bilder im Artifact *Testberichte-macOS* bzw. *Testberichte-Windows* ab. Nach Änderungen beide PDFs neu
+drucken, unter Windows mit Edge:
 
 ```powershell
-$d = "$PWD\docs\anleitung"; Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "--headless=new --no-pdf-header-footer --user-data-dir=`"$env:TEMP\tonnetz-edge`" --print-to-pdf=`"$d\Tonnetz-Anleitung.pdf`" `"$d\Tonnetz-Anleitung.html`""
+$d = "$PWD\docs\anleitung"; foreach ($n in "Tonnetz-Anleitung", "Tonnetz-Manual") { Start-Process -Wait "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "--headless=new --no-pdf-header-footer --user-data-dir=`"$env:TEMP\tonnetz-edge`" --print-to-pdf=`"$d\$n.pdf`" `"$d\$n.html`"" }
 ```
 
 Am Mac mit Chrome:
 
 ```bash
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer --print-to-pdf="$PWD/docs/anleitung/Tonnetz-Anleitung.pdf" "file://$PWD/docs/anleitung/Tonnetz-Anleitung.html"
+for n in Tonnetz-Anleitung Tonnetz-Manual; do "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer --print-to-pdf="$PWD/docs/anleitung/$n.pdf" "file://$PWD/docs/anleitung/$n.html"; done
 ```
 
 Die Anleitung ist für Segoe UI gesetzt. Wo die Schrift fehlt (Mac, Linux), nimmt der Browser Arial; der Aufbau bleibt
 gleich, nur das Schriftbild wirkt etwas anders.
+
+## In English
+
+Tonnetz is a VST3 instrument, Audio Unit and standalone app for Windows and macOS: a clickable **Tonnetz** with a
+**keyboard** and a fold-out **guitar fretboard** that follow the chosen key, plus a **scale designer** for your own scales.
+Every click sends MIDI to your DAW. The interface is available in **English and German**; choose it under
+*Settings… → Language* (on first start Tonnetz follows the system language). The user manual in English:
+[docs/anleitung/Tonnetz-Manual.pdf](docs/anleitung/Tonnetz-Manual.pdf).
+
+- **Download:** under [*Actions → Windows*](https://github.com/TaxusLapis/Tonnetz/actions/workflows/windows.yml) or
+  [*Actions → macOS*](https://github.com/TaxusLapis/Tonnetz/actions/workflows/macos.yml), open the latest green run and
+  download **Tonnetz-Windows.zip** or **Tonnetz-macOS.zip** under *Artifacts* (requires a GitHub login). Windows: copy
+  `Tonnetz.vst3` to `C:\Program Files\Common Files\VST3`. Mac: run `bash ~/Downloads/Tonnetz-macOS/installieren.sh`.
+- **Ableton Live:** load Tonnetz on MIDI track 1; on MIDI track 2 set *MIDI From* to track 1 / “Tonnetz” and *Monitor*
+  to *In*. **Logic Pro:** load *Tonnetz MIDI FX* into the MIDI FX slot of a software instrument track.
+- **Chord path:** the last 8 chords are numbered in the Tonnetz and listed below it with their degree. When the key
+  changes (by hand or with *Detect key*) the same chords stay in the same order, drawn where they lie in the new key,
+  with the degrees of the new key.
+- **Pinning:** right-click or Shift+click a node, edge, triangle, key or fret. *Send MIDI* holds pinned notes until
+  released; *Program* pins silently, and ◀ ▶ step through the entries one at a time. Switching back to *Send MIDI*
+  sounds all pinned notes together.
+- **Your own language:** *Settings… → Language folder…* opens `Documents/Tonnetz/Sprachen` and puts the built-in files
+  into the subfolder `Vorlagen` (templates). Copy `Vorlagen/en.json` to `Sprachen/fr.json`, change `"language"` and
+  `"code"`, translate the texts right of the colon (keep keys and placeholders such as `{name}`), then reopen *Settings…*.
 
 ## Lizenz
 

@@ -6,6 +6,7 @@
 
 // Schematisches Gitarrengriffbrett mit Bünden 0–15. Jede Bundstelle zeigt und spielt ihre genaue Tonhöhe;
 // Klick spielt, solange die Maustaste gedrückt ist, Ziehen spielt ein Glissando (wie Tonnetz und Klaviatur).
+// Rechtsklick oder Umschalt+Klick fixiert die Bundstelle (onPin).
 class FretboardComponent final : public juce::Component
 {
 public:
@@ -23,6 +24,9 @@ public:
 
     int hoveredPc() const;
     void setVelocity (int v) { velocity = v; }
+    void applyTexts();
+
+    std::function<void (std::vector<int> notes)> onPin;
 
     // Mitte einer Bundstelle (Saite 0 = tiefste). Zeichnen und Klicken rechnen beide hiermit,
     // darum passen sie in jeder Ausrichtung zusammen.
@@ -48,6 +52,7 @@ private:
     const ViewState& view;
     int velocity = 100, heldNote = -1;
     Spot hover, pressed;
+    bool pinning = false;   // die Maustaste fixiert gerade, statt zu spielen
 };
 
 // Aufklappbarer Bereich: Bedienzeile (Stimmung, Ausrichtung) über dem Griffbrett.
@@ -56,7 +61,8 @@ class FretboardPanel final : public juce::Component
 public:
     FretboardPanel (TonnetzProcessor&, Settings&, const ViewState&);
 
-    void refresh();   // Stimmungsliste, Stimmungsfeld und Ausrichtung an den aktuellen Zustand anpassen
+    void refresh();      // Stimmungsliste, Stimmungsfeld und Ausrichtung an den aktuellen Zustand anpassen
+    void applyTexts();   // Texte in der aktiven Sprache
     void paint (juce::Graphics&) override;
     void resized() override;
 

@@ -1,0 +1,82 @@
+# Baut Tonnetz auf Windows bei GitHub: VST3 und Standalone-Programm (64 Bit, Visual Studio).
+# Prüft mit den Selbsttests und pluginval; das fertige Tonnetz-Windows.zip liegt danach unter
+# Actions → dieser Lauf → Artifacts. Ein Tag "v…" hängt das ZIP zusätzlich an ein GitHub-Release.
+name: Windows
+
+on:
+  push:                    # main und Versions-Tags; andere Branches baut der Pull Request (sonst doppelt)
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["release/**", "docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["release/**", "docs/**", "**.md"]
+  workflow_dispatch:       # von Hand: Actions → Windows → Run workflow
+
+permissions:
+  contents: write   # nur für das Release bei Tags
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      ART: build/Tonnetz_artefacts/Release
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Konfigurieren
+        run: cmake -S . -B build -A x64
+
+      - name: Bauen
+        run: cmake --build build --config Release --parallel
+
+      - name: Selbsttests
+        run: |
+          set -o pipefail
+          build/TonnetzTests_artefacts/Release/TonnetzTests.exe screenshots | tee tests.log
+
+      - name: pluginval (VST3)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -opluginval pluginval.zip > /dev/null   # Git-Bash unter Windows hat kein unzip
+          ./pluginval/pluginval.exe --strictness-level 10 --skip-gui-tests --validate-in-process \
+                                    --output-dir pluginval-logs --validate "$ART/VST3/Tonnetz.vst3"
+
+      - name: Paket schnüren
+        run: |
+          set -euo pipefail
+          d=dist/Tonnetz-Windows
+          mkdir -p "$d"
+          cp -R "$ART/VST3/Tonnetz.vst3" "$d/"
+          cp "$ART/Standalone/Tonnetz.exe" "$d/"
+          (cd dist && 7z a -tzip Tonnetz-Windows.zip Tonnetz-Windows > /dev/null)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v7   # ohne zweites ZIP drumherum: das Artifact heißt Tonnetz-Windows.zip
+        with:
+          path: dist/Tonnetz-Windows.zip
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Testberichte-Windows
+          path: |
+            screenshots/
+            tests.log
+            pluginval-logs/
+          if-no-files-found: ignore
+
+      - name: An Release anhängen (nur bei Tags v…)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # macOS und Windows laufen gleichzeitig: wer zuerst kommt, legt das Release an
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Tonnetz $GITHUB_REF_NAME" || true
+          gh release upload "$GITHUB_REF_NAME" dist/Tonnetz-Windows.zip --clobber
