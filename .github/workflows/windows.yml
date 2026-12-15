@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
-          unzip -q pluginval.zip -d pluginval
+          7z x -opluginval pluginval.zip > /dev/null   # Git-Bash unter Windows hat kein unzip
           ./pluginval/pluginval.exe --strictness-level 10 --skip-gui-tests --validate-in-process \
                                     --output-dir pluginval-logs --validate "$ART/VST3/Tonnetz.vst3"
 

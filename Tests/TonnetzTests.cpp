@@ -708,11 +708,16 @@ void testFretboardClicks (const juce::File& outDir)
         snapshot (board, outDir.getChildFile ("08_griffbrett_linkshaender_dadgad.png"));
 }
 
-// Akkordpfad, Fixieren und Sprachwechsel im Plugin-Fenster. Läuft vor testEditor: Dessen Dialog-Schritt
+// Akkordpfad, Fixieren und Sprachwechsel im Plugin-Fenster, in der gerade eingestellten Sprache (Deutsch oder
+// Englisch; die Bildschirmfotos dienen auch der jeweiligen Anleitung). Läuft vor testEditor: Dessen Dialog-Schritt
 // stürzt unter Linux ohne Fenstermanager (Xvfb) ab; Windows und Mac sind davon nicht betroffen.
 void testEditorFeatures (const juce::File& outDir)
 {
-    const auto file = [&outDir] (const char* name) { return outDir == juce::File() ? juce::File() : outDir.getChildFile (name); };
+    const bool english = i18n::current() == "en";
+    const auto file = [&outDir, english] (const char* de, const char* en)
+    {
+        return outDir == juce::File() ? juce::File() : outDir.getChildFile (english ? en : de);
+    };
 
     TonnetzProcessor proc;
     std::unique_ptr<TonnetzEditor> editor (dynamic_cast<TonnetzEditor*> (proc.createEditor()));
@@ -722,7 +727,7 @@ void testEditorFeatures (const juce::File& outDir)
 
     // Akkordpfad in C-Dur: C – a – F – G geklickt, nummeriert; danach Wechsel nach G-Dur: dieselben Akkorde
     editor->refreshView();
-    if (auto* clear = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Pfad löschen")))
+    if (auto* clear = findChild<juce::TextButton> (*editor, i18n::tr ("path.clear")))
         clear->onClick();
     CHECK (proc.chordPath().empty());
     for (const auto& chord : { std::vector<int> { 60, 64, 67 }, { 57, 60, 64 }, { 53, 57, 60 }, { 55, 59, 62 } })
@@ -736,7 +741,7 @@ void testEditorFeatures (const juce::File& outDir)
     }
     const auto path = proc.chordPath();
     CHECK (path.size() == 4 && path[0].triad == theory::Triad ({ 0, false }) && path[3].triad == theory::Triad ({ 7, false }));
-    snapshot (*editor, file ("09_pfad_c-dur.png"));
+    snapshot (*editor, file ("09_pfad_c-dur.png", "en_09_path_c-major.png"));
 
     // Tonart-Erkennung wechselt nach G-Dur: per MIDI kam G-Dur-Material herein
     juce::AudioBuffer<float> audio (proc.getTotalNumOutputChannels(), 64);
@@ -745,7 +750,7 @@ void testEditorFeatures (const juce::File& outDir)
         midi.addEvent (juce::MidiMessage::noteOn (1, n, (juce::uint8) 90), 0);
     proc.processBlock (audio, midi);
     proc.inputState.allNotesOff (0);
-    if (auto* detect = findChild<juce::TextButton> (*editor, "Tonart erkennen"))
+    if (auto* detect = findChild<juce::TextButton> (*editor, i18n::tr ("header.detect")))
         detect->onClick();
     CHECK (proc.root() == 7 && proc.currentScale().name == "Major");
     editor->refreshView();
@@ -753,7 +758,7 @@ void testEditorFeatures (const juce::File& outDir)
     CHECK (moved.size() == 4);
     for (size_t i = 0; i < moved.size(); ++i)
         CHECK (moved[i].triad == path[i].triad);
-    snapshot (*editor, file ("10_pfad_nach_wechsel_g-dur.png"));
+    snapshot (*editor, file ("10_pfad_nach_wechsel_g-dur.png", "en_10_path_after_change_g-major.png"));
 
     // Fixieren im Modus "Einprogrammieren": C-Dur-Dreieck, Kante C–E, Einzelton; ▶ spielt den zweiten Eintrag
     proc.setRoot (0);
@@ -765,7 +770,14 @@ void testEditorFeatures (const juce::File& outDir)
     proc.stepPins (1);
     editor->refreshView();
     CHECK (proc.pinState.isNoteOn (1, 57) && proc.pinState.isNoteOn (1, 60) && ! proc.pinState.isNoteOn (1, 64));
-    snapshot (*editor, file ("11_fixieren_einprogrammieren.png"));
+    snapshot (*editor, file ("11_fixieren_einprogrammieren.png", "en_11_pins_program.png"));
+
+    CHECK (findChild<juce::TextButton> (*editor, i18n::tr ("pins.clear")) != nullptr);
+    if (english)
+    {
+        proc.clearPins();
+        return;
+    }
 
     // Englische Oberfläche: alle Texte wechseln sofort, ohne das Fenster neu zu öffnen
     CHECK (i18n::setCurrent ("en"));
@@ -775,11 +787,65 @@ void testEditorFeatures (const juce::File& outDir)
     CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Save as…")) != nullptr);
     CHECK (findChild<juce::TextButton> (*editor, "Clear path") != nullptr && findChild<juce::TextButton> (*editor, "Release all") != nullptr);
     CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Einstellungen…")) == nullptr);
-    snapshot (*editor, file ("12_english.png"));
+    snapshot (*editor, file ("12_english.png", "12_english.png"));
     CHECK (i18n::setCurrent ("de"));
     editor->refreshView();
     CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Einstellungen…")) != nullptr);
     proc.clearPins();
+}
+
+// Die Bildschirmfotos der englischen Anleitung (Übersicht, Griffbrett, Designer, Einstellungen) mit englischer
+// Oberfläche; ein neues Plugin bekommt dabei englische Notennamen. Ohne Dialog-Schritt, läuft also auch unter Xvfb.
+void testEditorEnglish (const juce::File& outDir)
+{
+    const auto file = [&outDir] (const char* name) { return outDir == juce::File() ? juce::File() : outDir.getChildFile (name); };
+
+    CHECK (i18n::setCurrent ("en"));
+    {
+        TonnetzProcessor proc;
+        CHECK (proc.apvts.getRawParameterValue ("noteNames")->load() == 1.0f);
+        std::unique_ptr<TonnetzEditor> editor (dynamic_cast<TonnetzEditor*> (proc.createEditor()));
+        CHECK (editor != nullptr);
+        if (editor != nullptr)
+        {
+            editor->refreshView();
+            CHECK (findChild<juce::TextButton> (*editor, "Detect key") != nullptr);
+            snapshot (*editor, file ("en_01_c-major.png"));
+
+            proc.setRoot (7);
+            for (const int n : { 67, 71, 74 })
+                proc.clickState.noteOn (1, n, 0.8f);
+            proc.inputState.noteOn (1, 64, 0.8f);
+            editor->setFretboardOpen (true);
+            editor->refreshView();
+            snapshot (*editor, file ("en_07_fretboard_g-major.png"));
+            proc.clickState.allNotesOff (0);
+            proc.inputState.allNotesOff (0);
+
+            proc.setRoot (2);
+            proc.setScale (theory::factoryScales()[24]);
+            setChoice (proc, "octaveMode", 1);
+            editor->setDesignerOpen (true);
+            editor->refreshView();
+            CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Save as…")) != nullptr);
+            snapshot (*editor, file ("en_03_designer_hirajoshi.png"));
+
+            if (auto* button = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Settings…")))
+                button->onClick();
+            auto* callout = findChild<juce::CallOutBox> (*editor);
+            CHECK (callout != nullptr);
+            if (callout != nullptr)
+            {
+                auto* languageBox = findChild<juce::ComboBox> (*callout);
+                CHECK (languageBox != nullptr && languageBox->getText() == "English");
+            }
+            snapshot (*editor, file ("en_06_settings.png"));
+            if (callout != nullptr)
+                callout->dismiss();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+        }
+    }
+    CHECK (i18n::setCurrent ("de"));
 }
 
 // Baut das Plugin-Fenster ohne DAW auf und speichert Bildschirmfotos typischer Zustände.
@@ -892,6 +958,10 @@ int main (int argc, char* argv[])
     testPinGestures();
     testFretboardClicks (snapshotDir);
     testEditorFeatures (snapshotDir);
+    CHECK (i18n::setCurrent ("en"));
+    testEditorFeatures (snapshotDir);
+    CHECK (i18n::setCurrent ("de"));
+    testEditorEnglish (snapshotDir);
     testEditor (snapshotDir);
 
     std::cout << (failures == 0 ? "ALLE TESTS OK" : "TESTS FEHLGESCHLAGEN") << " (" << failures << " Fehler)\n";
