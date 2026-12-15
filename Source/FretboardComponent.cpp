@@ -1,6 +1,7 @@
 #include "FretboardComponent.h"
+#include "Strings.h"
 
-using theory::utf8;
+using i18n::tr;
 
 namespace
 {
@@ -12,9 +13,14 @@ constexpr int inlays[] = { 3, 5, 7, 9, 12, 15 };
 
 FretboardComponent::FretboardComponent (juce::MidiKeyboardState& c, const ViewState& v) : clicks (c), view (v)
 {
-    setTitle ("Gitarrengriffbrett");
-    setDescription (utf8 ("Jede Bundstelle spielt ihre Tonhöhe, solange die Maustaste gedrückt ist."));
+    applyTexts();
     setOpaque (true);
+}
+
+void FretboardComponent::applyTexts()
+{
+    setTitle (tr ("fretboard.boardTitle"));
+    setDescription (tr ("fretboard.boardDescription"));
 }
 
 FretboardComponent::~FretboardComponent()
@@ -100,11 +106,17 @@ void FretboardComponent::releaseAll()
 
 void FretboardComponent::mouseDown (const juce::MouseEvent& e)
 {
-    press (spotAt (e.position));
+    pinning = e.mods.isPopupMenu() || e.mods.isShiftDown();   // Rechtsklick, Mac: auch Ctrl-Klick
+    if (! pinning)
+        press (spotAt (e.position));
+    else if (const auto note = noteAt (spotAt (e.position)); note && onPin != nullptr)
+        onPin ({ *note });
 }
 
 void FretboardComponent::mouseDrag (const juce::MouseEvent& e)
 {
+    if (pinning)
+        return;
     if (const auto s = spotAt (e.position); ! (s == pressed))   // Glissando: nächste Bundstelle spielen
     {
         releaseAll();
@@ -115,6 +127,7 @@ void FretboardComponent::mouseDrag (const juce::MouseEvent& e)
 void FretboardComponent::mouseUp (const juce::MouseEvent&)
 {
     releaseAll();
+    pinning = false;
 }
 
 void FretboardComponent::mouseMove (const juce::MouseEvent& e)
@@ -219,6 +232,11 @@ void FretboardComponent::paint (juce::Graphics& g)
                 g.setColour (Colours::white.withAlpha (0.9f));
                 g.drawRoundedRectangle (marker.expanded (2.5f), corner + 2.5f, 1.5f);
             }
+            if (const int pin = note ? view.pinned[(size_t) *note] : 0; pin != 0)   // genau diese Tonhöhe ist fixiert
+            {
+                g.setColour (view.colours[pinnedColour]);
+                g.drawRoundedRectangle (marker.expanded (pin == 2 ? 4.5f : 3.5f), corner + 4.0f, pin == 2 ? 3.0f : 2.0f);
+            }
 
             g.setColour ((inScale || exact != 0) && note ? Colours::black.withAlpha (0.85f) : Colours::white.withAlpha (0.5f));
             g.setFont (FontOptions (marker.getHeight() * 0.68f).withStyle (inScale ? "Bold" : "Regular"));
@@ -240,22 +258,17 @@ void FretboardComponent::paint (juce::Graphics& g)
 FretboardPanel::FretboardPanel (TonnetzProcessor& p, Settings& s, const ViewState& v)
     : board (p.clickState, v), proc (p), settings (s), view (v)
 {
-    title.setText ("Griffbrett", juce::dontSendNotification);
     title.setFont (juce::FontOptions (15.0f).withStyle ("Bold"));
-    tuningLabel.setText ("Stimmung", juce::dontSendNotification);
 
     const auto& tunings = theory::guitarTunings();
     for (size_t i = 0; i < tunings.size(); ++i)
-        presetBox.addItem (tunings[i].name, (int) i + 1);
-    presetBox.setTooltip ("Gängige Stimmungen");
+        presetBox.addItem (tunings[i].id, (int) i + 1);   // Namen setzt applyTexts()
     presetBox.onChange = [this]
     {
         if (const int id = presetBox.getSelectedId(); id > 0)
             proc.setGuitarTuning (theory::guitarTunings()[(size_t) id - 1].notes);
     };
 
-    tuningField.setTooltip (utf8 ("Saiten von tief nach hoch mit Oktave wie in Ableton (C3 = 60), z. B. E1 A1 D2 G2 H2 E3. "
-                                  "Die Zahl der Einträge ist die Saitenzahl (1–10). Eingabetaste übernimmt."));
     tuningField.onTextChange = [this] { checkTuning(); };
     tuningField.onReturnKey = [this]
     {
@@ -270,17 +283,32 @@ FretboardPanel::FretboardPanel (TonnetzProcessor& p, Settings& s, const ViewStat
         checkTuning();
     };
 
-    orientationBox.addItem ("Tabulatur (hohe Saite oben)", 1);
-    orientationBox.addItem ("Spielerblick (tiefe Saite oben)", 2);
+    orientationBox.addItem ("1", 1);
+    orientationBox.addItem ("2", 2);
     orientationBox.onChange = [this] { setLayout (orientationBox.getSelectedId() == 2, leftHandedButton.getToggleState()); };
-
-    leftHandedButton.setButtonText (utf8 ("Linkshänder"));
-    leftHandedButton.setTooltip (utf8 ("Sattel rechts, Bünde laufen nach links"));
     leftHandedButton.onClick = [this] { setLayout (orientationBox.getSelectedId() == 2, leftHandedButton.getToggleState()); };
 
+    applyTexts();
     for (auto* c : std::initializer_list<juce::Component*> { &board, &title, &tuningLabel, &presetBox, &tuningField,
                                                             &orientationBox, &leftHandedButton })
         addAndMakeVisible (c);
+    refresh();
+}
+
+void FretboardPanel::applyTexts()
+{
+    title.setText (tr ("fretboard.title"), juce::dontSendNotification);
+    tuningLabel.setText (tr ("fretboard.tuning"), juce::dontSendNotification);
+    const auto& tunings = theory::guitarTunings();
+    for (size_t i = 0; i < tunings.size(); ++i)
+        presetBox.changeItemText ((int) i + 1, tr ("tuning." + tunings[i].id));
+    presetBox.setTooltip (tr ("fretboard.presetsTip"));
+    tuningField.setTooltip (tr ("fretboard.tuningTip"));
+    orientationBox.changeItemText (1, tr ("fretboard.tablature"));
+    orientationBox.changeItemText (2, tr ("fretboard.playerView"));
+    leftHandedButton.setButtonText (tr ("fretboard.leftHanded"));
+    leftHandedButton.setTooltip (tr ("fretboard.leftHandedTip"));
+    board.applyTexts();
     refresh();
 }
 
@@ -296,7 +324,7 @@ void FretboardPanel::refresh()
     if (match != tunings.end())
         presetBox.setSelectedId ((int) (match - tunings.begin()) + 1, juce::dontSendNotification);
     else
-        presetBox.setText ("Eigene Stimmung", juce::dontSendNotification);
+        presetBox.setText (tr ("fretboard.customTuning"), juce::dontSendNotification);
 
     if (! tuningField.hasKeyboardFocus (true))
     {

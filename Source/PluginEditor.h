@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ChipRow.h"
 #include "FretboardComponent.h"
 #include "KeyboardComponent.h"
 #include "PluginProcessor.h"
@@ -10,7 +11,8 @@
 #include "ViewState.h"
 
 // Das Plugin-Fenster: Kopfleiste (Tonart, Skala, Erkennen, Designer, Griffbrett), aufklappbarer Designer,
-// Tonnetz, aufklappbares Griffbrett, Bedienleiste (Oktave, Modus, Velocity, Namen, Farben, Pfad) und Klaviatur.
+// Tonnetz, Pfad-und-Fixieren-Leiste, aufklappbares Griffbrett, Bedienleiste (Oktave, Modus, Velocity, Namen,
+// Einstellungen) und Klaviatur.
 class TonnetzEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
@@ -26,12 +28,14 @@ public:
 
 private:
     void timerCallback() override { refreshView(); }
+    void applyTexts();   // alle Texte in der aktiven Sprache; läuft nach jedem Sprachwechsel
+    void updateSequences();
     void rebuildScaleBox();
     void syncScaleBox();
     void selectScale (int libraryIndex);
     void stepScale (int delta);
     void detectKey();
-    void showColours();
+    void showSettings();
     void updateRootNames();
     void updateKeyboardLabel();
 
@@ -49,14 +53,17 @@ private:
     FretboardPanel fretboard;
 
     juce::Label keyLabel, infoLabel, octaveLabel, velocityLabel, keyboardLabel;
-    juce::ComboBox rootBox, scaleBox, modeBox, namesBox;
-    juce::TextButton prevScale, nextScale, detectButton, designerButton, fretboardButton, coloursButton, clearPathButton, keyboardDown, keyboardUp;
+    juce::ComboBox rootBox, scaleBox, modeBox, namesBox, pinModeBox;
+    juce::TextButton prevScale, nextScale, detectButton, designerButton, fretboardButton, settingsButton, keyboardDown, keyboardUp;
+    juce::TextButton clearPathButton, pinPrev, pinNext, pinStop, clearPinsButton;
+    ChipRow pathRow, pinRow;
     juce::Slider octaveSlider, velocitySlider;
     juce::TooltipWindow tooltips { this, 600 };
 
     std::unique_ptr<ComboAttachment> rootAttachment, modeAttachment, namesAttachment;
     std::unique_ptr<SliderAttachment> octaveAttachment, velocityAttachment;
 
-    juce::Rectangle<int> headerBounds, stripBounds;
+    juce::Rectangle<int> headerBounds, stripBounds, sequenceBounds;
     bool designerOpen = false, fretboardOpen = false;
+    int languageVersion = -1;
 };

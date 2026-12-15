@@ -1,7 +1,9 @@
 #include "Theory.h"
 
+#include <algorithm>
 #include <climits>
 #include <cmath>
+#include <tuple>
 
 namespace theory
 {
@@ -245,12 +247,160 @@ juce::String chordName (Triad t, const Spelling& s, bool german)
     return t.minor ? root + "m" : root;
 }
 
+juce::String chordSymbol (Triad t, const Spelling& s, bool german)
+{
+    const auto root = noteName (t.root, s, german);
+    if (german)
+        return t.minor ? root.toLowerCase() : root;
+    return t.minor ? root + "m" : root;
+}
+
 juce::String romanNumeral (Triad t, int keyRoot)
 {
     static const char* const names[12] = { "I", "\xe2\x99\xadII", "II", "\xe2\x99\xadIII", "III", "IV",
                                            "\xe2\x99\xafIV", "V", "\xe2\x99\xadVI", "VI", "\xe2\x99\xadVII", "VII" };
     const auto name = utf8 (names[pc (t.root - keyRoot)]);
     return t.minor ? name.toLowerCase() : name;
+}
+
+namespace
+{
+const double latticeRowHeight = std::sqrt (3.0) * 0.5;
+
+std::array<std::pair<int, int>, 3> cornersOf (const PathChord& c)
+{
+    if (c.triad.minor)
+        return { { { c.a, c.b }, { c.a + 1, c.b }, { c.a + 1, c.b - 1 } } };
+    return { { { c.a, c.b }, { c.a + 1, c.b }, { c.a, c.b + 1 } } };
+}
+
+double distance (LatticePoint p, LatticePoint q)
+{
+    return std::hypot (p.x - q.x, p.y - q.y);
+}
+} // namespace
+
+int fifthIndex (int pitchClass)
+{
+    const int a = pc (7 * pitchClass);   // 7 · 7 = 49 ≡ 1: die Quinte ist ihr eigenes Inverses modulo 12
+    return a > 6 ? a - 12 : a;
+}
+
+LatticePoint latticeCentre (const PathChord& c)
+{
+    return { (double) c.a + (double) c.b * 0.5 + 0.5, ((double) c.b + (c.triad.minor ? -1.0 : 1.0) / 3.0) * latticeRowHeight };
+}
+
+bool inWindow (const PathChord& c, int keyRoot)
+{
+    const int rootA = fifthIndex (keyRoot);
+    for (const auto& [a, b] : cornersOf (c))
+        if (std::abs (b) > 2 || std::abs ((double) (a - rootA) + (double) b * 0.5) > 5.0)
+            return false;
+    return true;
+}
+
+PathChord nearestChord (Triad t, int keyRoot, LatticePoint near)
+{
+    const int rootA = fifthIndex (keyRoot);
+    std::optional<PathChord> best;
+    double bestDistance = 0.0;
+    for (const bool window : { true, false })   // ohne Fenster nur als Rückfall; das Fenster enthält jeden Dreiklang
+    {
+        for (int b = -6; b <= 6; ++b)
+            for (int a = rootA - 14; a <= rootA + 14; ++a)
+            {
+                const PathChord c { t, a, b };
+                if (pc (7 * a + 4 * b) != pc (t.root) || (window && ! inWindow (c, keyRoot)))
+                    continue;
+                if (const double d = distance (latticeCentre (c), near); ! best || d < bestDistance)
+                {
+                    best = c;
+                    bestDistance = d;
+                }
+            }
+        if (best)
+            return *best;
+    }
+    return { t, rootA, 0 };
+}
+
+std::vector<PathChord> centrePath (std::vector<PathChord> chords, int keyRoot)
+{
+    if (chords.empty())
+        return chords;
+
+    // Perioden des Gitters: (0, 3) = drei große Terzen, (4, -1) = vier Quinten minus eine große Terz; beides 0 Halbtöne.
+    const LatticePoint rootPoint { (double) fifthIndex (keyRoot), 0.0 };
+    std::tuple<int, double, int> bestScore { -1, 0.0, 0 };
+    std::pair<int, int> bestShift;
+    for (int m = -4; m <= 4; ++m)
+        for (int n = -4; n <= 4; ++n)
+        {
+            const int da = 4 * n, db = 3 * m - n;
+            int visible = 0;
+            LatticePoint mean;
+            for (auto c : chords)
+            {
+                c.a += da;
+                c.b += db;
+                visible += inWindow (c, keyRoot) ? 1 : 0;
+                mean.x += latticeCentre (c).x / (double) chords.size();
+                mean.y += latticeCentre (c).y / (double) chords.size();
+            }
+            // möglichst viele Akkorde im Fenster, dann möglichst nah an der Mitte, dann möglichst kleine Verschiebung
+            const std::tuple<int, double, int> score { visible, -distance (mean, rootPoint), -(std::abs (da) + std::abs (db)) };
+            if (std::get<0> (bestScore) < 0 || score > bestScore)
+            {
+                bestScore = score;
+                bestShift = { da, db };
+            }
+        }
+
+    for (auto& c : chords)
+    {
+        c.a += bestShift.first;
+        c.b += bestShift.second;
+    }
+    return chords;
+}
+
+bool ChordPath::update (const std::vector<Triad>& sounding, const std::vector<PathChord>& hints, int keyRoot)
+{
+    bool changed = false;
+    keyRoot = pc (keyRoot);
+    if (keyRoot != root)   // Tonartwechsel: dieselben Akkorde, neu um den neuen Grundton gelegt
+    {
+        root = keyRoot;
+        if (! chords.empty())
+        {
+            chords = centrePath (chords, root);
+            changed = true;
+        }
+    }
+
+    if (sounding == lastSounding)
+        return changed;
+
+    for (const auto& t : sounding)   // nur neu hinzugekommene Akkorde kommen in den Pfad
+    {
+        if (std::find (lastSounding.begin(), lastSounding.end(), t) != lastSounding.end()
+            || (! chords.empty() && chords.back().triad == t))
+            continue;
+
+        const auto hint = std::find_if (hints.begin(), hints.end(), [&t] (const PathChord& h) { return h.triad == t; });
+        if (hint != hints.end())
+            chords.push_back (*hint);
+        else
+            chords.push_back (nearestChord (t, root, chords.empty() ? LatticePoint { (double) fifthIndex (root), 0.0 }
+                                                                    : latticeCentre (chords.back())));
+        changed = true;
+    }
+
+    lastSounding = sounding;
+    while (chords.size() > maxLength)
+        chords.erase (chords.begin());
+    return changed;
 }
 
 std::optional<Key> detectKey (const std::array<float, 12>& histogram)
@@ -402,15 +552,15 @@ std::optional<int> parseNote (const juce::String& text, bool german)
 const std::vector<Tuning>& guitarTunings()
 {
     static const std::vector<Tuning> tunings {
-        { "Standard", { 40, 45, 50, 55, 59, 64 } },
-        { "Drop D", { 38, 45, 50, 55, 59, 64 } },
-        { "Halbton tiefer", { 39, 44, 49, 54, 58, 63 } },
-        { "DADGAD", { 38, 45, 50, 55, 57, 62 } },
-        { "Open G", { 38, 43, 50, 55, 59, 62 } },
-        { "Open D", { 38, 45, 50, 54, 57, 62 } },
-        { "7-Saiter", { 35, 40, 45, 50, 55, 59, 64 } },
-        { "Bass 4-saitig", { 28, 33, 38, 43 } },
-        { "Bass 5-saitig", { 23, 28, 33, 38, 43 } },
+        { "standard", { 40, 45, 50, 55, 59, 64 } },
+        { "dropD", { 38, 45, 50, 55, 59, 64 } },
+        { "halfStepDown", { 39, 44, 49, 54, 58, 63 } },
+        { "dadgad", { 38, 45, 50, 55, 57, 62 } },
+        { "openG", { 38, 43, 50, 55, 59, 62 } },
+        { "openD", { 38, 45, 50, 54, 57, 62 } },
+        { "sevenString", { 35, 40, 45, 50, 55, 59, 64 } },
+        { "bass4", { 28, 33, 38, 43 } },
+        { "bass5", { 23, 28, 33, 38, 43 } },
     };
     return tunings;
 }

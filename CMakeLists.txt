@@ -29,10 +29,19 @@ set(TONNETZ_SOURCES
     Source/PluginProcessor.cpp
     Source/ScaleDesigner.cpp
     Source/ScaleLibrary.cpp
+    Source/Strings.cpp
     Source/Theory.cpp
     Source/TonnetzComponent.cpp)
 
 set(TONNETZ_DEFINITIONS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+
+# Die eingebauten Sprachen (Deutsch, Englisch) als JSON-Dateien, fest ins Plugin übersetzt.
+# Eigene Sprachen legen Nutzer als weitere JSON-Datei in Dokumente/Tonnetz/Sprachen ab.
+juce_add_binary_data(TonnetzLanguages
+    NAMESPACE   TonnetzLanguages
+    HEADER_NAME TonnetzLanguages.h
+    SOURCES     Resources/Sprachen/de.json
+                Resources/Sprachen/en.json)
 
 # Gemeinsame Einstellungen für jedes Plugin-Ziel: Quelltexte, Schalter, Bibliotheken.
 function(tonnetz_configure_plugin target)
@@ -43,6 +52,7 @@ function(tonnetz_configure_plugin target)
     endif()
     target_link_libraries(${target}
         PRIVATE juce::juce_audio_utils
+                TonnetzLanguages
         PUBLIC  juce::juce_recommended_config_flags
                 juce::juce_recommended_lto_flags
                 juce::juce_recommended_warning_flags)
@@ -98,12 +108,14 @@ function(tonnetz_add_tests target midi_fx)
     target_sources(${target} PRIVATE Tests/TonnetzTests.cpp ${TONNETZ_SOURCES})
     # Nur im Test: Nachrichten selbst abarbeiten, damit Dialoge geöffnet und wieder geschlossen werden können
     target_compile_definitions(${target} PRIVATE ${TONNETZ_DEFINITIONS} JUCE_MODAL_LOOPS_PERMITTED=1
-                                                 TONNETZ_MIDI_FX=${midi_fx})
+                                                 TONNETZ_MIDI_FX=${midi_fx}
+                                                 TONNETZ_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     if(MSVC)
         target_compile_options(${target} PRIVATE /utf-8)
     endif()
     target_link_libraries(${target}
         PRIVATE juce::juce_audio_utils
+                TonnetzLanguages
                 juce::juce_recommended_config_flags
                 juce::juce_recommended_warning_flags)
 endfunction()

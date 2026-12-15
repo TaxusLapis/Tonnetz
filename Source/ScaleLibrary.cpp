@@ -1,4 +1,7 @@
 #include "ScaleLibrary.h"
+#include "Strings.h"
+
+using i18n::tr;
 
 namespace
 {
@@ -7,15 +10,14 @@ const juce::String illegalChars = "<>:\"/\\|?*";   // unter Windows in Datei- un
 
 juce::Result validate (const juce::String& name, const juce::String& category)
 {
-    using theory::utf8;
     if (name.trim().isEmpty())
-        return juce::Result::fail ("Bitte einen Namen eingeben.");
+        return juce::Result::fail (tr ("library.noName"));
     if (category.trim().isEmpty())
-        return juce::Result::fail ("Bitte eine Kategorie eingeben.");
+        return juce::Result::fail (tr ("library.noCategory"));
     if (category.trim().startsWithIgnoreCase (reservedPrefix))
-        return juce::Result::fail (utf8 ("Kategorien, die mit „Ableton“ beginnen, sind für die Werks-Skalen reserviert."));
+        return juce::Result::fail (tr ("library.reserved", { { "prefix", reservedPrefix } }));
     if (name.containsAnyOf (illegalChars) || category.containsAnyOf (illegalChars))
-        return juce::Result::fail (utf8 ("Name und Kategorie dürfen diese Zeichen nicht enthalten: ") + illegalChars);
+        return juce::Result::fail (tr ("library.illegalChars", { { "chars", illegalChars } }));
     return juce::Result::ok();
 }
 
@@ -118,7 +120,7 @@ juce::Result ScaleLibrary::save (const theory::Scale& s)
 
     const auto file = fileFor (s.category, s.name);
     if (auto r = file.getParentDirectory().createDirectory(); r.failed())
-        return juce::Result::fail ("Ordner konnte nicht angelegt werden: " + file.getParentDirectory().getFullPathName());
+        return juce::Result::fail (tr ("library.noFolder", { { "path", file.getParentDirectory().getFullPathName() } }));
 
     juce::Array<juce::var> notes;
     for (int d = 0; d < 12; ++d)
@@ -130,7 +132,7 @@ juce::Result ScaleLibrary::save (const theory::Scale& s)
     object->setProperty ("notes", notes);
 
     if (! file.replaceWithText (juce::JSON::toString (juce::var (object))))
-        return juce::Result::fail ("Datei konnte nicht geschrieben werden: " + file.getFullPathName());
+        return juce::Result::fail (tr ("library.notWritten", { { "path", file.getFullPathName() } }));
 
     refresh();
     return juce::Result::ok();
@@ -140,9 +142,9 @@ juce::Result ScaleLibrary::remove (const theory::Scale& s)
 {
     const auto file = fileFor (s.category, s.name);
     if (s.isFactory() || ! file.existsAsFile())
-        return juce::Result::fail (theory::utf8 ("Diese Skala ist keine gespeicherte eigene Skala."));
+        return juce::Result::fail (tr ("library.notSaved"));
     if (! file.moveToTrash())
-        return juce::Result::fail ("Datei konnte nicht in den Papierkorb verschoben werden: " + file.getFullPathName());
+        return juce::Result::fail (tr ("library.notTrashed", { { "path", file.getFullPathName() } }));
 
     removeIfEmpty (file.getParentDirectory());
     refresh();
@@ -156,7 +158,7 @@ juce::Result ScaleLibrary::rename (const theory::Scale& old, const juce::String&
     if (old.category == newCategory.trim() && old.name == newName.trim())
         return juce::Result::ok();
     if (contains (newCategory.trim(), newName.trim()))
-        return juce::Result::fail (theory::utf8 ("Eine Skala mit diesem Namen gibt es in dieser Kategorie schon."));
+        return juce::Result::fail (tr ("library.exists"));
 
     auto renamed = old;
     renamed.name = newName.trim();

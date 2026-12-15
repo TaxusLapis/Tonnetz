@@ -49,7 +49,49 @@ struct Triad
 std::vector<Triad> findTriads (PcMask absoluteActive);   // alle Dur-/Moll-Dreiklänge in der Tonmenge
 PcMask triadMask (Triad);
 juce::String chordName (Triad, const Spelling&, bool german);
+juce::String chordSymbol (Triad, const Spelling&, bool german);   // kurz: deutsch "C", "fis"; englisch "C", "F#m"
 juce::String romanNumeral (Triad, int keyRoot);
+
+// Das Tonnetz als unendliches Gitter: Knoten (a, b) hat die Tonklasse 7a + 4b, C liegt bei (0, 0).
+// Auf dem Bildschirm liegt ein Knoten bei x = a + b/2 und y = b · √3/2 (nach oben), in Knotenabständen.
+// Dur-Dreieck: (a, b), (a+1, b), (a, b+1). Moll-Dreieck: (a, b), (a+1, b), (a+1, b-1). (a, b) ist der Grundton.
+// Jeder Dreiklang kommt im Gitter immer wieder vor; ein Pfad-Akkord merkt sich, welches Dreieck gemeint ist.
+struct PathChord
+{
+    Triad triad;
+    int a = 0, b = 0;   // Grundton-Knoten des Dreiecks, absolut
+    bool operator== (const PathChord&) const = default;
+};
+
+struct LatticePoint
+{
+    double x = 0.0, y = 0.0;
+};
+
+int fifthIndex (int pitchClass);                // Knoten des Grundtons in der Bildmitte: (fifthIndex, 0), -5 … 6
+LatticePoint latticeCentre (const PathChord&);  // Schwerpunkt des Dreiecks
+bool inWindow (const PathChord&, int keyRoot);  // ganz im Bereich, den das Tonnetz immer zeigt (5 Reihen, ±5 Knoten)
+// Das Dreieck des Dreiklangs im Fenster um den Grundton, das dem Punkt am nächsten liegt.
+PathChord nearestChord (Triad, int keyRoot, LatticePoint near);
+// Verschiebt den ganzen Pfad um eine Periode des Gitters (dieselben Töne, ganz andere Stelle), sodass er
+// möglichst im Fenster um den Grundton der neuen Tonart liegt. Form und Reihenfolge bleiben erhalten.
+std::vector<PathChord> centrePath (std::vector<PathChord>, int keyRoot);
+
+// Der Akkordpfad: die zuletzt neu erklungenen Dreiklänge in ihrer Reihenfolge, ältester zuerst.
+struct ChordPath
+{
+    static constexpr size_t maxLength = 8;
+
+    // Neu hinzugekommene Dreiklänge anhängen. hints: Dreiecke, die gerade im Tonnetz gedrückt sind; sie werden
+    // genau dort eingetragen. Andere Akkorde kommen ins nächstgelegene Dreieck neben dem vorigen.
+    // Nach einem Tonartwechsel wird der Pfad neu zentriert. true = der Pfad hat sich geändert.
+    bool update (const std::vector<Triad>& sounding, const std::vector<PathChord>& hints, int keyRoot);
+    void clear() { chords.clear(); }
+
+    std::vector<PathChord> chords;
+    std::vector<Triad> lastSounding;
+    int root = -1;
+};
 
 struct Key
 {
@@ -72,7 +114,7 @@ std::optional<int> parseNote (const juce::String&, bool german);
 // Gitarrenstimmung: MIDI-Noten der Saiten, tiefste Saite zuerst.
 struct Tuning
 {
-    juce::String name;
+    juce::String id;            // Schlüssel des Namens in den Sprachdateien: "tuning." + id
     std::vector<int> notes;
 };
 

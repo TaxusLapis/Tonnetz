@@ -13,6 +13,7 @@ public:
     ScaleDesigner (TonnetzProcessor&, ScaleLibrary&, const ViewState&, std::function<void()> libraryChanged);
 
     void refresh();                    // Schalter, Formel und Namen an die aktuelle Skala anpassen
+    void applyTexts();                 // Texte in der aktiven Sprache
     // Werks-Skalen sind nie "ungespeichert", auch wenn die DAW per Automation auf eine umschaltet
     bool isModified() const { return modified && ! proc.currentScale().isFactory(); }
     void setModified (bool);

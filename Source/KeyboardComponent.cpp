@@ -1,4 +1,5 @@
 #include "KeyboardComponent.h"
+#include "Strings.h"
 
 KeyboardComponent::KeyboardComponent (juce::MidiKeyboardState& state, const ViewState& v)
     : MidiKeyboardComponent (state, horizontalKeyboard), view (v)
@@ -6,8 +7,31 @@ KeyboardComponent::KeyboardComponent (juce::MidiKeyboardState& state, const View
     setScrollButtonsVisible (false);   // verschoben wird oktavweise über ◀ ▶ in der Leiste darüber
     setWantsKeyboardFocus (false);     // die Computertastatur bleibt bei der DAW
     setMidiChannel (1);
-    setTitle ("Klaviatur");
+    applyTexts();
     setOctave (octave);
+}
+
+void KeyboardComponent::applyTexts()
+{
+    setTitle (i18n::tr ("keyboard.title"));
+}
+
+bool KeyboardComponent::mouseDownOnKey (int note, const juce::MouseEvent& e)
+{
+    pinning = e.mods.isPopupMenu() || e.mods.isShiftDown();   // Rechtsklick, Mac: auch Ctrl-Klick
+    if (pinning && onPin != nullptr)
+        onPin ({ note });
+    return ! pinning;   // false: die Taste wird nicht gespielt
+}
+
+bool KeyboardComponent::mouseDraggedToKey (int, const juce::MouseEvent&)
+{
+    return ! pinning;
+}
+
+void KeyboardComponent::mouseUpOnKey (int, const juce::MouseEvent&)
+{
+    pinning = false;
 }
 
 void KeyboardComponent::setOctave (int abletonOctave)
@@ -83,6 +107,13 @@ void KeyboardComponent::drawKey (int note, juce::Graphics& g, juce::Rectangle<fl
                           : Colours::white.withAlpha (inScale ? 0.9f : 0.45f));
     g.setFont (FontOptions (jlimit (9.0f, 14.0f, key.getWidth() * 0.36f)));
     g.drawText (name, key.withTrimmedBottom (stripHeight).removeFromBottom (18.0f), Justification::centred, false);
+
+    if (const int pin = view.pinned[(size_t) note]; pin != 0)   // fixiert: Marke oben auf der Taste
+    {
+        const auto mark = key.withHeight (jmax (5.0f, key.getHeight() * (pin == 2 ? 0.12f : 0.07f))).reduced (2.0f, 1.0f);
+        g.setColour (view.colours[pinnedColour]);
+        g.fillRoundedRectangle (mark, 2.0f);
+    }
 
     if (p == view.hoverPc)   // Hover in der Klaviatur oder im Tonnetz
     {

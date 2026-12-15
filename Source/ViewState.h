@@ -3,8 +3,11 @@
 #include "Theory.h"
 #include <juce_graphics/juce_graphics.h>
 
-// Die vier einstellbaren Zustandsfarben (Reihenfolge = Index in ViewState::colours und in Settings).
-enum StateColour { clickedColour, incomingColour, chordColour, pathColour };
+// Die fünf einstellbaren Zustandsfarben (Reihenfolge = Index in ViewState::colours und in Settings).
+enum StateColour { clickedColour, incomingColour, chordColour, pathColour, pinnedColour };
+
+// Woher eine klingende Note kommt; bei mehreren Quellen gilt die höchste.
+enum NoteState : juce::uint8 { notSounding = 0, soundingFromInput = 1, soundingFromPin = 2, soundingFromClick = 3 };
 
 // Alles, was Tonnetz, Klaviatur und Designer zum Zeichnen brauchen. Der Editor liest es 30-mal pro
 // Sekunde neu ein und lässt nur dann neu zeichnen, wenn sich etwas geändert hat.
@@ -15,9 +18,14 @@ struct ViewState
     theory::PcMask scaleAbs = 1;               // dieselbe Skala als absolute Tonklassen
     theory::Spelling spelling;
     bool german = true, pitchMode = false, modified = false;
-    std::array<juce::uint8, 128> active {};    // je MIDI-Note: 0 = aus, 1 = MIDI-Eingang, 2 = Klick
+    std::array<juce::uint8, 128> active {};    // je MIDI-Note ein NoteState
+    std::array<juce::uint8, 128> pinned {};    // je MIDI-Note: 0 = nicht fixiert, 1 = fixiert, 2 = im aktuellen Schritt
+    std::vector<std::vector<int>> pins;        // fixierte Einträge in ihrer Reihenfolge
+    int pinStep = -1;                          // Eintrag, der schrittweise klingt; -1 = keiner
+    bool pinsSend = true;                      // "MIDI senden" statt "Einprogrammieren"
+    std::vector<theory::PathChord> path;       // Akkordpfad, ältester zuerst
     int hoverPc = -1;                          // Tonklasse unter der Maus, in Tonnetz, Klaviatur oder Griffbrett
-    std::array<juce::Colour, 4> colours;
+    std::array<juce::Colour, 5> colours;
     std::vector<int> tuning = theory::guitarTunings().front().notes;   // Gitarrensaiten, tiefste zuerst
     bool lowStringTop = false, leftHanded = false;                        // Ausrichtung des Griffbretts
 
@@ -40,7 +48,18 @@ struct ViewState
         return s;
     }
 
-    juce::Colour stateColour (int state) const { return colours[state == 2 ? clickedColour : incomingColour]; }
+    bool pcPinned (int pitchClass) const   // diese Tonklasse ist in irgendeiner Oktave fixiert
+    {
+        for (int n = theory::pc (pitchClass); n < 128; n += 12)
+            if (pinned[(size_t) n] != 0)
+                return true;
+        return false;
+    }
+
+    juce::Colour stateColour (int state) const
+    {
+        return colours[state == soundingFromClick ? clickedColour : state == soundingFromPin ? pinnedColour : incomingColour];
+    }
 
     bool operator== (const ViewState&) const = default;
 };

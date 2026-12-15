@@ -1,39 +1,70 @@
 #include "PluginEditor.h"
+#include "Strings.h"
 
+using i18n::tr;
 using theory::utf8;
 
 namespace
 {
 const juce::Colour background (0xff16181d), panel (0xff20232a);
 
-// Farbdialog für die vier Zustandsfarben; gilt als persönliche Einstellung in allen Projekten.
-class ColourPanel final : public juce::Component, private juce::ChangeListener
+// Einstellungen als Sprechblase: Sprache der Oberfläche und die fünf Zustandsfarben.
+// Beides sind persönliche Einstellungen und gelten in allen Projekten.
+class SettingsPanel final : public juce::Component, private juce::ChangeListener
 {
 public:
-    explicit ColourPanel (Settings& s) : settings (s)
+    explicit SettingsPanel (Settings& s) : settings (s)
     {
-        const char* const names[4] = { "Geklickt", "MIDI-Eingang", "Akkord", "Pfad" };
-        for (int i = 0; i < 4; ++i)
+        i18n::reload();   // neu abgelegte Sprachdateien sofort anbieten
+        languages = i18n::languages();
+        for (size_t i = 0; i < languages.size(); ++i)
+            languageBox.addItem (languages[i].name, (int) i + 1);
+        for (size_t i = 0; i < languages.size(); ++i)
+            if (languages[i].code == i18n::current())
+                languageBox.setSelectedId ((int) i + 1, juce::dontSendNotification);
+        languageBox.onChange = [this]
         {
-            auto& b = buttons[(size_t) i];
-            b.setButtonText (names[i]);
+            if (const int id = languageBox.getSelectedId(); id > 0)
+            {
+                settings.setLanguage (languages[(size_t) id - 1].code);
+                applyTexts();
+            }
+        };
+        folderButton.onClick = []
+        {
+            i18n::exportTemplates();   // Ordner, Vorlagen und Hinweis anlegen, dann im Finder/Explorer zeigen
+            i18n::userFolder().startAsProcess();
+        };
+
+        for (size_t i = 0; i < buttons.size(); ++i)
+        {
+            auto& b = buttons[i];
             b.setClickingTogglesState (true);
             b.setRadioGroupId (1);
-            b.onClick = [this, i] { select ((size_t) i); };
+            b.onClick = [this, i] { select (i); };
             addAndMakeVisible (b);
         }
         selector.addChangeListener (this);
-        addAndMakeVisible (selector);
+        for (auto* c : std::initializer_list<juce::Component*> { &languageLabel, &languageBox, &folderButton, &coloursLabel, &selector })
+            addAndMakeVisible (c);
         buttons[0].setToggleState (true, juce::dontSendNotification);
         select (0);
-        setSize (380, 340);
+        applyTexts();
+        setSize (470, 400);
     }
 
     void resized() override
     {
         auto r = getLocalBounds().reduced (6);
         auto row = r.removeFromTop (28);
-        const int width = row.getWidth() / 4;
+        languageLabel.setBounds (row.removeFromLeft (70));
+        folderButton.setBounds (row.removeFromRight (150));
+        row.removeFromRight (6);
+        languageBox.setBounds (row);
+        r.removeFromTop (8);
+        coloursLabel.setBounds (r.removeFromTop (22));
+        row = r.removeFromTop (28);
+        const int width = row.getWidth() / (int) buttons.size();
         for (auto& b : buttons)
             b.setBounds (row.removeFromLeft (width).reduced (2, 0));
         r.removeFromTop (6);
@@ -41,6 +72,17 @@ public:
     }
 
 private:
+    void applyTexts()
+    {
+        languageLabel.setText (tr ("settings.language"), juce::dontSendNotification);
+        folderButton.setButtonText (tr ("settings.languageFolder"));
+        folderButton.setTooltip (tr ("settings.languageFolderTip"));
+        coloursLabel.setText (tr ("settings.colours"), juce::dontSendNotification);
+        const char* const names[Settings::numColours] = { "colour.clicked", "colour.incoming", "colour.chord", "colour.path", "colour.pinned" };
+        for (size_t i = 0; i < buttons.size(); ++i)
+            buttons[i].setButtonText (tr (names[i]));
+    }
+
     void select (size_t index)
     {
         current = index;
@@ -65,11 +107,41 @@ private:
     }
 
     Settings& settings;
-    std::array<juce::TextButton, 4> buttons;
+    std::vector<i18n::Language> languages;
+    juce::Label languageLabel, coloursLabel;
+    juce::ComboBox languageBox;
+    juce::TextButton folderButton;
+    std::array<juce::TextButton, Settings::numColours> buttons;
     juce::ColourSelector selector { juce::ColourSelector::showColourAtTop | juce::ColourSelector::showSliders
                                     | juce::ColourSelector::showColourspace };
     size_t current = 0;
 };
+
+// Beschriftungen einer ComboBox tauschen, ohne die Auswahl zu verlieren
+void relabel (juce::ComboBox& box, const juce::StringArray& texts)
+{
+    const int id = box.getSelectedId();   // danach wäre es 0, weil der angezeigte Text nicht mehr passt
+    for (int i = 0; i < texts.size(); ++i)
+        box.changeItemText (i + 1, texts[i]);
+    box.setSelectedId (id, juce::dontSendNotification);
+}
+
+// Kurzbeschreibung eines fixierten Eintrags: Dreiklang als Akkordsymbol, Einzelton mit Oktave, sonst Tonnamen
+juce::String describePin (const std::vector<int>& notes, const ViewState& v)
+{
+    theory::PcMask mask = 0;
+    for (const int n : notes)
+        mask |= 1 << theory::pc (n);
+    if (notes.size() == 3)
+        if (const auto triads = theory::findTriads (mask); triads.size() == 1 && theory::triadMask (triads[0]) == mask)
+            return theory::chordSymbol (triads[0], v.spelling, v.german);
+    if (notes.size() == 1)
+        return theory::noteNameWithOctave (notes[0], v.spelling, v.german);
+    juce::StringArray names;
+    for (const int n : notes)
+        names.add (theory::noteName (n, v.spelling, v.german));
+    return names.joinIntoString (utf8 ("–"));
+}
 } // namespace
 
 TonnetzEditor::TonnetzEditor (TonnetzProcessor& p)
@@ -82,96 +154,144 @@ TonnetzEditor::TonnetzEditor (TonnetzProcessor& p)
     using namespace juce;
 
     // Kopfleiste
-    keyLabel.setText ("Tonart", dontSendNotification);
     for (int i = 0; i < 12; ++i)
         rootBox.addItem (String (i), i + 1);   // die Texte setzt updateRootNames() je nach Notennamen
     rootAttachment = std::make_unique<ComboAttachment> (p.apvts, "root", rootBox);
-    rootBox.setTooltip ("Grundton");
 
     prevScale.setButtonText (utf8 ("◀"));
     nextScale.setButtonText (utf8 ("▶"));
-    prevScale.setTooltip ("Vorherige Skala");
-    nextScale.setTooltip (utf8 ("Nächste Skala"));
     prevScale.onClick = [this] { stepScale (-1); };
     nextScale.onClick = [this] { stepScale (1); };
-    scaleBox.setTooltip ("Skala (Werks-Skalen aus Ableton Live 12 und eigene Skalen)");
     scaleBox.onChange = [this]
     {
         if (const int id = scaleBox.getSelectedId(); id > 0)
             selectScale (id - 1);
     };
 
-    detectButton.setButtonText ("Tonart erkennen");
-    detectButton.setTooltip (utf8 ("Schätzt Grundton und Dur/Moll aus den zuletzt gespielten Noten"));
     detectButton.onClick = [this] { detectKey(); };
-
-    designerButton.setButtonText ("Designer");
-    designerButton.setTooltip ("Tonleiter-Designer auf- und zuklappen");
     designerButton.setClickingTogglesState (true);
     designerButton.onClick = [this] { setDesignerOpen (designerButton.getToggleState()); };
-
-    fretboardButton.setButtonText ("Griffbrett");
-    fretboardButton.setTooltip ("Gitarrengriffbrett auf- und zuklappen");
     fretboardButton.setClickingTogglesState (true);
     fretboardButton.onClick = [this] { setFretboardOpen (fretboardButton.getToggleState()); };
 
     infoLabel.setJustificationType (Justification::centredRight);
     infoLabel.setColour (Label::textColourId, Colours::white.withAlpha (0.75f));
 
+    // Pfad-und-Fixieren-Leiste unter dem Tonnetz
+    clearPathButton.onClick = [this] { proc.clearChordPath(); refreshView(); };
+    pathRow.arrows = true;
+
+    pinModeBox.addItemList ({ "1", "2" }, 1);   // Texte setzt applyTexts()
+    pinModeBox.onChange = [this]
+    {
+        if (const int id = pinModeBox.getSelectedId(); id > 0)
+            proc.setPinsSendMidi (id == 1);
+        refreshView();
+    };
+    pinPrev.setButtonText (utf8 ("◀"));
+    pinNext.setButtonText (utf8 ("▶"));
+    pinStop.setButtonText (utf8 ("■"));
+    pinPrev.onClick = [this] { proc.stepPins (-1); refreshView(); };
+    pinNext.onClick = [this] { proc.stepPins (1); refreshView(); };
+    pinStop.onClick = [this] { proc.stopPins(); refreshView(); };
+    clearPinsButton.onClick = [this] { proc.clearPins(); refreshView(); };
+    pinRow.onClick = [this] (int index) { proc.playPinStep (index); refreshView(); };
+    pinRow.onRightClick = [this] (int index) { proc.removePin (index); refreshView(); };
+
+    const auto pin = [this] (std::vector<int> notes) { proc.togglePin (std::move (notes)); refreshView(); };
+    tonnetz.onPin = pin;
+    keyboard.onPin = pin;
+    fretboard.board.onPin = pin;
+
     // Bedienleiste über der Klaviatur
-    octaveLabel.setText ("Oktave", dontSendNotification);
     octaveSlider.setSliderStyle (Slider::IncDecButtons);
     octaveSlider.setTextBoxStyle (Slider::TextBoxLeft, false, 34, 24);
-    octaveSlider.setTooltip (utf8 ("Oktave, in der das Tonnetz spielt (C3 = mittleres C, wie in Ableton)"));
     octaveAttachment = std::make_unique<SliderAttachment> (p.apvts, "octave", octaveSlider);
 
-    modeBox.addItemList ({ "Ab Grundton", utf8 ("Echte Tonhöhen") }, 1);
-    modeBox.setTooltip (utf8 ("Ab Grundton: jeder Ton erklingt in der Oktave ab dem Grundton.\n"
-                              "Echte Tonhöhen: jeder Knoten hat seine eigene Tonhöhe (rechts +7, rechts oben +4, rechts unten +3)."));
+    modeBox.addItemList ({ "1", "2" }, 1);
     modeAttachment = std::make_unique<ComboAttachment> (p.apvts, "octaveMode", modeBox);
 
-    velocityLabel.setText ("Velocity", dontSendNotification);
     velocitySlider.setSliderStyle (Slider::LinearHorizontal);
     velocitySlider.setTextBoxStyle (Slider::TextBoxRight, false, 36, 24);
-    velocitySlider.setTooltip (utf8 ("Anschlagstärke aller Klicks"));
     velocityAttachment = std::make_unique<SliderAttachment> (p.apvts, "velocity", velocitySlider);
 
-    namesBox.addItemList ({ "Deutsch", "Englisch" }, 1);
-    namesBox.setTooltip ("Notennamen: Deutsch (H, B, Cis, Es) oder Englisch (B, Bb, C#, Eb)");
+    namesBox.addItemList ({ "1", "2" }, 1);
     namesAttachment = std::make_unique<ComboAttachment> (p.apvts, "noteNames", namesBox);
 
-    coloursButton.setButtonText (utf8 ("Farben…"));
-    coloursButton.setTooltip ("Farben für geklickte Töne, MIDI-Eingang, Akkorde und Pfad");
-    coloursButton.onClick = [this] { showColours(); };
-    clearPathButton.setButtonText (utf8 ("Pfad löschen"));
-    clearPathButton.setTooltip (utf8 ("Akkordpfad im Tonnetz zurücksetzen"));
-    clearPathButton.onClick = [this] { tonnetz.clearPath(); };
+    settingsButton.onClick = [this] { showSettings(); };
 
     keyboardDown.setButtonText (utf8 ("◀"));
     keyboardUp.setButtonText (utf8 ("▶"));
-    keyboardDown.setTooltip ("Klaviatur eine Oktave tiefer");
-    keyboardUp.setTooltip (utf8 ("Klaviatur eine Oktave höher"));
     keyboardDown.onClick = [this] { keyboard.setOctave (keyboard.getOctave() - 1); updateKeyboardLabel(); };
     keyboardUp.onClick = [this] { keyboard.setOctave (keyboard.getOctave() + 1); updateKeyboardLabel(); };
     keyboardLabel.setJustificationType (Justification::centred);
 
     for (auto* c : std::initializer_list<Component*> { &tonnetz, &keyboard, &keyLabel, &rootBox, &prevScale, &scaleBox,
-                                                       &nextScale, &detectButton, &designerButton, &fretboardButton, &infoLabel, &octaveLabel,
-                                                       &octaveSlider, &modeBox, &velocityLabel, &velocitySlider, &namesBox,
-                                                       &coloursButton, &clearPathButton, &keyboardDown, &keyboardLabel, &keyboardUp })
+                                                       &nextScale, &detectButton, &designerButton, &fretboardButton, &infoLabel,
+                                                       &clearPathButton, &pathRow, &pinModeBox, &pinPrev, &pinNext, &pinStop,
+                                                       &pinRow, &clearPinsButton, &octaveLabel, &octaveSlider, &modeBox,
+                                                       &velocityLabel, &velocitySlider, &namesBox, &settingsButton, &keyboardDown,
+                                                       &keyboardLabel, &keyboardUp })
         addAndMakeVisible (c);
     addChildComponent (designer);
     addChildComponent (fretboard);
-
-    rebuildScaleBox();
 
     setResizable (true, true);
     setResizeLimits (900, 630, 1800, 1260);
     getConstrainer()->setFixedAspectRatio (1000.0 / 700.0);
     setSize (1000, 700);
 
-    refreshView();
+    refreshView();   // setzt beim ersten Mal auch alle Texte
     startTimerHz (30);
+}
+
+void TonnetzEditor::applyTexts()
+{
+    keyLabel.setText (tr ("header.key"), juce::dontSendNotification);
+    rootBox.setTooltip (tr ("header.rootTip"));
+    prevScale.setTooltip (tr ("header.prevScale"));
+    nextScale.setTooltip (tr ("header.nextScale"));
+    scaleBox.setTooltip (tr ("header.scaleTip"));
+    detectButton.setButtonText (tr ("header.detect"));
+    detectButton.setTooltip (tr ("header.detectTip"));
+    designerButton.setButtonText (tr ("header.designer"));
+    designerButton.setTooltip (tr ("header.designerTip"));
+    fretboardButton.setButtonText (tr ("header.fretboard"));
+    fretboardButton.setTooltip (tr ("header.fretboardTip"));
+    infoLabel.setText ({}, juce::dontSendNotification);   // die letzte Meldung war noch in der alten Sprache
+
+    clearPathButton.setButtonText (tr ("path.clear"));
+    clearPathButton.setTooltip (tr ("path.clearTip"));
+    pathRow.setTooltip (tr ("path.tip"));
+    relabel (pinModeBox, { tr ("pins.send"), tr ("pins.program") });
+    pinModeBox.setTooltip (tr ("pins.modeTip"));
+    pinPrev.setTooltip (tr ("pins.prev"));
+    pinNext.setTooltip (tr ("pins.next"));
+    pinStop.setTooltip (tr ("pins.stop"));
+    clearPinsButton.setButtonText (tr ("pins.clear"));
+    clearPinsButton.setTooltip (tr ("pins.clearTip"));
+    pinRow.setTooltip (tr ("pins.tip"));
+
+    octaveLabel.setText (tr ("strip.octave"), juce::dontSendNotification);
+    octaveSlider.setTooltip (tr ("strip.octaveTip"));
+    relabel (modeBox, { tr ("mode.fromRoot"), tr ("mode.truePitch") });
+    modeBox.setTooltip (tr ("strip.modeTip"));
+    velocityLabel.setText (tr ("strip.velocity"), juce::dontSendNotification);
+    velocitySlider.setTooltip (tr ("strip.velocityTip"));
+    relabel (namesBox, { tr ("names.german"), tr ("names.english") });
+    namesBox.setTooltip (tr ("strip.namesTip"));
+    settingsButton.setButtonText (tr ("strip.settings"));
+    settingsButton.setTooltip (tr ("strip.settingsTip"));
+    keyboardDown.setTooltip (tr ("strip.keyboardDown"));
+    keyboardUp.setTooltip (tr ("strip.keyboardUp"));
+
+    tonnetz.applyTexts();
+    keyboard.applyTexts();
+    designer.applyTexts();
+    fretboard.applyTexts();
+    rebuildScaleBox();   // Überschriften der Werks-Kategorien
+    updateSequences();
+    resized();
 }
 
 TonnetzEditor::~TonnetzEditor()
@@ -181,6 +301,12 @@ TonnetzEditor::~TonnetzEditor()
 
 void TonnetzEditor::refreshView()
 {
+    if (const int language = i18n::version(); language != languageVersion)   // auch Sprachwechsel in einer anderen Instanz
+    {
+        languageVersion = language;
+        applyTexts();
+    }
+
     ViewState v;
     v.root = proc.root();
     v.scale = proc.currentScale();
@@ -191,12 +317,26 @@ void TonnetzEditor::refreshView()
     v.octave = proc.intParam ("octave");
     v.modified = designer.isModified();
     for (int n = 0; n < 128; ++n)
-        v.active[(size_t) n] = proc.clickState.isNoteOnForChannels (0xffff, n) ? 2
-                             : proc.inputState.isNoteOnForChannels (0xffff, n) ? 1 : 0;
+        v.active[(size_t) n] = proc.clickState.isNoteOnForChannels (0xffff, n) ? soundingFromClick
+                             : proc.pinState.isNoteOnForChannels (0xffff, n)   ? soundingFromPin
+                             : proc.inputState.isNoteOnForChannels (0xffff, n) ? soundingFromInput
+                                                                                : notSounding;
+    v.pins = proc.pins();
+    v.pinStep = proc.pinStep();
+    v.pinsSend = proc.pinsSendMidi();
+    for (size_t i = 0; i < v.pins.size(); ++i)
+        for (const int n : v.pins[i])
+            v.pinned[(size_t) n] = juce::jmax (v.pinned[(size_t) n], (juce::uint8) ((int) i == v.pinStep ? 2 : 1));
+
+    // Akkordpfad: was jetzt neu klingt (Klicks, Fixierungen, MIDI-Eingang); ein gedrücktes Dreieck gibt die Stelle vor
+    proc.updateChordPath (theory::findTriads (v.activePcs()), tonnetz.pressedChords());
+    v.path = proc.chordPath();
+
     v.hoverPc = tonnetz.hoveredPc() >= 0 ? tonnetz.hoveredPc()
               : keyboard.hoveredNote() >= 0 ? theory::pc (keyboard.hoveredNote())
               : fretboard.board.hoveredPc();
-    v.colours = settings->colours;
+    for (size_t i = 0; i < v.colours.size(); ++i)
+        v.colours[i] = settings->colours[i];
     v.tuning = proc.guitarTuning();
     v.lowStringTop = settings->lowStringTop;
     v.leftHanded = settings->leftHanded;
@@ -206,13 +346,13 @@ void TonnetzEditor::refreshView()
     fretboard.board.setVelocity (velocity);
     keyboard.setVelocity ((float) velocity / 127.0f, false);
 
-    const bool pathChanged = tonnetz.updateChordPath (theory::findTriads (v.activePcs()));
     if (v != view)
     {
         const bool stringsChanged = v.tuning.size() != view.tuning.size();
         view = v;
         updateRootNames();
         updateKeyboardLabel();
+        updateSequences();
         designer.refresh();
         fretboard.refresh();
         syncScaleBox();
@@ -222,10 +362,32 @@ void TonnetzEditor::refreshView()
         if (stringsChanged && fretboardOpen)
             resized();   // das Griffbrett braucht mehr oder weniger Höhe
     }
-    else if (pathChanged)
+}
+
+void TonnetzEditor::updateSequences()
+{
+    // Pfad: Akkordsymbol und Stufe in der aktuellen Tonart; nach einem Tonartwechsel stimmen beide sofort wieder
+    std::vector<ChipRow::Chip> chords;
+    for (size_t i = 0; i < view.path.size(); ++i)
     {
-        tonnetz.repaint();
+        const auto& t = view.path[i].triad;
+        chords.push_back ({ theory::chordSymbol (t, view.spelling, view.german) + "  " + theory::romanNumeral (t, view.root),
+                            i + 1 == view.path.size() });
     }
+    pathRow.setChips (std::move (chords), view.colours[pathColour], tr ("path.empty"));
+
+    std::vector<ChipRow::Chip> pins;
+    for (size_t i = 0; i < view.pins.size(); ++i)
+        pins.push_back ({ describePin (view.pins[i], view), (int) i == view.pinStep });
+    pinRow.setChips (std::move (pins), view.colours[pinnedColour], tr ("pins.empty"));
+
+    pinModeBox.setSelectedId (view.pinsSend ? 1 : 2, juce::dontSendNotification);
+    const bool stepping = ! view.pinsSend && ! view.pins.empty();
+    pinPrev.setEnabled (stepping);
+    pinNext.setEnabled (stepping);
+    pinStop.setEnabled (stepping && view.pinStep >= 0);
+    clearPinsButton.setEnabled (! view.pins.empty());
+    clearPathButton.setEnabled (! view.path.empty());
 }
 
 void TonnetzEditor::updateRootNames()
@@ -254,7 +416,7 @@ void TonnetzEditor::rebuildScaleBox()
     {
         if (s.category != category)
         {
-            scaleBox.addSectionHeading (s.category);
+            scaleBox.addSectionHeading (i18n::scaleCategory (s.category));
             category = s.category;
         }
         scaleBox.addItem (s.name, id++);
@@ -294,20 +456,20 @@ void TonnetzEditor::detectKey()
     const auto key = theory::detectKey (proc.recentHistogram());
     if (! key)
     {
-        infoLabel.setText ("Erst Noten spielen", juce::dontSendNotification);
+        infoLabel.setText (tr ("header.playFirst"), juce::dontSendNotification);
         return;
     }
     proc.setRoot (key->root);
     proc.setScale (theory::factoryScales()[key->minor ? 1 : 0]);
     designer.setModified (false);
     refreshView();
-    infoLabel.setText ("Erkannt: " + theory::chordName ({ key->root, key->minor }, view.spelling, view.german),
+    infoLabel.setText (tr ("header.detected", { { "key", theory::chordName ({ key->root, key->minor }, view.spelling, view.german) } }),
                        juce::dontSendNotification);
 }
 
-void TonnetzEditor::showColours()
+void TonnetzEditor::showSettings()
 {
-    juce::CallOutBox::launchAsynchronously (std::make_unique<ColourPanel> (settings.getObject()), coloursButton.getBounds(), this);
+    juce::CallOutBox::launchAsynchronously (std::make_unique<SettingsPanel> (settings.getObject()), settingsButton.getBounds(), this);
 }
 
 void TonnetzEditor::setDesignerOpen (bool open)
@@ -334,6 +496,8 @@ void TonnetzEditor::paint (juce::Graphics& g)
     g.setColour (panel);
     g.fillRect (headerBounds);
     g.fillRect (stripBounds);
+    g.setColour (panel.darker (0.15f));
+    g.fillRect (sequenceBounds);
 }
 
 void TonnetzEditor::resized()
@@ -376,15 +540,31 @@ void TonnetzEditor::resized()
     velocityLabel.setBounds (strip.removeFromLeft (58));
     velocitySlider.setBounds (strip.removeFromLeft (130));
     strip.removeFromLeft (12);
-    namesBox.setBounds (strip.removeFromLeft (92));
+    namesBox.setBounds (strip.removeFromLeft (100));
     strip.removeFromLeft (8);
-    coloursButton.setBounds (strip.removeFromLeft (72));
-    strip.removeFromLeft (8);
-    clearPathButton.setBounds (strip.removeFromLeft (96));
+    settingsButton.setBounds (strip.removeFromLeft (juce::jmin (strip.getWidth(), 120)));
 
     if (fretboardOpen)   // zwischen Tonnetz und Bedienleiste; das Tonnetz gibt den Platz ab
         fretboard.setBounds (r.removeFromBottom (FretboardPanel::heightFor ((int) view.tuning.size(),
                                                                             juce::roundToInt ((float) getHeight() * 0.03f))));
+
+    // Pfad links, Fixieren rechts; beide Reihen teilen sich den Platz, der übrig bleibt
+    sequenceBounds = r.removeFromBottom (36);
+    auto bar = sequenceBounds.reduced (8, 4);
+    clearPathButton.setBounds (bar.removeFromLeft (110));
+    bar.removeFromLeft (6);
+    clearPinsButton.setBounds (bar.removeFromRight (100));
+    bar.removeFromRight (6);
+    const int rows = juce::jmax (0, bar.getWidth() - 150 - 4 - 3 * 28 - 6 - 12);
+    pathRow.setBounds (bar.removeFromLeft (rows * 11 / 20));   // der Pfad braucht wegen der Pfeile etwas mehr Platz
+    bar.removeFromLeft (12);
+    pinModeBox.setBounds (bar.removeFromLeft (150));
+    bar.removeFromLeft (4);
+    pinPrev.setBounds (bar.removeFromLeft (28));
+    pinNext.setBounds (bar.removeFromLeft (28));
+    pinStop.setBounds (bar.removeFromLeft (28));
+    bar.removeFromLeft (6);
+    pinRow.setBounds (bar);
 
     tonnetz.setBounds (r);
 }
