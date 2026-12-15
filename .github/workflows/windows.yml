@@ -5,7 +5,7 @@ name: Windows
 
 on:
   push:                    # main und Versions-Tags; andere Branches baut der Pull Request (sonst doppelt)
-    branches: [main, claude/tonnetz-pfad-fixieren]   # VORUEBERGEHEND: Branch-Test
+    branches: [main]
     tags: ["v*"]
     paths-ignore: ["release/**", "docs/**", "**.md"]
   pull_request:
