@@ -557,6 +557,16 @@ T* findChild (juce::Component& parent, const juce::String& buttonText = {})
     return nullptr;
 }
 
+// Wartet, bis ein Dialog oder eine Sprechblase von `parent` verschwunden ist. JUCE entfernt sie über die
+// Nachrichtenschleife; auf einem ausgelasteten Build-Rechner kann das deutlich länger als 100 ms dauern.
+template <typename T>
+bool waitUntilGone (juce::Component& parent, int timeoutMs = 3000)
+{
+    for (int waited = 0; findChild<T> (parent) != nullptr && waited < timeoutMs; waited += 50)
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+    return findChild<T> (parent) == nullptr;
+}
+
 juce::MouseEvent mouseAt (juce::Component& c, juce::Point<float> p, int mods = juce::ModifierKeys::leftButtonModifier)
 {
     const auto now = juce::Time::getCurrentTime();
@@ -842,7 +852,7 @@ void testEditorEnglish (const juce::File& outDir)
             snapshot (*editor, file ("en_06_settings.png"));
             if (callout != nullptr)
                 callout->dismiss();
-            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+            CHECK (waitUntilGone<juce::CallOutBox> (*editor));
         }
     }
     CHECK (i18n::setCurrent ("de"));
@@ -901,8 +911,7 @@ void testEditor (const juce::File& outDir)
     snapshot (*editor, file ("06_einstellungen.png"));
     if (callout != nullptr)
         callout->dismiss();
-    juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
-    CHECK (findChild<juce::CallOutBox> (*editor) == nullptr);
+    CHECK (waitUntilGone<juce::CallOutBox> (*editor));
 
     // Dialog "Speichern unter…" öffnet im Plugin-Fenster und verschwindet nach "Abbrechen" wieder
     if (auto* button = findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Speichern unter…")))
@@ -912,8 +921,7 @@ void testEditor (const juce::File& outDir)
     snapshot (*editor, file ("05_dialog_speichern.png"));
     if (dialog != nullptr)
         dialog->exitModalState (0);
-    juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
-    CHECK (findChild<juce::AlertWindow> (*editor) == nullptr);
+    CHECK (waitUntilGone<juce::AlertWindow> (*editor));
 
     // Englische Namen, es-Moll, gespielt: es-Moll-Dreiklang
     setChoice (proc, "noteNames", 1);
