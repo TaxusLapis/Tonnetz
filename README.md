@@ -47,7 +47,7 @@ Danach in Ableton: *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner ver
 Die Dateien sind nicht signiert; Windows kann beim ersten Start von `Tonnetz.exe` warnen
 (*Weitere Informationen → Trotzdem ausführen*). Selbst gebaut liegen sie unter `build\Tonnetz_artefacts\Release`.
 
-Der Ordner [`release/`](release/) im Repository enthält noch die erste Version (0.1.0) ohne Akkordnummern, Fixieren und
+Der Ordner [`release/`](release/) im Repository enthält noch die erste Version (v1) ohne Akkordnummern, Fixieren und
 englische Oberfläche.
 
 Zum Ausprobieren ohne DAW: `Tonnetz.exe`.
@@ -256,6 +256,13 @@ Apples Prüfprogramm für Audio Units, nachdem beide `.component` nach `~/Librar
 ```bash
 auval -v aumu Tnz1 Eign && auval -v aumi Tnz2 Eign
 ```
+
+### Neue Version veröffentlichen
+
+Die Versionsnummer steht in `CMakeLists.txt` (`project(Tonnetz VERSION 1.5.0 …)`) und oben in beiden Anleitungen
+(„Version 1.5“). Für ein Release zuerst diese Stellen erhöhen, auf `main` bringen und dann auf GitHub unter *Releases →
+Draft a new release* einen Tag mit derselben Nummer anlegen, z. B. `v1.6`. Der Tag startet beide Workflows; sie hängen
+`Tonnetz-Windows.zip` und `Tonnetz-macOS.zip` nach etwa 20 Minuten selbst an das Release.
 
 ### Anleitung (PDF)
 
