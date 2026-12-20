@@ -100,18 +100,15 @@ juce::Point<float> TonnetzComponent::centreOf (const Triangle& t) const
     return (nodes[(size_t) t.corners[0]].pos + nodes[(size_t) t.corners[1]].pos + nodes[(size_t) t.corners[2]].pos) / 3.0f;
 }
 
-juce::Point<float> TonnetzComponent::positionOf (int a, int b) const
-{
-    return { origin.x + ((float) a + (float) b * 0.5f) * spacing, origin.y - (float) b * rowHeight * spacing };
-}
-
 juce::Point<float> TonnetzComponent::pathPoint (const theory::PathChord& c) const
 {
-    // Schwerpunkt des Dreiecks, ein Stück zur Spitze hin: unten bleibt Platz für die Stufe
-    const int a = c.a - theory::fifthIndex (view.root);
-    const auto centre = (positionOf (a, c.b) + positionOf (a + 1, c.b) + (c.triad.minor ? positionOf (a + 1, c.b - 1)
-                                                                                         : positionOf (a, c.b + 1))) / 3.0f;
-    return centre.translated (0.0f, spacing * (c.triad.minor ? 0.1f : -0.1f));
+    const auto p = theory::latticeCentre (c);
+    const auto centre = origin + juce::Point<float> ((float) (p.x - theory::fifthIndex (view.root)), (float) -p.y) * spacing;
+    if (c.triad.part == theory::Triad::tone)    // oben links am Knoten: der Notenname bleibt lesbar
+        return centre.translated (spacing * -0.21f, spacing * -0.21f);
+    if (c.triad.part != theory::Triad::whole)   // Mitte der Kante
+        return centre;
+    return centre.translated (0.0f, spacing * (c.triad.minor ? 0.1f : -0.1f));   // zur Spitze hin: Platz für die Stufe
 }
 
 int TonnetzComponent::keyOf (int pitchClass, int note) const
@@ -121,15 +118,24 @@ int TonnetzComponent::keyOf (int pitchClass, int note) const
 
 std::vector<theory::PathChord> TonnetzComponent::pressedChords() const
 {
-    if (pressed.nodes.size() != 3)
+    using theory::Triad;
+    if (pressed.nodes.empty())
         return {};
-    for (const auto& t : triangles)
-        if (pressed.nodes == std::vector<int> (t.corners.begin(), t.corners.end()))
-        {
-            const auto& root = nodes[(size_t) t.corners[0]];
-            return { { triadOf (t), root.a + theory::fifthIndex (view.root), root.b } };
-        }
-    return {};
+
+    const auto& root = nodes[(size_t) pressed.nodes[0]];   // Knoten, Kanten und Dreiecke beginnen mit ihrem Grundton
+    Triad shape { pcOf (root), false, Triad::tone };
+    if (pressed.nodes.size() == 2)
+    {
+        const int up = nodes[(size_t) pressed.nodes[1]].b - root.b;
+        shape.part = up == 0 ? Triad::fifth : Triad::third;
+        shape.minor = up < 0;
+    }
+    else if (pressed.nodes.size() == 3)
+    {
+        shape.part = Triad::whole;
+        shape.minor = nodes[(size_t) pressed.nodes[2]].b < root.b;
+    }
+    return { { shape, root.a + theory::fifthIndex (view.root), root.b } };
 }
 
 TonnetzComponent::Target TonnetzComponent::targetAt (juce::Point<float> p) const
@@ -181,18 +187,18 @@ void TonnetzComponent::releaseAll()
 void TonnetzComponent::mouseDown (const juce::MouseEvent& e)
 {
     pinning = e.mods.isPopupMenu() || e.mods.isShiftDown();   // Rechtsklick, Mac: auch Ctrl-Klick
-    if (! pinning)
-    {
-        press (targetAt (e.position));
-        return;
-    }
-
+    const auto target = targetAt (e.position);
     std::vector<int> notes;
-    for (const int i : targetAt (e.position).nodes)
+    for (const int i : target.nodes)
         if (const int note = noteOf (nodes[(size_t) i]); note >= 0 && note <= 127)
             notes.push_back (note);
-    if (! notes.empty() && onPin != nullptr)
-        onPin (notes);
+
+    if (pinning)
+        pressed = target;   // still, aber der Akkordpfad fragt nach der Stelle
+    else
+        press (target);
+    if (const auto& callback = pinning ? onPin : onPlay; ! notes.empty() && callback != nullptr)
+        callback (notes);
 }
 
 void TonnetzComponent::mouseDrag (const juce::MouseEvent& e)
@@ -238,12 +244,12 @@ void TonnetzComponent::paint (juce::Graphics& g)
     const auto isSounding = [&sounding] (const theory::Triad& t) { return std::find (sounding.begin(), sounding.end(), t) != sounding.end(); };
     const float radius = spacing * 0.27f;
     const int rootA = theory::fifthIndex (view.root);
-    const auto onPath = [&] (const Triangle& t)
+    // Liegt dieser Pfad-Eintrag genau hier? n ist der Grundton-Knoten des Dreiecks oder der Kante bzw. der Knoten selbst.
+    const auto liesAt = [rootA] (const theory::PathChord& c, const Node& n, theory::Triad::Part part, bool minor)
     {
-        const auto& n = nodes[(size_t) t.corners[0]];
-        return std::any_of (view.path.begin(), view.path.end(), [&] (const theory::PathChord& c)
-                            { return c.a - rootA == n.a && c.b == n.b && c.triad.minor == t.minor; });
+        return c.a - rootA == n.a && c.b == n.b && c.triad.part == part && c.triad.minor == minor;
     };
+    const auto pathAlpha = [this] (size_t k) { return (float) (k + 1) / (float) view.path.size(); };   // ältere blasser
 
     // 1) Dreiecke: leitereigene leicht aufgehellt und mit Stufe beschriftet, klingende Akkorde kräftig.
     //    Pfad-Dreiecke tragen ihre Stufe immer (auch leiterfremd) und machen oben Platz für die Pfadnummer.
@@ -252,7 +258,7 @@ void TonnetzComponent::paint (juce::Graphics& g)
         const auto triad = triadOf (t);
         const auto shape = shapeOf (t);
         const bool inScale = (view.scaleAbs & theory::triadMask (triad)) == theory::triadMask (triad);
-        const bool path = onPath (t);
+        bool path = false;
 
         if (inScale)
         {
@@ -261,11 +267,10 @@ void TonnetzComponent::paint (juce::Graphics& g)
         }
         for (size_t k = 0; k < view.path.size(); ++k)   // nur das Dreieck, an dem der Pfad-Akkord liegt
         {
-            const auto& c = view.path[k];
-            const auto& n = nodes[(size_t) t.corners[0]];
-            if (c.a - rootA == n.a && c.b == n.b && c.triad.minor == t.minor)
+            if (liesAt (view.path[k], nodes[(size_t) t.corners[0]], theory::Triad::whole, t.minor))
             {
-                g.setColour (view.colours[pathColour].withAlpha (0.12f + 0.3f * (float) (k + 1) / (float) view.path.size()));
+                path = true;
+                g.setColour (view.colours[pathColour].withAlpha (0.12f + 0.3f * pathAlpha (k)));
                 g.fillPath (shape);
             }
         }
@@ -298,6 +303,13 @@ void TonnetzComponent::paint (juce::Graphics& g)
         const bool hovered = hover.nodes == std::vector<int> { e[0], e[1] };
         g.setColour (hovered ? Colours::white : Colour (0xff767d8c).withAlpha (inScale ? 0.85f : 0.25f));
         g.drawLine ({ n1.pos, n2.pos }, hovered ? 3.5f : (inScale ? 1.6f : 1.0f));
+
+        for (size_t k = 0; k < view.path.size(); ++k)   // Zweiklang im Pfad
+            if (liesAt (view.path[k], n1, n1.b == n2.b ? theory::Triad::fifth : theory::Triad::third, n2.b < n1.b))
+            {
+                g.setColour (view.colours[pathColour].withAlpha (0.25f + 0.45f * pathAlpha (k)));
+                g.drawLine ({ n1.pos, n2.pos }, spacing * 0.12f);
+            }
     }
 
     paintPins (g);    // 3) fixierte Kanten und Dreiecke
@@ -332,6 +344,12 @@ void TonnetzComponent::paint (juce::Graphics& g)
             g.setColour (view.colours[pinnedColour]);
             g.drawEllipse (circle (n.pos, r + 6.0f), 2.0f);
         }
+        for (size_t k = 0; k < view.path.size(); ++k)   // Einzelton im Pfad
+            if (liesAt (view.path[k], n, theory::Triad::tone, false))
+            {
+                g.setColour (view.colours[pathColour].withAlpha (0.25f + 0.45f * pathAlpha (k)));
+                g.fillEllipse (circle (n.pos, r + spacing * 0.08f));
+            }
         g.setColour (fill);
         g.fillEllipse (circle (n.pos, r));
         if (p == view.root)
@@ -463,12 +481,12 @@ void TonnetzComponent::paintPins (juce::Graphics& g)
 
     // Je Eintrag die Menge der Vergleichswerte (Tonhöhen bzw. Tonklassen) und ob er gerade schrittweise klingt
     std::vector<std::pair<std::set<int>, bool>> entries;
-    for (size_t i = 0; i < view.pins.size(); ++i)
+    for (const auto& entry : view.pins)
     {
         std::set<int> keys;
-        for (const int note : view.pins[i])
+        for (const int note : entry)
             keys.insert (keyOf (theory::pc (note), note));
-        entries.push_back ({ keys, (int) i == view.pinStep });
+        entries.push_back ({ keys, view.pinStep >= 0 });
     }
     const auto nodeKey = [this] (int index) { const auto& n = nodes[(size_t) index]; return keyOf (pcOf (n), noteOf (n)); };
     const auto colour = view.colours[pinnedColour];

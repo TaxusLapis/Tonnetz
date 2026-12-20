@@ -107,10 +107,12 @@ void FretboardComponent::releaseAll()
 void FretboardComponent::mouseDown (const juce::MouseEvent& e)
 {
     pinning = e.mods.isPopupMenu() || e.mods.isShiftDown();   // Rechtsklick, Mac: auch Ctrl-Klick
+    const auto spot = spotAt (e.position);
     if (! pinning)
-        press (spotAt (e.position));
-    else if (const auto note = noteAt (spotAt (e.position)); note && onPin != nullptr)
-        onPin ({ *note });
+        press (spot);
+    const auto& callback = pinning ? onPin : onPlay;
+    if (const auto note = noteAt (spot); note && callback != nullptr)
+        callback ({ *note });
 }
 
 void FretboardComponent::mouseDrag (const juce::MouseEvent& e)
@@ -360,7 +362,7 @@ void FretboardPanel::resized()
     tuningLabel.setBounds (row.removeFromLeft (70));
     presetBox.setBounds (row.removeFromLeft (150));
     row.removeFromLeft (6);
-    tuningField.setBounds (row.removeFromLeft (250));
+    tuningField.setBounds (row.removeFromLeft (juce::jlimit (150, 250, row.getWidth() - 374)));   // 374: was rechts davon steht
     row.removeFromLeft (14);
     orientationBox.setBounds (row.removeFromLeft (230));
     row.removeFromLeft (10);

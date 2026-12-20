@@ -8,8 +8,8 @@ Wenn es jemandem hilft beim Musikmachen wunderbar. Wenn nicht, auch gut.
 VST3-Instrument, Audio Unit und Standalone-Programm für Windows und macOS: ein klickbares **Tonnetz** mit **Klaviatur** und
 aufklappbarem **Gitarrengriffbrett**, die sich der gewählten Tonart anpassen, und ein **Tonleiter-Designer** für eigene Skalen.
 Jeder Klick sendet MIDI an die DAW. Ein nummerierter **Akkordpfad** zeigt die Reihenfolge der gespielten Akkorde, auch nach
-einem Tonartwechsel. Töne, Intervalle und Dreiklänge lassen sich **fixieren**: gehalten oder zum Einprogrammieren und
-schrittweisen Abspielen. Die Oberfläche gibt es auf **Deutsch und Englisch**, weitere Sprachen als JSON-Datei.
+einem Tonartwechsel. Töne, Intervalle und Dreiklänge lassen sich **fixieren**: gehalten oder als Schritte in einem
+**Sequencer**, der mit der DAW läuft. Die Oberfläche gibt es auf **Deutsch und Englisch**, weitere Sprachen als JSON-Datei.
 Die vollständige Anforderungsliste steht in [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
 *English:* see [In English](#in-english) below.
@@ -134,35 +134,53 @@ Auf dem Mac *Einstellungen → Plug-Ins → VST3-Plug-In-Systemordner verwenden*
 | Tonart erkennen | Erst einige Noten spielen, dann den Knopf drücken (erkennt Dur/Moll) |
 | Oktave / Modus | *Ab Grundton*: alle Töne in der Oktave ab dem Grundton. *Echte Tonhöhen*: jeder Knoten hat seine eigene Höhe (rechts +7, rechts oben +4, rechts unten +3) |
 | Klaviatur verschieben | ◀ ▶ rechts über der Klaviatur |
-| Akkordpfad | Die letzten 8 Akkorde, nummeriert und mit Pfeilen im Tonnetz, als Leiste darunter; *Pfad löschen* setzt ihn zurück |
+| Akkordpfad | Die letzten 8 Akkorde, Zweiklänge und Töne, nummeriert und mit Pfeilen im Tonnetz, als Leiste darunter; *Pfad löschen* setzt ihn zurück |
 | Fixieren | Rechtsklick oder Umschalt+Klick (Mac auch Ctrl-Klick) auf Knoten, Kante, Dreieck, Taste oder Bundstelle; noch einmal löst |
+| Sequencer | Modus *Einprogrammieren* wählen, Schritte aufnehmen oder fixieren, ▶ oder die Wiedergabe der DAW starten |
 | Einstellungen | *Einstellungen…*: Sprache (Deutsch, English, eigene) und die Farben für geklickt, MIDI-Eingang, Akkord, Pfad, fixiert. Gilt für alle Projekte |
 
 Leitereigene Dreiecke tragen ihre Stufe (I, ii, ♭VI …). Leiterfremde Töne sind abgedunkelt, aber spielbar.
 
 ## Akkordpfad
 
-Jeder neu erklingende Dur- oder Moll-Dreiklang kommt in den Pfad, egal ob geklickt, fixiert oder per MIDI-Keyboard
-gespielt. Im Tonnetz trägt sein Dreieck eine Nummer (1 = ältester), Pfeile zeigen die Richtung, der neueste Akkord ist
-weiß umrandet. Die Leiste unter dem Tonnetz zeigt dieselbe Folge mit Akkord und Stufe: `1 C I → 2 a vi → 3 F IV → 4 G V`.
+Jeder neue Dur- oder Moll-Dreiklang kommt in den Pfad, egal ob geklickt, fixiert, in den Sequencer eingetragen oder per
+MIDI-Keyboard gespielt; ebenso Zweiklänge (auf ihrer Kante) und Einzeltöne (auf ihrem Knoten). Was der Sequencer
+abspielt, zählt nicht mit. Im Tonnetz trägt jeder Eintrag eine Nummer (1 = ältester), Pfeile zeigen die Richtung, der
+neueste ist weiß umrandet. Die Leiste unter dem Tonnetz zeigt dieselbe Folge mit Akkord und Stufe: `1 C I → 2 a vi → 3 F IV → 4 G V`,
+Zweiklänge als `A–C`, Einzeltöne als `♪C`.
 
 Beim **Tonartwechsel**, von Hand oder mit *Tonart erkennen*, bleibt der Pfad stehen: dieselben Akkorde in derselben
 Reihenfolge, dort, wo sie im neu zentrierten Tonnetz liegen, mit den Stufen der neuen Tonart. Dieselbe Folge heißt nach
 dem Wechsel nach G-Dur `IV → ii → ♭VII → I`. Der Pfad wird im Projekt gespeichert; aufgezeichnet wird, solange das
 Plugin-Fenster offen ist.
 
-## Fixieren
+## Fixieren und Sequencer
 
 Rechtsklick oder Umschalt+Klick fixiert einen Ton (Knoten, Taste, Bundstelle), ein Intervall (Kante) oder einen Dreiklang
-(Dreieck). Fixierte Elemente tragen die Farbe *Fixiert*; die Leiste unter dem Tonnetz zeigt sie nummeriert in der
-Reihenfolge des Fixierens. Rechtsklick auf eine Marke oder dieselbe Geste auf das Element löst es, *Alle lösen* löst alles.
+(Dreieck). Was damit geschieht, bestimmt der Modus:
 
 | Modus | Was passiert |
 |---|---|
-| **MIDI senden** | Fixieren sendet sofort Note-On; die Töne klingen, bis sie gelöst werden. Klicks auf einen fixierten Ton beenden ihn nicht. |
-| **Einprogrammieren** | Fixieren ist still, es wird kein MIDI gesendet. ◀ ▶ spielen die Einträge nacheinander, jeder klingt bis zum nächsten Schritt; ■ hört auf; Klick auf eine Marke spielt genau diesen Eintrag. |
+| **MIDI senden** | Fixieren sendet sofort Note-On; die Töne klingen, bis sie gelöst werden: dieselbe Geste noch einmal, Rechtsklick auf die Marke in der Leiste oder *Alle lösen*. Klicks auf einen fixierten Ton beenden ihn nicht. |
+| **Einprogrammieren** | Klicks füllen, Fixieren füllt still die Schritte des Sequencers, der unter dem Tonnetz erscheint. |
 
-Zurück auf *MIDI senden* klingen alle fixierten Töne zusammen. Fixierungen und Modus werden im Projekt gespeichert.
+**Sequencer:** bis zu 32 Schritte, jeder mit Einzelton, Zweiklang, Dreiklang, beliebigen anderen Noten oder Pause und mit
+eigener Länge von 1/16 bis 2/1.
+
+| Was | Wie |
+|---|---|
+| Klicken | Ein Klick in Tonnetz, Klaviatur oder Griffbrett spielt die Töne und trägt sie in den markierten Schritt ein; der Schalter *Klicks eintragen* stellt das ab |
+| Aufnehmen im Stehen | *Aufnahme* einschalten und spielen (Maus oder MIDI-Keyboard): Jede Eingabe füllt den markierten Schritt, dann rückt die Markierung weiter |
+| Aufnehmen im Laufen | Gespieltes landet in dem Schritt, der gerade dran ist |
+| Still eingeben | Rechtsklick oder Umschalt+Klick auf Knoten, Kante, Dreieck, Taste oder Bundstelle; mit Strg (Mac Cmd) zum letzten Schritt dazu |
+| Schritt ändern | Feld anklicken (spielt ihn auch), dann neu eingeben oder *Länge*, *Pause*, *Entfernen*; Rechtsklick auf das Feld entfernt ihn |
+| Rückgängig | Nimmt die letzten 32 Änderungen an den Schritten zurück, auch *Schritte löschen* und Aufgenommenes |
+| Abspielen | *Mit DAW*: läuft, stoppt und springt mit der DAW. ▶ ■ ohne DAW. \|◀ ▶\| Schritt für Schritt von Hand |
+| Tempo | Das der DAW; in der Standalone-App ein eigenes Feld (ziehen, oder anklicken und eintippen) |
+
+Zurück auf *MIDI senden* klingen alle eingegebenen Töne zusammen. Schritte, Längen und Modus werden im Projekt gespeichert.
+Ein Projekt aus Version 1.5 im Modus *Einprogrammieren* spielt seine Einträge jetzt als Viertel mit, sobald die DAW läuft;
+*Mit DAW* schaltet das ab.
 
 ## Sprache
 
@@ -224,7 +242,7 @@ cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release --target Tonnetz_VST3 Tonnetz_Standalone
 ```
 
-Selbsttests (Musiktheorie, Akkordpfad, Sprachen, Bibliothek, MIDI-Fluss, Fixieren, Klicks in Tonnetz, Klaviatur und
+Selbsttests (Musiktheorie, Akkordpfad, Sprachen, Bibliothek, MIDI-Fluss, Fixieren, Sequencer, Klicks in Tonnetz, Klaviatur und
 Griffbrett, Dialoge), optional mit Bildschirmfotos in `build\snapshots`:
 
 ```powershell
@@ -259,9 +277,9 @@ auval -v aumu Tnz1 Eign && auval -v aumi Tnz2 Eign
 
 ### Neue Version veröffentlichen
 
-Die Versionsnummer steht in `CMakeLists.txt` (`project(Tonnetz VERSION 1.5.0 …)`) und oben in beiden Anleitungen
-(„Version 1.5“). Für ein Release zuerst diese Stellen erhöhen, auf `main` bringen und dann auf GitHub unter *Releases →
-Draft a new release* einen Tag mit derselben Nummer anlegen, z. B. `v1.6`. Der Tag startet beide Workflows; sie hängen
+Die Versionsnummer steht in `CMakeLists.txt` (`project(Tonnetz VERSION 1.6.0 …)`) und oben in beiden Anleitungen
+(„Version 1.6“). Für ein Release zuerst diese Stellen erhöhen, auf `main` bringen und dann auf GitHub unter *Releases →
+Draft a new release* einen Tag mit derselben Nummer anlegen, z. B. `v1.7`. Der Tag startet beide Workflows; sie hängen
 `Tonnetz-Windows.zip` und `Tonnetz-macOS.zip` nach etwa 20 Minuten selbst an das Release.
 
 ### Anleitung (PDF)
@@ -299,12 +317,16 @@ Every click sends MIDI to your DAW. The interface is available in **English and 
   `Tonnetz.vst3` to `C:\Program Files\Common Files\VST3`. Mac: run `bash ~/Downloads/Tonnetz-macOS/installieren.sh`.
 - **Ableton Live:** load Tonnetz on MIDI track 1; on MIDI track 2 set *MIDI From* to track 1 / “Tonnetz” and *Monitor*
   to *In*. **Logic Pro:** load *Tonnetz MIDI FX* into the MIDI FX slot of a software instrument track.
-- **Chord path:** the last 8 chords are numbered in the Tonnetz and listed below it with their degree. When the key
+- **Chord path:** the last 8 chords, dyads and single notes you click, enter or play are numbered in the Tonnetz and
+  listed below it with their degree; what the sequencer plays back is not counted. When the key
   changes (by hand or with *Detect key*) the same chords stay in the same order, drawn where they lie in the new key,
   with the degrees of the new key.
 - **Pinning:** right-click or Shift+click a node, edge, triangle, key or fret. *Send MIDI* holds pinned notes until
-  released; *Program* pins silently, and ◀ ▶ step through the entries one at a time. Switching back to *Send MIDI*
-  sounds all pinned notes together.
+  released; *Program* pins silently into the steps of the sequencer. Switching back to *Send MIDI* sounds all pinned
+  notes together.
+- **Sequencer** (mode *Program*): up to 32 steps, each with a single note, dyad, triad, any other notes or a rest, and
+  each with its own length from 1/16 to 2/1. Clicks add steps (switch off *Clicks add steps* to only play). *Record* takes mouse clicks and MIDI notes, step by step while stopped or
+  into the current step while running. *Undo* takes back the last 32 changes. *With DAW* follows the DAW's transport; ▶ ■ play it without the DAW.
 - **Your own language:** *Settings… → Language folder…* opens `Documents/Tonnetz/Sprachen` and puts the built-in files
   into the subfolder `Vorlagen` (templates). Copy `Vorlagen/en.json` to `Sprachen/fr.json`, change `"language"` and
   `"code"`, translate the texts right of the colon (keep keys and placeholders such as `{name}`), then reopen *Settings…*.

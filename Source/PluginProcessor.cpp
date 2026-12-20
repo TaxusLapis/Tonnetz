@@ -29,6 +29,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "noteNames", 1 }, tr ("param.noteNames"),
                                                         StringArray { tr ("names.german"), tr ("names.english") }, namesDefault,
                                                         notAutomatable));
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { "sequencerSync", 2 }, tr ("param.sequencerSync"), true));
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { "tempo", 2 }, tr ("param.tempo"), 30, 300, 120,
+                                                     AudioParameterIntAttributes().withAutomatable (false)));
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { "sequencerClicks", 2 }, tr ("param.sequencerClicks"), true,
+                                                      AudioParameterBoolAttributes().withAutomatable (false)));
     return layout;
 }
 
@@ -76,27 +81,41 @@ void TonnetzProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Midi
     for (const auto event : midi)   // eingehendes MIDI anzeigen; es bleibt unverändert im Puffer
         inputState.processNextMidiEvent (event.getMessage());
 
-    // Note-On/-Off der Mausklicks und der fixierten Töne, die seit dem letzten Block anstehen. Beide Quellen
-    // können dieselbe Note halten: Sie geht nur einmal an und erst aus, wenn keine Quelle sie mehr hält.
-    // So beendet ein Klick auf einen fixierten Ton diesen nicht.
-    juce::MidiBuffer clicks, pinned;
+    // Note-On/-Off der Mausklicks und der fixierten Töne, die seit dem letzten Block anstehen, dazu der Sequencer.
+    juce::MidiBuffer clicks, pinned, sequenced;
     clickState.processNextMidiBuffer (clicks, 0, audio.getNumSamples(), true);
     pinState.processNextMidiBuffer (pinned, 0, audio.getNumSamples(), true);
-    for (const auto* source : { &clicks, &pinned })
-        for (const auto event : *source)
+
+    auto played = midi;                 // aufnehmen lassen sich Klicks und eingehendes MIDI
+    played.addEvents (clicks, 0, -1, 0);
+    for (const auto event : played)
+        if (event.getMessage().isNoteOn())
+            ++playedCount;
+    sequencer.process (played, sequenced, audio.getNumSamples(), clock(), (float) intParam ("velocity") / 127.0f, ! pinsSend);
+
+    // Mehrere Quellen können dieselbe Note halten: Sie geht nur einmal an und erst aus, wenn keine Quelle sie
+    // mehr hält. So beendet ein Klick auf einen fixierten Ton diesen nicht.
+    const std::array<const juce::MidiBuffer*, 3> sources { &clicks, &pinned, &sequenced };
+    for (size_t i = 0; i < sources.size(); ++i)
+        for (const auto event : *sources[i])
         {
             const auto m = event.getMessage();
-            const int note = m.getNoteNumber();
+            const auto note = (size_t) m.getNoteNumber();
+            const auto isHeld = [&] { return holding[0].test (note) || holding[1].test (note) || holding[2].test (note); };
             if (m.isNoteOn())
             {
-                if (std::exchange (emitted[(size_t) note], true))
+                const bool alreadyOn = isHeld();
+                holding[i].set (note);
+                if (alreadyOn)
                     continue;
             }
             else if (m.isNoteOff())
             {
-                if (! emitted[(size_t) note] || clickState.isNoteOnForChannels (0xffff, note) || pinState.isNoteOnForChannels (0xffff, note))
+                if (! holding[i].test (note))
                     continue;
-                emitted[(size_t) note] = false;
+                holding[i].reset (note);
+                if (isHeld())
+                    continue;
             }
             midi.addEvent (m, event.samplePosition);
         }
@@ -104,6 +123,22 @@ void TonnetzProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Midi
     for (const auto event : midi)
         if (event.getMessage().isNoteOn())
             recentNotes[recentCount.fetch_add (1) % recentNotes.size()].store (theory::pc (event.getMessage().getNoteNumber()));
+}
+
+Sequencer::Clock TonnetzProcessor::clock()
+{
+    Sequencer::Clock result;
+    double bpm = intParam ("tempo");   // gilt, solange die DAW kein Tempo nennt, also in der Standalone-App
+    if (auto* head = getPlayHead())
+        if (const auto position = head->getPosition())
+        {
+            bpm = position->getBpm().orFallback (bpm);
+            if (const auto quarters = position->getPpqPosition(); quarters && position->getIsPlaying() && intParam ("sequencerSync") != 0)
+                result.host = *quarters * 4.0;
+        }
+    const double rate = getSampleRate() > 0.0 ? getSampleRate() : 44100.0;
+    result.perSample = juce::jmax (1.0, bpm) / 60.0 * 4.0 / rate;
+    return result;
 }
 
 std::array<float, 12> TonnetzProcessor::recentHistogram() const
@@ -173,6 +208,42 @@ std::vector<theory::PathChord> TonnetzProcessor::chordPath() const
     return path.chords;
 }
 
+bool TonnetzProcessor::trackChordPath (theory::PcMask active, const std::vector<theory::PathChord>& pressed)
+{
+    std::vector<theory::Triad> sounding;
+    {
+        const juce::ScopedLock lock (stateLock);
+        sounding = pathInput.update (active, playedCount.load(), ! pressed.empty());
+    }
+    return updateChordPath (sounding, pressed);
+}
+
+void TonnetzProcessor::addToChordPath (const std::vector<int>& notes, const std::vector<theory::PathChord>& pressed)
+{
+    theory::PcMask mask = 0;
+    for (const int n : notes)
+        mask |= 1 << theory::pc (n);
+    std::vector<theory::Triad> sounding;
+    {
+        const juce::ScopedLock lock (stateLock);
+        sounding = path.lastSounding;   // was gerade klingt, ist schon eingetragen
+    }
+    for (const auto& shape : theory::findShapes (mask))
+        sounding.push_back (shape);
+    updateChordPath (sounding, pressed);
+}
+
+void TonnetzProcessor::keepPinsOutOfPath()
+{
+    theory::PcMask mask = 0;
+    for (int n = 0; n < 128; ++n)
+        if (pinState.isNoteOn (1, n))
+            mask |= 1 << theory::pc (n);
+    const juce::ScopedLock lock (stateLock);
+    pathInput.observed = pathInput.settled = mask;
+    pathInput.shapes = path.lastSounding = theory::findShapes (mask);
+}
+
 bool TonnetzProcessor::updateChordPath (const std::vector<theory::Triad>& sounding, const std::vector<theory::PathChord>& pressed)
 {
     const int keyRoot = root();
@@ -199,14 +270,11 @@ void TonnetzProcessor::clearChordPath()
 
 std::vector<std::vector<int>> TonnetzProcessor::pins() const
 {
-    const juce::ScopedLock lock (stateLock);
-    return pinList;
-}
-
-bool TonnetzProcessor::pinsSendMidi() const
-{
-    const juce::ScopedLock lock (stateLock);
-    return pinsSend;
+    const auto s = sequencer.state();
+    std::vector<std::vector<int>> entries;
+    for (int i = 0; i < s.count; ++i)
+        entries.push_back (toNotes (s.steps[(size_t) i].notes));
+    return entries;
 }
 
 int TonnetzProcessor::pinStep() const
@@ -215,39 +283,45 @@ int TonnetzProcessor::pinStep() const
     return step;
 }
 
-void TonnetzProcessor::togglePin (std::vector<int> notes)
+void TonnetzProcessor::pin (const std::vector<int>& notes, bool addToLast)
 {
-    std::sort (notes.begin(), notes.end());
-    notes.erase (std::unique (notes.begin(), notes.end()), notes.end());
-    notes.erase (std::remove_if (notes.begin(), notes.end(), [] (int n) { return n < 0 || n > 127; }), notes.end());
-    if (notes.empty())
+    const auto set = toNoteSet (notes);
+    if (set.none())
         return;
+
+    if (! pinsSend)
     {
-        const juce::ScopedLock lock (stateLock);
-        if (const auto it = std::find (pinList.begin(), pinList.end(), notes); it != pinList.end())
-        {
-            const int index = (int) (it - pinList.begin());
-            pinList.erase (it);
-            if (step == index)
-                step = -1;
-            else if (step > index)
-                --step;
-        }
-        else if (pinList.size() < maxPins)
-        {
-            pinList.push_back (notes);
-        }
+        if (addToLast)
+            sequencer.addToLast (set);
+        else
+            sequencer.enter (set);
     }
+    else
+    {
+        const auto s = sequencer.state();
+        const auto end = s.steps.begin() + s.count;
+        if (const auto it = std::find_if (s.steps.begin(), end, [&set] (const auto& entry) { return entry.notes == set; }); it != end)
+        {
+            removePin ((int) (it - s.steps.begin()));
+            return;
+        }
+        sequencer.select (s.count);   // immer hinten anhängen
+        sequencer.enter (set);
+    }
+    syncPinSound();
+}
+
+void TonnetzProcessor::enterRest()
+{
+    sequencer.enter ({});
     syncPinSound();
 }
 
 void TonnetzProcessor::removePin (int index)
 {
+    sequencer.remove (index);
     {
         const juce::ScopedLock lock (stateLock);
-        if (index < 0 || index >= (int) pinList.size())
-            return;
-        pinList.erase (pinList.begin() + index);
         if (step == index)
             step = -1;
         else if (step > index)
@@ -258,49 +332,65 @@ void TonnetzProcessor::removePin (int index)
 
 void TonnetzProcessor::clearPins()
 {
+    sequencer.clear();
+    stopPins();
+    syncPinSound();
+}
+
+void TonnetzProcessor::undoStep()
+{
+    sequencer.undo();
     {
         const juce::ScopedLock lock (stateLock);
-        pinList.clear();
-        step = -1;
+        step = -1;   // der Schritt von Hand hätte sonst plötzlich andere Töne; der Sequencer läuft weiter
     }
+    syncPinSound();
+}
+
+void TonnetzProcessor::setStepLength (int sixteenths)
+{
+    sequencer.setLength (sixteenths);
     syncPinSound();
 }
 
 void TonnetzProcessor::setPinsSendMidi (bool send)
 {
-    {
-        const juce::ScopedLock lock (stateLock);
-        pinsSend = send;
-        step = -1;   // Senden: alles klingt. Einprogrammieren: still, bis ◀ ▶ einen Eintrag spielen.
-    }
+    pinsSend = send;
+    sequencer.recording = false;
+    stopPins();   // Senden: alles klingt. Einprogrammieren: still, bis der Sequencer oder ein Schritt von Hand spielt.
     syncPinSound();
+    keepPinsOutOfPath();
 }
 
 void TonnetzProcessor::stepPins (int delta)
 {
-    {
-        const juce::ScopedLock lock (stateLock);
-        const int count = (int) pinList.size();
-        if (count == 0 || pinsSend)
-            return;
-        step = step < 0 ? (delta > 0 ? 0 : count - 1) : ((step + delta) % count + count) % count;
-    }
-    syncPinSound (false);   // der Schritt gehört nicht zum Projekt
+    const int count = sequencer.state().count;
+    if (count == 0 || pinsSend)
+        return;
+    const int current = pinStep();
+    playPinStep (current < 0 ? (delta > 0 ? 0 : count - 1) : ((current + delta) % count + count) % count);
 }
 
 void TonnetzProcessor::playPinStep (int index)
 {
+    if (pinsSend || index < 0 || index >= sequencer.state().count)
+        return;
     {
         const juce::ScopedLock lock (stateLock);
-        if (pinsSend || index < 0 || index >= (int) pinList.size())
-            return;
         step = index;
     }
     syncPinSound (false);   // der Schritt gehört nicht zum Projekt
 }
 
+void TonnetzProcessor::startSequencer()
+{
+    stopPins();
+    sequencer.started = ! pinsSend;
+}
+
 void TonnetzProcessor::stopPins()
 {
+    sequencer.started = false;
     {
         const juce::ScopedLock lock (stateLock);
         step = -1;
@@ -310,29 +400,20 @@ void TonnetzProcessor::stopPins()
 
 void TonnetzProcessor::syncPinSound (bool notifyHost)
 {
-    std::array<bool, 128> wanted {};
-    {
-        const juce::ScopedLock lock (stateLock);
-        if (pinsSend)
-        {
-            for (const auto& entry : pinList)
-                for (const int n : entry)
-                    wanted[(size_t) n] = true;
-        }
-        else if (step >= 0 && step < (int) pinList.size())
-        {
-            for (const int n : pinList[(size_t) step])
-                wanted[(size_t) n] = true;
-        }
-    }
+    const auto s = sequencer.state();
+    const int current = pinStep();
+    NoteSet wanted;
+    for (int i = 0; i < s.count; ++i)
+        if (pinsSend || i == current)
+            wanted |= s.steps[(size_t) i].notes;
 
     const float velocity = (float) intParam ("velocity") / 127.0f;
     for (int n = 0; n < 128; ++n)
     {
         const bool on = pinState.isNoteOn (1, n);
-        if (wanted[(size_t) n] && ! on)
+        if (wanted.test ((size_t) n) && ! on)
             pinState.noteOn (1, n, velocity);
-        else if (! wanted[(size_t) n] && on)
+        else if (! wanted.test ((size_t) n) && on)
             pinState.noteOff (1, n, 0.0f);
     }
     if (notifyHost)   // Fixierungen gehören zum Projekt
@@ -370,18 +451,21 @@ void TonnetzProcessor::getStateInformation (juce::MemoryBlock& destination)
             juce::ValueTree chord ("Chord");
             chord.setProperty ("root", c.triad.root, nullptr);
             chord.setProperty ("minor", c.triad.minor, nullptr);
+            chord.setProperty ("part", (int) c.triad.part, nullptr);
             chord.setProperty ("a", c.a, nullptr);
             chord.setProperty ("b", c.b, nullptr);
             chords.appendChild (chord, nullptr);
         }
+    }
 
-        pinned.setProperty ("mode", pinsSend ? "send" : "program", nullptr);
-        for (const auto& entry : pinList)
-        {
-            juce::ValueTree pin ("Pin");
-            pin.setProperty ("notes", formatNotes (entry), nullptr);
-            pinned.appendChild (pin, nullptr);
-        }
+    pinned.setProperty ("mode", pinsSend ? "send" : "program", nullptr);
+    const auto steps = sequencer.state();
+    for (int i = 0; i < steps.count; ++i)
+    {
+        juce::ValueTree entry ("Pin");
+        entry.setProperty ("notes", formatNotes (toNotes (steps.steps[(size_t) i].notes)), nullptr);   // leer = Pause
+        entry.setProperty ("length", steps.steps[(size_t) i].length, nullptr);                         // in Sechzehnteln
+        pinned.appendChild (entry, nullptr);
     }
     state.appendChild (custom, nullptr);
     state.appendChild (guitar, nullptr);
@@ -434,25 +518,25 @@ void TonnetzProcessor::setStateInformation (const void* data, int size)
     {
         for (const auto& chord : saved)
         {
-            const theory::PathChord c { { theory::pc (chord["root"]), (bool) chord["minor"] }, (int) chord["a"], (int) chord["b"] };
+            const auto part = (theory::Triad::Part) juce::jlimit ((int) theory::Triad::whole, (int) theory::Triad::tone, (int) chord["part"]);
+            const theory::PathChord c { { theory::pc (chord["root"]), (bool) chord["minor"], part }, (int) chord["a"], (int) chord["b"] };
             if (theory::pc (7 * c.a + 4 * c.b) == c.triad.root && chords.size() < theory::ChordPath::maxLength)   // passt Stelle zu Akkord?
                 chords.push_back (c);
         }
         state.removeChild (saved, nullptr);
     }
 
-    std::vector<std::vector<int>> entries;
+    std::vector<Sequencer::Step> entries;
     bool send = true;
     if (const auto saved = state.getChildWithName ("Pins"); saved.isValid())
     {
         send = saved["mode"].toString() != "program";
         for (const auto& pin : saved)
         {
-            auto notes = parseNotes (pin["notes"].toString());
-            std::sort (notes.begin(), notes.end());
-            notes.erase (std::unique (notes.begin(), notes.end()), notes.end());
-            if (! notes.empty() && notes.size() <= 3 && entries.size() < maxPins)
-                entries.push_back (notes);
+            const auto text = pin["notes"].toString();
+            const auto notes = toNoteSet (parseNotes (text));
+            if (notes.any() || text.isEmpty())   // leer gespeichert = Pause; nur Unbrauchbares = Eintrag verwerfen
+                entries.push_back ({ notes, (int) pin.getProperty ("length", 4) });   // Version 1.5 kannte keine Längen: Viertel
         }
         state.removeChild (saved, nullptr);
     }
@@ -461,16 +545,19 @@ void TonnetzProcessor::setStateInformation (const void* data, int size)
         const juce::ScopedLock lock (stateLock);
         path = {};
         path.chords = chords;
-        pinList = entries;
-        pinsSend = send;
         step = -1;
     }
+    sequencer.load (entries);
+    sequencer.started = false;
+    sequencer.recording = false;
+    pinsSend = send;
     apvts.replaceState (state);
     {
         const juce::ScopedLock lock (stateLock);
         path.root = root();   // der gespeicherte Pfad liegt schon um diesen Grundton: nicht neu zentrieren
     }
     syncPinSound (false);   // im Modus "MIDI senden" klingen die fixierten Töne nach dem Öffnen des Projekts wieder
+    keepPinsOutOfPath();
 }
 
 juce::AudioProcessorEditor* TonnetzProcessor::createEditor()

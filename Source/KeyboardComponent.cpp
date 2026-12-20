@@ -19,8 +19,8 @@ void KeyboardComponent::applyTexts()
 bool KeyboardComponent::mouseDownOnKey (int note, const juce::MouseEvent& e)
 {
     pinning = e.mods.isPopupMenu() || e.mods.isShiftDown();   // Rechtsklick, Mac: auch Ctrl-Klick
-    if (pinning && onPin != nullptr)
-        onPin ({ note });
+    if (const auto& callback = pinning ? onPin : onPlay; callback != nullptr)
+        callback ({ note });
     return ! pinning;   // false: die Taste wird nicht gespielt
 }
 

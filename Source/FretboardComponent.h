@@ -6,7 +6,7 @@
 
 // Schematisches Gitarrengriffbrett mit Bünden 0–15. Jede Bundstelle zeigt und spielt ihre genaue Tonhöhe;
 // Klick spielt, solange die Maustaste gedrückt ist, Ziehen spielt ein Glissando (wie Tonnetz und Klaviatur).
-// Rechtsklick oder Umschalt+Klick fixiert die Bundstelle (onPin).
+// Rechtsklick oder Umschalt+Klick fixiert die Bundstelle (onPin), ein normaler Klick meldet sie zusätzlich (onPlay).
 class FretboardComponent final : public juce::Component
 {
 public:
@@ -26,7 +26,7 @@ public:
     void setVelocity (int v) { velocity = v; }
     void applyTexts();
 
-    std::function<void (std::vector<int> notes)> onPin;
+    std::function<void (std::vector<int> notes)> onPin, onPlay;
 
     // Mitte einer Bundstelle (Saite 0 = tiefste). Zeichnen und Klicken rechnen beide hiermit,
     // darum passen sie in jeder Ausrichtung zusammen.

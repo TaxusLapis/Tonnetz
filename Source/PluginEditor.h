@@ -6,12 +6,13 @@
 #include "PluginProcessor.h"
 #include "ScaleDesigner.h"
 #include "ScaleLibrary.h"
+#include "SequencerPanel.h"
 #include "Settings.h"
 #include "TonnetzComponent.h"
 #include "ViewState.h"
 
 // Das Plugin-Fenster: Kopfleiste (Tonart, Skala, Erkennen, Designer, Griffbrett), aufklappbarer Designer,
-// Tonnetz, Pfad-und-Fixieren-Leiste, aufklappbares Griffbrett, Bedienleiste (Oktave, Modus, Velocity, Namen,
+// Tonnetz, Pfad-und-Fixieren-Leiste, Sequencer (Modus "Einprogrammieren"), aufklappbares Griffbrett, Bedienleiste (Oktave, Modus, Velocity, Namen,
 // Einstellungen) und Klaviatur.
 class TonnetzEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -38,6 +39,7 @@ private:
     void showSettings();
     void updateRootNames();
     void updateKeyboardLabel();
+    void keepTonnetzVisible (bool closeDesigner);   // sind Designer und Griffbrett offen und ist es zu eng: einen schließen
 
     using ComboAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -51,11 +53,13 @@ private:
     KeyboardComponent keyboard;
     ScaleDesigner designer;
     FretboardPanel fretboard;
+    SequencerPanel sequencerPanel;
 
     juce::Label keyLabel, infoLabel, octaveLabel, velocityLabel, keyboardLabel;
     juce::ComboBox rootBox, scaleBox, modeBox, namesBox, pinModeBox;
     juce::TextButton prevScale, nextScale, detectButton, designerButton, fretboardButton, settingsButton, keyboardDown, keyboardUp;
-    juce::TextButton clearPathButton, pinPrev, pinNext, pinStop, clearPinsButton;
+    bool layoutPending = false;   // neu anordnen, sobald keine Maustaste mehr gedrückt ist
+    juce::TextButton clearPathButton, undoButton, clearPinsButton;
     ChipRow pathRow, pinRow;
     juce::Slider octaveSlider, velocitySlider;
     juce::TooltipWindow tooltips { this, 600 };
