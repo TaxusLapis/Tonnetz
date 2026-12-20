@@ -25,7 +25,7 @@ public:
     int hoveredPc() const;
     void setVelocity (int v) { velocity = v; }
     void applyTexts();
-    std::vector<theory::PathChord> pressedChords() const;   // gedrücktes Dreieck, absolut im Gitter (für den Pfad)
+    std::vector<theory::PathChord> pressedChords() const;   // was gedrückt ist, absolut im Gitter (für den Pfad)
 
     std::function<void (std::vector<int> notes)> onPin;     // Rechtsklick/Umschalt+Klick auf Knoten, Kante oder Dreieck
 
@@ -51,7 +51,6 @@ private:
     theory::Triad triadOf (const Triangle& t) const { return { pcOf (nodes[(size_t) t.corners[0]]), t.minor }; }
     juce::Path shapeOf (const Triangle&) const;
     juce::Point<float> centreOf (const Triangle&) const;
-    juce::Point<float> positionOf (int a, int b) const;   // Bildschirmlage eines Knotens, auch außerhalb des Gitters
     juce::Point<float> pathPoint (const theory::PathChord&) const;   // Lage der Pfadnummer
     int keyOf (int pitchClass, int note) const;           // Vergleichswert für Fixierungen: Tonhöhe oder Tonklasse
     void paintPath (juce::Graphics&);

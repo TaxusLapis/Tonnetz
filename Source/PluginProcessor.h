@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "Sequencer.h"
 #include "Settings.h"
 #include "Theory.h"
 
@@ -10,7 +11,7 @@
 #endif
 
 // Der "Audio-Teil" des Plugins: läuft im Audio-Thread der DAW.
-// Er mischt die Klicks und die fixierten Töne aus der Oberfläche in den MIDI-Strom, reicht eingehendes MIDI
+// Er mischt die Klicks, die fixierten Töne und den Sequencer in den MIDI-Strom, reicht eingehendes MIDI
 // durch, hält Parameter, Akkordpfad und Fixierungen und speichert alles im Projekt.
 class TonnetzProcessor final : public juce::AudioProcessor
 {
@@ -55,26 +56,34 @@ public:
 
     int intParam (const char* id) const { return (int) apvts.getRawParameterValue (id)->load(); }
 
-    // Akkordpfad: die zuletzt neu erklungenen Dreiklänge mit ihrer Stelle im Tonnetz. Er bleibt beim
-    // Tonartwechsel erhalten und reist im Projekt mit. Die Oberfläche meldet 30-mal pro Sekunde, was klingt.
+    // Akkordpfad: die zuletzt neu erklungenen Dreiklänge, Zweiklänge und Einzeltöne mit ihrer Stelle im Tonnetz.
+    // Er bleibt beim Tonartwechsel erhalten und reist im Projekt mit. Die Oberfläche meldet 30-mal pro Sekunde,
+    // was klingt und was im Tonnetz gedrückt ist.
     std::vector<theory::PathChord> chordPath() const;
+    bool trackChordPath (theory::PcMask active, const std::vector<theory::PathChord>& pressed);
     bool updateChordPath (const std::vector<theory::Triad>& sounding, const std::vector<theory::PathChord>& pressed);
     void clearChordPath();
 
-    // Fixieren: Einträge aus 1–3 Noten (Knoten, Kante, Dreieck, Taste, Bundstelle) in der Reihenfolge des Fixierens.
+    // Fixieren: Einträge (Knoten, Kante, Dreieck, Taste, Bundstelle) in einer Folge; sie liegt im Sequencer.
     // "MIDI senden": alle fixierten Noten klingen, bis sie gelöst werden.
-    // "Einprogrammieren": Fixieren ist still; ◀ ▶ spielen die Einträge nacheinander, jeder klingt bis zum nächsten Schritt.
-    static constexpr size_t maxPins = 16;
-    std::vector<std::vector<int>> pins() const;
-    bool pinsSendMidi() const;
-    int pinStep() const;                        // Eintrag, der gerade schrittweise klingt; -1 = keiner
-    void togglePin (std::vector<int> notes);    // gibt es genau diesen Eintrag schon, wird er gelöst
+    // "Einprogrammieren": Fixieren ist still und füllt Schritt für Schritt den Sequencer. Er spielt die Folge mit der
+    // DAW oder von allein; von Hand geht es Schritt für Schritt, jeder klingt bis zum nächsten.
+    std::vector<std::vector<int>> pins() const;   // die Noten je Eintrag; leer = Pause
+    bool pinsSendMidi() const { return pinsSend; }
+    int pinStep() const;                        // Eintrag, der gerade von Hand gespielt wird; -1 = keiner
+    // "MIDI senden": Eintrag anhängen; gibt es genau diesen schon, wird er gelöst.
+    // "Einprogrammieren": markierten Schritt füllen; addToLast ergänzt stattdessen den zuletzt eingegebenen.
+    void pin (const std::vector<int>& notes, bool addToLast = false);
+    void enterRest();
     void removePin (int index);
     void clearPins();
+    void undoStep();                            // letzte Änderung an den Einträgen zurücknehmen
+    void setStepLength (int sixteenths);        // Länge des markierten Schritts
     void setPinsSendMidi (bool);
-    void stepPins (int delta);                  // ◀ -1, ▶ +1, im Kreis
+    void stepPins (int delta);                  // -1 zurück, +1 vor, im Kreis
     void playPinStep (int index);
-    void stopPins();
+    void startSequencer();                      // ohne DAW-Wiedergabe ab dem ersten Schritt
+    void stopPins();                            // beendet auch den frei laufenden Sequencer
 
     // Wie oft jede Tonklasse unter den letzten 64 Note-Ons vorkam (für "Tonart erkennen").
     std::array<float, 12> recentHistogram() const;
@@ -82,10 +91,12 @@ public:
     juce::MidiKeyboardState clickState;   // Klicks in Tonnetz, Klaviatur und Griffbrett
     juce::MidiKeyboardState pinState;     // fixierte Noten, die gerade klingen
     juce::MidiKeyboardState inputState;   // eingehendes MIDI, nur zur Anzeige
+    Sequencer sequencer;                  // Schritte, Aufnahme und Wiedergabe
 
 private:
     void setParam (const char* id, int value);
     void syncPinSound (bool notifyHost = true);   // pinState an Fixierungen, Modus und Schritt angleichen
+    Sequencer::Clock clock();                     // Takt der DAW, sonst das eigene Tempo
 
     // Vor apvts: die Settings laden die Sprache, in der die Parameter benannt werden.
     juce::SharedResourcePointer<Settings> settings;
@@ -98,11 +109,11 @@ private:
     theory::Scale customScale { i18n::tr ("scale.newName"), i18n::tr ("scale.defaultCategory"), 1 };
     std::vector<int> tuning = theory::guitarTunings().front().notes;
     theory::ChordPath path;
-    std::vector<std::vector<int>> pinList;
-    bool pinsSend = true;
+    theory::PathInput pathInput;               // nur im Nachrichten-Thread
     int step = -1;
+    std::atomic<bool> pinsSend { true };
 
-    std::array<bool, 128> emitted {};          // Audio-Thread: welche Noten aus Klicks und Fixierungen gerade an sind
+    std::array<NoteSet, 3> holding;            // Audio-Thread: welche Noten Klicks, Fixierungen und Sequencer gerade halten
 
     std::array<std::atomic<int>, 64> recentNotes {};
     std::atomic<unsigned> recentCount { 0 };

@@ -1,6 +1,6 @@
 # Tonnetz – Spezifikation und Umsetzungsplan
 
-Stand: 15.12.2026 · Ziel-DAW: Ableton Live 12 Suite, auf dem Mac zusätzlich Logic Pro · Plattform: Windows 11 und macOS
+Stand: 20.12.2026 · Ziel-DAW: Ableton Live 12 Suite, auf dem Mac zusätzlich Logic Pro · Plattform: Windows 11 und macOS
 
 ## 1 Ziel
 
@@ -50,9 +50,11 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 - **A3.2 MIDI-Eingang:** Eingehendes MIDI (Keyboard, Clip) wird angezeigt und unverändert durchgereicht.
 - **A3.3 Eigene Farben für fünf Zustände:** geklickter Ton, eingehende MIDI-Note, erkannter Akkord, Akkordpfad und fixierter Ton. Alle fünf sind per Farbwähler unter „Einstellungen…“ einstellbar und gelten als persönliche Einstellung in allen Projekten.
 - **A3.4 Akkorderkennung:** Dur- und Moll-Dreiklänge aus allen klingenden Tönen (Klicks, fixierte Töne und MIDI-Eingang). Ihr Dreieck wird gefüllt, der Name steht als Text daneben (z. B. „a-Moll“). Bei mehr Tönen werden alle enthaltenen Dreiklänge markiert, z. B. Cmaj7 → C-Dur und e-Moll.
-- **A3.5 Akkordpfad:** Die letzten 8 neu erklungenen Akkorde (geklickt, fixiert oder per MIDI-Eingang) bleiben sichtbar, und ihre Reihenfolge ist ablesbar:
+- **A3.5 Akkordpfad:** Die letzten 8 neu erklungenen Dreiklänge, Zweiklänge und Einzeltöne (geklickt, fixiert, vom Sequencer oder per MIDI-Eingang) bleiben sichtbar, und ihre Reihenfolge ist ablesbar:
+  - Dreiklänge liegen auf ihrem Dreieck, Zweiklänge (Quinte, große oder kleine Terz) auf ihrer Kante, Einzeltöne auf ihrem Knoten. Es zählt immer das Größte, was klingt: Ein Dreiklang kommt als Dreiklang hinein, nicht zusätzlich als Terz. Andere Intervalle haben keine Kante im Tonnetz und kommen als Einzeltöne hinein.
+  - Baut sich ein Akkord auf dem Keyboard Ton für Ton auf oder ab, zählt nur der Akkord, der steht (etwa 60 ms unverändert).
   - Im Tonnetz trägt jedes Pfad-Dreieck eine Nummer (1 = ältester Akkord; derselbe Akkord an derselben Stelle zeigt z. B. „1·3“), Pfeile führen von Akkord zu Akkord. Der zuletzt gespielte Akkord ist weiß umrandet. Pfad-Dreiecke tragen ihre Stufe auch dann, wenn sie leiterfremd sind.
-  - Eine Leiste unter dem Tonnetz zeigt dieselbe Folge als nummerierte Marken mit Akkordsymbol und Stufe, z. B. „1 C I → 2 a vi → 3 F IV → 4 G V“.
+  - Eine Leiste unter dem Tonnetz zeigt dieselbe Folge als nummerierte Marken mit Akkordsymbol und Stufe, z. B. „1 C I → 2 a vi → 3 F IV → 4 G V“. Zweiklänge heißen „A–C“, Einzeltöne „♪C“, beide ohne Stufe.
   - Jeder Akkord liegt an einem bestimmten Dreieck: ein geklicktes Dreieck genau dort, sonst das Dreieck direkt neben dem vorigen Akkord. So hängt der Weg zusammen und bleibt im sichtbaren Bereich.
   - **Tonartwechsel** (von Hand, per Automation oder per „Tonart erkennen“): Der Pfad bleibt erhalten, mit denselben Akkorden in derselben Reihenfolge. Er liegt dort, wo diese Akkorde im neu zentrierten Tonnetz stehen, und die Stufen gelten für die neue Tonart (C – a – F – G ist in C-Dur I – vi – IV – V, in G-Dur IV – ii – ♭VII – I). Liefe er dabei aus dem Bild, wird er als Ganzes an eine gleichwertige Stelle des Gitters verschoben (gleiche Töne, gleiche Form).
   - Der Pfad wird im Projekt gespeichert und übersteht das Schließen des Plugin-Fensters. Aufgezeichnet wird, solange das Fenster offen ist. „Pfad löschen“ setzt ihn zurück.
@@ -108,17 +110,32 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
   - Die Stimmung wird im Projekt gespeichert.
 - **A7.6 Ausrichtung:** Umschaltbar zwischen „Tabulatur“ (hohe Saite oben) und „Spielerblick“ (tiefe Saite oben), dazu „Linkshänder“ (Sattel rechts). Persönliche Einstellung für alle Projekte, wie die Farben.
 
-### A8 Fixieren
+### A8 Fixieren und Sequencer
 
-- **A8.1 Was:** Einzeltöne (Knoten), Zweiklänge (Kanten) und Dreiklänge (Dreiecke) im Tonnetz, außerdem Klaviertasten und Bundstellen lassen sich fixieren. Geste: **Rechtsklick** oder **Umschalt+Klick** (Mac: auch Ctrl-Klick). Dieselbe Geste auf einen schon fixierten Eintrag löst ihn.
-- **A8.2 Reihenfolge:** Fixierte Einträge bilden eine Folge (höchstens 16) in der Reihenfolge des Fixierens. Eine Leiste unter dem Tonnetz zeigt sie als nummerierte Marken (Dreiklang als Akkordsymbol, Einzelton mit Oktave, sonst Tonnamen). Klick auf eine Marke spielt den Eintrag (beim Einprogrammieren), Rechtsklick löst ihn. „Alle lösen“ leert die Folge.
+- **A8.1 Was:** Einzeltöne (Knoten), Zweiklänge (Kanten) und Dreiklänge (Dreiecke) im Tonnetz, außerdem Klaviertasten und Bundstellen lassen sich fixieren. Geste: **Rechtsklick** oder **Umschalt+Klick** (Mac: auch Ctrl-Klick). Im Modus „MIDI senden“ löst dieselbe Geste einen schon fixierten Eintrag wieder.
+- **A8.2 Reihenfolge:** Fixierte Einträge bilden eine Folge (höchstens 32) in der Reihenfolge des Fixierens. Im Modus „MIDI senden“ zeigt eine Leiste unter dem Tonnetz sie als nummerierte Marken (Dreiklang als Akkordsymbol, Einzelton mit Oktave, sonst Tonnamen); Rechtsklick auf eine Marke löst sie, „Alle lösen“ leert die Folge. Beim Einprogrammieren sind es die Schritte des Sequencers (A8.7).
 - **A8.3 Modus, umschaltbar:**
   - **„MIDI senden“** (Standard): Fixieren sendet sofort Note-On; die Töne klingen, bis sie gelöst werden.
-  - **„Einprogrammieren“:** Fixieren ist still, es wird kein MIDI gesendet. ◀ ▶ spielen die Einträge nacheinander (im Kreis): Jeder Eintrag klingt, bis zum nächsten Schritt weitergeschaltet wird; ■ beendet die Wiedergabe.
+  - **„Einprogrammieren“:** Fixieren ist still und füllt die Schritte des Sequencers; der Sequencer erscheint unter der Leiste und spielt sie ab.
   - Wechsel zurück auf „MIDI senden“: Alle fixierten Töne klingen zusammen.
-- **A8.4 Anzeige:** Fixierte Knoten tragen eine Marke in der Farbe „Fixiert“, fixierte Kanten und Dreiecke sind in dieser Farbe nachgezogen, fixierte Tasten haben oben einen Balken, fixierte Bundstellen einen Rand. Der Eintrag, der gerade schrittweise klingt, ist kräftiger hervorgehoben. Klingende fixierte Töne leuchten in der Farbe „Fixiert“.
-- **A8.5 MIDI:** Klick und Fixierung können denselben Ton halten. Er geht nur einmal an und erst aus, wenn keine der beiden Quellen ihn mehr hält; ein Klick auf einen fixierten Ton beendet ihn also nicht.
-- **A8.6 Speichern:** Fixierungen und Modus werden im Projekt gespeichert. Im Modus „MIDI senden“ klingen die fixierten Töne nach dem Öffnen des Projekts wieder.
+- **A8.4 Anzeige:** Fixierte Knoten tragen eine Marke in der Farbe „Fixiert“, fixierte Kanten und Dreiecke sind in dieser Farbe nachgezogen, fixierte Tasten haben oben einen Balken, fixierte Bundstellen einen Rand. Beim Einprogrammieren trägt nur der Schritt diese Marken, der gerade klingt, sonst der markierte bzw. zuletzt eingegebene; alle Schritte zugleich wären bei längeren Folgen unlesbar. Klingende fixierte Töne leuchten in der Farbe „Fixiert“.
+- **A8.5 MIDI:** Klick, Fixierung und Sequencer können denselben Ton halten. Er geht nur einmal an und erst aus, wenn keine dieser Quellen ihn mehr hält; ein Klick auf einen fixierten Ton beendet ihn also nicht.
+- **A8.6 Speichern:** Fixierungen mit Schrittlängen und Pausen sowie der Modus werden im Projekt gespeichert. Im Modus „MIDI senden“ klingen die fixierten Töne nach dem Öffnen des Projekts wieder. Projekte aus Version 1.5 kennen keine Längen; ihre Einträge werden Viertel.
+- **A8.7 Schritte:** Jeder der bis zu 32 Schritte enthält einen Einzelton, einen Zweiklang, einen Dreiklang, beliebige andere Noten oder eine Pause und hat eine **eigene Länge**: 1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 3/4, 1/1 oder 2/1 (3/16, 3/8 und 3/4 sind die punktierten Werte; Triolen gibt es nicht). Ein Feld je Schritt zeigt Namen, Länge und die Töne als Farbstreifen, der umso länger ist, je länger der Schritt dauert. Beim Überfahren nennt ein Hinweis alle Töne.
+- **A8.8 Eingabe:**
+  - Ein Schritt ist immer markiert (weißer Rahmen); dorthin geht die nächste Eingabe, danach rückt die Markierung weiter. Das Feld „+“ hängt hinten an.
+  - **Still:** Rechtsklick oder Umschalt+Klick auf Knoten, Kante, Dreieck, Taste oder Bundstelle. Mit Strg (Mac: Cmd) kommen die Töne zum zuletzt eingegebenen Schritt dazu; so entstehen auch Intervalle und Akkorde, die keine Kante oder kein Dreieck sind.
+  - **„Aufnahme“ im Stehen:** Jeder Klick und jede MIDI-Note füllt den markierten Schritt. Was zusammen gehalten wird, gehört in einen Schritt; beim Loslassen rückt die Markierung weiter.
+  - **„Aufnahme“ im Laufen:** Gespieltes ersetzt den Schritt, der gerade dran ist (roter Rahmen); wer bis zu einem halben Sechzehntel zu früh spielt, trifft schon den nächsten. Ist die Folge leer, legt die Aufnahme acht Pausen als Raster an.
+  - Klick auf ein Feld markiert den Schritt und spielt ihn, solange die Maustaste gedrückt ist. „Pause“ schreibt eine Pause, „Entfernen“ oder Rechtsklick auf das Feld entfernt den Schritt, „Schritte löschen“ leert die Folge.
+  - **„Rückgängig“** nimmt die letzte Änderung an den Schritten zurück, bis zu 32-mal nacheinander: Eingabe, Überschreiben, Pause, Länge, Entfernen, Leeren und Aufgenommenes (je gespielter Einzelton oder Akkord eine Änderung). Die Wiedergabe läuft dabei weiter. Der Verlauf gilt, bis das Projekt geschlossen wird; er wird nicht gespeichert.
+  - Die Aufnahme endet mit dem Modus und mit dem Schließen des Fensters. Gespielt wird auch bei geschlossenem Fenster.
+- **A8.9 Wiedergabe:**
+  - **„Mit DAW“** (Standard an, automatisierbar): Der Sequencer startet, stoppt und springt mit der Wiedergabe der DAW. Seine Stelle ergibt sich aus der Songposition: Schritt 1 liegt auf dem Songanfang, danach läuft die Folge im Kreis. Er ist damit nach jedem Sprung und in jeder Loop an derselben Stelle.
+  - **▶** spielt ihn ohne laufende DAW ab Schritt 1 im Kreis, im Tempo der DAW, in der Standalone-App im eigenen Tempo (30–300 bpm). Startet die DAW, übernimmt sie. **■** hält an.
+  - **|◀ ▶|** spielen die Schritte von Hand; jeder klingt, bis weitergeschaltet wird.
+  - Alle Schritte klingen mit dem Wert des Velocity-Reglers.
+- **A8.10 Platz:** Bleibt dem Tonnetz zu wenig Höhe, gibt die Klaviatur bis zu zwei Fünftel ihrer Höhe ab. Reicht auch das nicht, schließt das Öffnen von Designer oder Griffbrett das jeweils andere.
 
 ### A9 Sprache
 
@@ -146,8 +163,10 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 | `Resources/Sprachen/*.json` | Texte der Oberfläche auf Deutsch und Englisch; Vorlage für weitere Sprachen. |
 | `Source/Settings.h` | Persönliche Einstellungen für alle Projekte: Sprache, Farben, Griffbrett-Ausrichtung. |
 | `Source/ChipRow.h` | Leiste mit nummerierten Marken für Akkordpfad und Fixierungen. |
+| `Source/Sequencer.*` | Die Schritte mit Noten und Länge, ihre Wiedergabe im Takt und die Aufnahme; ohne Oberfläche und ohne Plugin, darum einzeln testbar. |
+| `Source/SequencerPanel.*` | Bedienfeld des Sequencers unter dem Tonnetz. |
 | `Source/ScaleLibrary.*` | Werks- und Benutzer-Skalen: Laden, Speichern, Umbenennen, Löschen, Kategorien, Blättern. |
-| `Source/PluginProcessor.*` | Audio/MIDI-Teil: Parameter, MIDI-Zusammenführung von Klicks und Fixierungen, Akkordpfad, Fixieren, Speichern im Projekt. |
+| `Source/PluginProcessor.*` | Audio/MIDI-Teil: Parameter, MIDI-Zusammenführung von Klicks, Fixierungen und Sequencer, Takt der DAW, Akkordpfad, Speichern im Projekt. |
 | `Source/PluginEditor.*` | Fensteraufbau: Kopfleiste, Designer, Tonnetz, Pfad-und-Fixieren-Leiste, Klaviatur, Einstellungen. |
 | `Source/TonnetzComponent.*` | Zeichnen und Klicken im Tonnetz. |
 | `Source/KeyboardComponent.*` | JUCE-Klaviatur, erweitert um Tonfarben, Namen, Hover und Skalen-Abdunklung. |
@@ -175,6 +194,7 @@ Ein VST3-Plugin, das ein Tonnetz und eine Klaviatur nebeneinander zeigt. Beide s
 | P10 | Akkordpfad tonartfest | Nummern und Pfeile in Spielreihenfolge; nach Tonartwechsel (Hand und Erkennung) dieselben Akkorde, richtig verschoben, Stufen der neuen Tonart; Projekt-Wiederherstellung. |
 | P11 | Fixieren | Knoten, Kanten, Dreiecke, Tasten, Bundstellen; „MIDI senden“ hält, „Einprogrammieren“ ist still und spielt schrittweise; Klick auf fixierten Ton beendet ihn nicht; Projekt-Wiederherstellung. |
 | P12 | Sprachen | Alle Texte aus JSON, Deutsch und Englisch vollständig (Test prüft jeden Schlüssel im Quelltext), eigene Sprachdatei wird geladen, Umschalten ohne Neustart; Windows-Build auf GitHub; Anleitung auf Deutsch und Englisch (`Tonnetz-Manual`) mit Bildern aus den Selbsttests. |
+| P13 | Sequencer | Einzeltöne, Zweiklänge, Dreiklänge und Pausen mit eigener Länge; Note-On und Note-Off auf das Sample genau; Start, Stopp, Sprung und Loop der DAW; ▶ ohne DAW; Aufnahme im Stehen und im Laufen; Rückgängig für jede Art von Änderung; alte Projekte laden; Oberfläche geprüft bis zum kleinsten Fenster. Offen: Test in Ableton. |
 
 Jede Phase wird mit **Was / Womit / Wie / Weshalb** erklärt und als eigener Git-Stand gesichert.
 
@@ -182,8 +202,10 @@ Jede Phase wird mit **Was / Womit / Wie / Weshalb** erklärt und als eigener Git
 
 - **Pelog-Skalen:** ~~ungeprüft~~ – am 13.12.2026 in Live 12 verglichen: Die Tonstufen stimmen überein.
 - **MIDI-Weitergabe in Ableton:** am 13.12.2026 bestätigt – Instrument auf Spur 1, „MIDI From“ auf Spur 2 funktioniert.
-- **Doppelt gespielte Note:** Spielst du denselben Ton gleichzeitig per Klick (oder Fixierung) und per Keyboard, beendet das erste Note-Off beide. MIDI kann die Quellen nicht unterscheiden. Klicks und Fixierungen untereinander stören sich nicht (A8.5).
+- **Doppelt gespielte Note:** Spielst du denselben Ton gleichzeitig per Klick (oder Fixierung) und per Keyboard, beendet das erste Note-Off beide. Dasselbe gilt für einen Ton, den gerade der Sequencer spielt. MIDI kann die Quellen nicht unterscheiden. Klicks, Fixierungen und Sequencer untereinander stören sich nicht (A8.5).
 - **Pfad bei geschlossenem Fenster:** Der Akkordpfad wird nur aufgezeichnet, solange das Plugin-Fenster offen ist; gespeichert bleibt er immer.
+- **Rückgängig** gibt es nur für die Schritte und nur über den Knopf im Plugin; mit Strg+Z der DAW ist es nicht verbunden. Ein Wiederherstellen gibt es nicht.
+- **Projekte aus Version 1.5 im Modus „Einprogrammieren“** spielen ihre Einträge ab jetzt mit, sobald die DAW läuft. Wer das nicht will, schaltet „Mit DAW“ aus.
 - **Installation:** Der Ordner `C:\Program Files\Common Files\VST3` braucht beim ersten Kopieren eventuell einmal Administratorrechte.
 - **Tonart-Erkennung:** braucht einige Takte Noten und unterscheidet nur Dur und Moll.
 - **macOS ohne Beglaubigung:** Die Mac-Dateien sind nur ad hoc signiert, nicht notarisiert. Aus dem Internet geladen, muss die Quarantäne-Kennung entfernt werden (macht `installieren.sh`). Eine Notarisierung bräuchte ein Apple-Entwicklerkonto.

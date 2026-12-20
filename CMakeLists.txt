@@ -29,6 +29,8 @@ set(TONNETZ_SOURCES
     Source/PluginProcessor.cpp
     Source/ScaleDesigner.cpp
     Source/ScaleLibrary.cpp
+    Source/Sequencer.cpp
+    Source/SequencerPanel.cpp
     Source/Strings.cpp
     Source/Theory.cpp
     Source/TonnetzComponent.cpp)

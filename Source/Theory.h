@@ -39,17 +39,26 @@ struct Spelling
 Spelling spell (int root, PcMask relativeMask);
 juce::String noteName (int pitchClass, const Spelling&, bool german);
 
+// Ein Dreiklang oder ein Teil davon, so wie er im Tonnetz liegt: ganzes Dreieck, Terz-Kante, Quint-Kante, ein Knoten.
 struct Triad
 {
+    enum Part { whole, third, fifth, tone };
+
     int root = 0;
-    bool minor = false;
+    bool minor = false;     // bei Quinte und Einzelton immer false
+    Part part = whole;
     bool operator== (const Triad&) const = default;
 };
 
 std::vector<Triad> findTriads (PcMask absoluteActive);   // alle Dur-/Moll-Dreiklänge in der Tonmenge
+// Was die Tonmenge im Tonnetz ergibt: Dreiklänge, sonst Kanten (Quinten, Terzen), sonst einzelne Knoten.
+std::vector<Triad> findShapes (PcMask absoluteActive);
 PcMask triadMask (Triad);
 juce::String chordName (Triad, const Spelling&, bool german);
-juce::String chordSymbol (Triad, const Spelling&, bool german);   // kurz: deutsch "C", "fis"; englisch "C", "F#m"
+// Kurz: deutsch "C", "fis"; englisch "C", "F#m"; Zweiklang "C–G"; Einzelton "♪C"
+juce::String chordSymbol (Triad, const Spelling&, bool german);
+// Beliebige Noten: Dreiklang als Akkordsymbol, Einzelton mit Oktave, sonst alle Tonnamen "C–D–G"
+juce::String describeNotes (const std::vector<int>& notes, const Spelling&, bool german);
 juce::String romanNumeral (Triad, int keyRoot);
 
 // Das Tonnetz als unendliches Gitter: Knoten (a, b) hat die Tonklasse 7a + 4b, C liegt bei (0, 0).
@@ -69,7 +78,7 @@ struct LatticePoint
 };
 
 int fifthIndex (int pitchClass);                // Knoten des Grundtons in der Bildmitte: (fifthIndex, 0), -5 … 6
-LatticePoint latticeCentre (const PathChord&);  // Schwerpunkt des Dreiecks
+LatticePoint latticeCentre (const PathChord&);  // Schwerpunkt des Dreiecks, Mitte der Kante oder der Knoten selbst
 bool inWindow (const PathChord&, int keyRoot);  // ganz im Bereich, den das Tonnetz immer zeigt (5 Reihen, ±5 Knoten)
 // Das Dreieck des Dreiklangs im Fenster um den Grundton, das dem Punkt am nächsten liegt.
 PathChord nearestChord (Triad, int keyRoot, LatticePoint near);
@@ -77,12 +86,24 @@ PathChord nearestChord (Triad, int keyRoot, LatticePoint near);
 // möglichst im Fenster um den Grundton der neuen Tonart liegt. Form und Reihenfolge bleiben erhalten.
 std::vector<PathChord> centrePath (std::vector<PathChord>, int keyRoot);
 
-// Der Akkordpfad: die zuletzt neu erklungenen Dreiklänge in ihrer Reihenfolge, ältester zuerst.
+// Macht aus dem, was gerade klingt, Einträge für den Akkordpfad. Akkorde vom Keyboard bauen sich Ton für Ton auf und
+// ab; ihre Zwischenstufen sollen nicht als eigene Zweiklänge oder Einzeltöne im Pfad landen.
+struct PathInput
+{
+    // Läuft bei jeder Abfrage der Oberfläche. noteOns zählt alle Anschläge, atOnce: die Töne kamen gemeinsam (Mausklick).
+    const std::vector<Triad>& update (PcMask active, unsigned noteOns, bool atOnce);
+
+    std::vector<Triad> shapes;
+    PcMask observed = 0, settled = 0;
+    unsigned settledNoteOns = 0;
+};
+
+// Der Akkordpfad: die zuletzt neu erklungenen Dreiklänge, Zweiklänge und Einzeltöne, ältester zuerst.
 struct ChordPath
 {
     static constexpr size_t maxLength = 8;
 
-    // Neu hinzugekommene Dreiklänge anhängen. hints: Dreiecke, die gerade im Tonnetz gedrückt sind; sie werden
+    // Neu hinzugekommene Einträge anhängen. hints: was gerade im Tonnetz gedrückt ist; es wird
     // genau dort eingetragen. Andere Akkorde kommen ins nächstgelegene Dreieck neben dem vorigen.
     // Nach einem Tonartwechsel wird der Pfad neu zentriert. true = der Pfad hat sich geändert.
     bool update (const std::vector<Triad>& sounding, const std::vector<PathChord>& hints, int keyRoot);

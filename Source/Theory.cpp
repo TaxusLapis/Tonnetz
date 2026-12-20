@@ -234,9 +234,29 @@ std::vector<Triad> findTriads (PcMask active)
     return result;
 }
 
+std::vector<Triad> findShapes (PcMask active)
+{
+    auto result = findTriads (active);
+    if (result.empty())
+        for (int r = 0; r < 12; ++r)
+            for (const auto& edge : { Triad { r, false, Triad::fifth }, Triad { r, false, Triad::third }, Triad { r, true, Triad::third } })
+                if ((active & triadMask (edge)) == triadMask (edge))
+                    result.push_back (edge);
+    if (result.empty())
+        for (int r = 0; r < 12; ++r)
+            if (has (active, r))
+                result.push_back ({ r, false, Triad::tone });
+    return result;
+}
+
 PcMask triadMask (Triad t)
 {
-    return (1 << pc (t.root)) | (1 << pc (t.root + (t.minor ? 3 : 4))) | (1 << pc (t.root + 7));
+    PcMask mask = 1 << pc (t.root);
+    if (t.part == Triad::whole || t.part == Triad::third)
+        mask |= 1 << pc (t.root + (t.minor ? 3 : 4));
+    if (t.part == Triad::whole || t.part == Triad::fifth)
+        mask |= 1 << pc (t.root + 7);
+    return mask;
 }
 
 juce::String chordName (Triad t, const Spelling& s, bool german)
@@ -250,9 +270,29 @@ juce::String chordName (Triad t, const Spelling& s, bool german)
 juce::String chordSymbol (Triad t, const Spelling& s, bool german)
 {
     const auto root = noteName (t.root, s, german);
+    if (t.part == Triad::tone)
+        return utf8 ("\xe2\x99\xaa") + root;   // ♪ unterscheidet den Einzelton C vom Dreiklang C
+    if (t.part != Triad::whole)
+        return root + utf8 ("\xe2\x80\x93") + noteName (t.root + (t.part == Triad::fifth ? 7 : t.minor ? 3 : 4), s, german);
     if (german)
         return t.minor ? root.toLowerCase() : root;
     return t.minor ? root + "m" : root;
+}
+
+juce::String describeNotes (const std::vector<int>& notes, const Spelling& s, bool german)
+{
+    PcMask mask = 0;
+    for (const int n : notes)
+        mask |= 1 << pc (n);
+    if (notes.size() == 3)
+        if (const auto triads = findTriads (mask); triads.size() == 1 && triadMask (triads[0]) == mask)
+            return chordSymbol (triads[0], s, german);
+    if (notes.size() == 1)
+        return noteNameWithOctave (notes[0], s, german);
+    juce::StringArray names;
+    for (const int n : notes)
+        names.add (noteName (n, s, german));
+    return names.joinIntoString (utf8 ("\xe2\x80\x93"));
 }
 
 juce::String romanNumeral (Triad t, int keyRoot)
@@ -267,11 +307,15 @@ namespace
 {
 const double latticeRowHeight = std::sqrt (3.0) * 0.5;
 
-std::array<std::pair<int, int>, 3> cornersOf (const PathChord& c)
+std::vector<std::pair<int, int>> cornersOf (const PathChord& c)
 {
-    if (c.triad.minor)
-        return { { { c.a, c.b }, { c.a + 1, c.b }, { c.a + 1, c.b - 1 } } };
-    return { { { c.a, c.b }, { c.a + 1, c.b }, { c.a, c.b + 1 } } };
+    const auto part = c.triad.part;
+    std::vector<std::pair<int, int>> corners { { c.a, c.b } };
+    if (part == Triad::whole || part == Triad::fifth)
+        corners.push_back ({ c.a + 1, c.b });
+    if (part == Triad::whole || part == Triad::third)
+        corners.push_back (c.triad.minor ? std::pair (c.a + 1, c.b - 1) : std::pair (c.a, c.b + 1));
+    return corners;
 }
 
 double distance (LatticePoint p, LatticePoint q)
@@ -288,7 +332,14 @@ int fifthIndex (int pitchClass)
 
 LatticePoint latticeCentre (const PathChord& c)
 {
-    return { (double) c.a + (double) c.b * 0.5 + 0.5, ((double) c.b + (c.triad.minor ? -1.0 : 1.0) / 3.0) * latticeRowHeight };
+    const auto corners = cornersOf (c);
+    LatticePoint centre;
+    for (const auto& [a, b] : corners)
+    {
+        centre.x += ((double) a + (double) b * 0.5) / (double) corners.size();
+        centre.y += (double) b * latticeRowHeight / (double) corners.size();
+    }
+    return centre;
 }
 
 bool inWindow (const PathChord& c, int keyRoot)
@@ -363,6 +414,21 @@ std::vector<PathChord> centrePath (std::vector<PathChord> chords, int keyRoot)
         c.b += bestShift.second;
     }
     return chords;
+}
+
+const std::vector<Triad>& PathInput::update (PcMask active, unsigned noteOns, bool atOnce)
+{
+    const bool steady = active == observed || atOnce;   // zwei Abfragen lang unverändert: der Akkord steht
+    observed = active;
+    if (steady)
+    {
+        // Nur losgelassen und nichts neu angeschlagen: Der Rest eines Akkords ist kein neuer Eintrag.
+        if (active == 0 || (active & ~settled) != 0 || noteOns != settledNoteOns)
+            shapes = findShapes (active);
+        settled = active;
+        settledNoteOns = noteOns;
+    }
+    return shapes;
 }
 
 bool ChordPath::update (const std::vector<Triad>& sounding, const std::vector<PathChord>& hints, int keyRoot)

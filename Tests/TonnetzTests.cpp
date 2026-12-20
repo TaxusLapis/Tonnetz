@@ -5,6 +5,7 @@
 #include "../Source/ScaleLibrary.h"
 #include "../Source/PluginProcessor.h"
 #include "../Source/PluginEditor.h"
+#include "../Source/SequencerPanel.h"
 #include "../Source/Strings.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -188,6 +189,48 @@ void testChordPath()
         CHECK (inWindow (c, 0));   // auch ein langer Quintenzirkel läuft nicht aus dem Bild
 }
 
+// Zweiklänge und Einzeltöne: Erkennung, Namen und Lage im Gitter, und was davon im Akkordpfad landet
+void testShapes()
+{
+    using namespace theory;
+    const auto mask = [] (std::initializer_list<int> pcs) { PcMask m = 0; for (const int p : pcs) m |= 1 << p; return m; };
+    const auto s = spell (0, factoryScales()[0].mask);
+
+    CHECK ((findShapes (mask ({ 0, 4, 7 })) == std::vector<Triad> { { 0, false } }));                       // Dreiklang geht vor
+    CHECK ((findShapes (mask ({ 0, 7 })) == std::vector<Triad> { { 0, false, Triad::fifth } }));
+    CHECK ((findShapes (mask ({ 5, 0 })) == std::vector<Triad> { { 5, false, Triad::fifth } }));            // Quarte = Quinte von unten
+    CHECK ((findShapes (mask ({ 0, 4 })) == std::vector<Triad> { { 0, false, Triad::third } }));
+    CHECK ((findShapes (mask ({ 9, 0 })) == std::vector<Triad> { { 9, true, Triad::third } }));
+    CHECK ((findShapes (mask ({ 0, 2 })) == std::vector<Triad> { { 0, false, Triad::tone }, { 2, false, Triad::tone } }));   // keine Kante
+    CHECK (findShapes (0).empty());
+
+    CHECK (chordSymbol ({ 0, false, Triad::tone }, s, true) == utf8 ("♪C") && chordSymbol ({ 0, false, Triad::fifth }, s, true) == utf8 ("C–G"));
+    CHECK (chordSymbol ({ 9, true, Triad::third }, s, true) == utf8 ("A–C") && chordSymbol ({ 9, true }, s, true) == "a");
+    CHECK (describeNotes ({ 60, 64, 67 }, s, true) == "C" && describeNotes ({ 60 }, s, true) == "C3" && describeNotes ({ 60, 62 }, s, true) == utf8 ("C–D"));
+
+    for (int root = 0; root < 12; ++root)   // auch Kanten und Knoten finden ihren Platz im sichtbaren Fenster
+        for (const auto& t : { Triad { 4, false, Triad::fifth }, Triad { 4, false, Triad::third }, Triad { 4, true, Triad::third }, Triad { 4, false, Triad::tone } })
+        {
+            const auto c = nearestChord (t, root, { (double) fifthIndex (root), 0.0 });
+            CHECK (c.triad == t && pc (7 * c.a + 4 * c.b) == 4 && inWindow (c, root));
+        }
+    const auto edge = latticeCentre ({ { 0, false, Triad::fifth }, 0, 0 }), node = latticeCentre ({ { 0, false, Triad::tone }, 2, 0 });
+    CHECK (juce::exactlyEqual (edge.x, 0.5) && juce::exactlyEqual (edge.y, 0.0) && juce::exactlyEqual (node.x, 2.0));
+
+    // Ein Akkord vom Keyboard baut sich Ton für Ton auf und ab: nur der fertige Akkord zählt
+    PathInput input;
+    CHECK (input.update (mask ({ 0 }), 1, false).empty());
+    CHECK (input.update (mask ({ 0, 4 }), 2, false).empty());
+    CHECK (input.update (mask ({ 0, 4, 7 }), 3, false).empty());
+    const std::vector<Triad> c { { 0, false } };
+    CHECK (input.update (mask ({ 0, 4, 7 }), 3, false) == c);
+    for (int i = 0; i < 3; ++i)
+        CHECK (input.update (mask ({ 0, 4 }), 3, false) == c);   // nur losgelassen: C–E ist kein neuer Eintrag
+    input.update (0, 3, false);
+    CHECK (input.update (0, 3, false).empty());
+    CHECK ((input.update (mask ({ 7 }), 4, true) == std::vector<Triad> { { 7, false, Triad::tone } }));   // Mausklick zählt sofort
+}
+
 std::set<juce::String> placeholders (const juce::String& text)
 {
     std::set<juce::String> result;
@@ -212,7 +255,7 @@ void testLanguages()
     }
 
     // Jeder Schlüssel, den der Quelltext abruft, steht in beiden Sprachen
-    const std::regex used (R"re("((?:header|tonnetz|keyboard|path|pins|strip|mode|names|settings|colour|designer|dialog|scale|category|library|fretboard|param)\.[A-Za-z]+)")re");
+    const std::regex used (R"re("((?:header|tonnetz|keyboard|path|pins|strip|mode|names|settings|colour|designer|dialog|scale|category|library|fretboard|param|sequencer)\.[A-Za-z]+)")re");
     int found = 0;
     for (const auto& file : juce::File (TONNETZ_SOURCE_DIR).getChildFile ("Source").findChildFiles (juce::File::findFiles, false, "*.cpp;*.h"))
     {
@@ -390,7 +433,7 @@ void testPins()
 
     CHECK (proc.pinsSendMidi() && proc.pins().empty() && proc.pinStep() < 0);
 
-    proc.togglePin ({ 64, 60, 67, 60 });   // Dreieck C-Dur; doppelte Noten zählen einmal
+    proc.pin ({ 64, 60, 67, 60 });   // Dreieck C-Dur; doppelte Noten zählen einmal
     CHECK ((proc.pins() == Pins { { 60, 64, 67 } }));
     run();
     CHECK (on ({ 60, 64, 67 }));
@@ -407,8 +450,8 @@ void testPins()
     proc.setPinsSendMidi (false);
     run();
     CHECK (off ({ 60, 64, 67 }));
-    proc.togglePin ({ 62 });
-    proc.togglePin ({ 69, 65 });
+    proc.pin ({ 62 });
+    proc.pin ({ 69, 65 });
     run();
     CHECK (midi.isEmpty() && proc.pins().size() == 3);
 
@@ -440,7 +483,7 @@ void testPins()
     proc.stepPins (1);   // Schritte gibt es nur beim Einprogrammieren
     CHECK (proc.pinStep() < 0);
 
-    proc.togglePin ({ 62 });   // noch einmal fixieren = lösen
+    proc.pin ({ 62 });   // noch einmal fixieren = lösen
     run();
     CHECK (off ({ 62 }) && (proc.pins() == Pins { { 60, 64, 67 }, { 65, 69 } }));
     proc.removePin (0);
@@ -448,7 +491,7 @@ void testPins()
     CHECK (off ({ 60, 64, 67 }) && (proc.pins() == Pins { { 65, 69 } }));
 
     // Fixierungen und Modus reisen im Projekt mit; "MIDI senden" klingt nach dem Laden wieder
-    proc.togglePin ({ 48 });
+    proc.pin ({ 48 });
     juce::MemoryBlock saved;
     proc.getStateInformation (saved);
     TonnetzProcessor restored;
@@ -466,9 +509,418 @@ void testPins()
     run();
     CHECK (off ({ 48, 65, 69 }) && proc.pins().empty());
 
-    for (int i = 0; i < 20; ++i)   // höchstens 16 Einträge
-        proc.togglePin ({ 40 + i });
-    CHECK (proc.pins().size() == TonnetzProcessor::maxPins);
+    for (int i = 0; i < 40; ++i)   // höchstens 32 Einträge
+        proc.pin ({ 40 + i });
+    CHECK (proc.pins().size() == (size_t) Sequencer::maxSteps);
+}
+
+// Der Sequencer allein, mit einem Sechzehntel je 1000 Samples. events: "+60@4000" = Note 60 an bei Sample 4000
+struct SequencerRun
+{
+    Sequencer seq;
+    juce::StringArray events;
+    int time = 0;
+
+    void block (std::optional<double> host, int samples, const juce::MidiBuffer& played = {}, bool enabled = true)
+    {
+        juce::MidiBuffer out;
+        seq.process (played, out, samples, { host, 0.001 }, 0.8f, enabled);
+        for (const auto event : out)
+        {
+            const auto m = event.getMessage();
+            events.add ((m.isNoteOn() ? "+" : "-") + juce::String (m.getNoteNumber()) + "@" + juce::String (time + event.samplePosition));
+        }
+        time += samples;
+    }
+
+    void play (double from, int samples)   // DAW läuft ab `from` (Sechzehntel), in Blöcken zu 300 Samples
+    {
+        for (int done = 0; done < samples; done += 300)
+            block (from + done * 0.001, juce::jmin (300, samples - done));
+    }
+
+    juce::String take()
+    {
+        const auto text = events.joinIntoString (" ");
+        events.clear();
+        time = 0;
+        return text;
+    }
+};
+
+juce::MidiBuffer notesOn (std::initializer_list<int> notes, int sample = 0)
+{
+    juce::MidiBuffer b;
+    for (const int n : notes)
+        b.addEvent (juce::MidiMessage::noteOn (1, n, (juce::uint8) 100), sample);
+    return b;
+}
+
+juce::MidiBuffer notesOff (std::initializer_list<int> notes)
+{
+    juce::MidiBuffer b;
+    for (const int n : notes)
+        b.addEvent (juce::MidiMessage::noteOff (1, n), 0);
+    return b;
+}
+
+void testSequencerPlayback()
+{
+    SequencerRun run;
+    auto& seq = run.seq;
+    run.play (0.0, 900);
+    CHECK (run.take().isEmpty() && seq.state().playing < 0);   // ohne Schritte bleibt es still
+
+    // Dreiklang (Viertel), Einzelton (Achtel), Pause (Sechzehntel), Zweiklang (Sechzehntel) = 8 Sechzehntel
+    seq.load ({ { toNoteSet ({ 60, 64, 67 }), 4 }, { toNoteSet ({ 62 }), 2 }, { {}, 1 }, { toNoteSet ({ 65, 69 }), 1 } });
+    run.play (0.0, 8100);
+    CHECK (run.take() == "+60@0 +64@0 +67@0 -60@4000 -64@4000 -67@4000 +62@4000 -62@6000 +65@7000 +69@7000 -65@8000 -69@8000 +60@8000 +64@8000 +67@8000");
+    CHECK (seq.state().playing == 0 && toNotes (seq.state().sounding) == std::vector<int> ({ 60, 64, 67 }));
+    run.block ({}, 300);   // DAW hält an
+    CHECK (run.take() == "-60@0 -64@0 -67@0" && seq.state().playing < 0);
+
+    // Start mitten im Schritt, Sprung in der Zeitleiste, Sprung um ganze Durchläufe (Loop der DAW)
+    run.play (4.5, 300);
+    CHECK (run.take() == "+62@0");
+    run.play (6.5, 300);
+    CHECK (run.take() == "-62@0" && seq.state().playing == 2);
+    run.play (17.0, 300);
+    CHECK (run.take() == "+60@0 +64@0 +67@0");
+    run.play (1.3, 300);
+    CHECK (run.take().isEmpty());                                 // 16 Sechzehntel früher: derselbe Schritt klingt einfach weiter
+    run.play (-1.0, 1200);
+    CHECK (run.take() == "-60@0 -64@0 -67@0 +65@0 +69@0 -65@1000 -69@1000 +60@1000 +64@1000 +67@1000");   // Vorzähler vor Takt 1
+    run.block ({}, 300);
+    run.take();
+
+    // Derselbe Ton in zwei Schritten wird neu angeschlagen; Änderungen während der Wiedergabe gelten sofort
+    seq.load ({ { toNoteSet ({ 60 }), 1 }, { toNoteSet ({ 60 }), 1 } });
+    run.play (0.0, 1500);
+    CHECK (run.take() == "+60@0 -60@1000 +60@1000");
+    seq.load ({});
+    run.play (1.5, 300);
+    CHECK (run.take() == "-60@0" && seq.state().playing < 0);
+
+    // Ohne DAW: ab Schritt 1 und im Kreis; die DAW übernimmt, hält sie an, steht auch die Folge
+    seq.load ({ { toNoteSet ({ 60 }), 1 }, { toNoteSet ({ 62 }), 1 } });
+    seq.started = true;
+    for (int i = 0; i < 7; ++i)
+        run.block ({}, 300);
+    CHECK (run.take() == "+60@0 -60@1000 +62@1000 -62@2000 +60@2000");
+    run.play (1.0, 300);
+    run.take();
+    run.block ({}, 300);
+    CHECK (run.take() == "-62@0" && ! seq.started);
+    seq.started = true;
+    run.block ({}, 300, {}, false);   // "MIDI senden": der Sequencer schweigt
+    CHECK (run.take().isEmpty());
+}
+
+void testSequencerInput()
+{
+    const auto steps = [] (const Sequencer& seq)
+    {
+        std::vector<std::vector<int>> result;
+        const auto s = seq.state();
+        for (int i = 0; i < s.count; ++i)
+            result.push_back (toNotes (s.steps[(size_t) i].notes));
+        return result;
+    };
+    using Steps = std::vector<std::vector<int>>;
+
+    // Aufnahme im Stehen: was zusammen gehalten wird, ist ein Schritt; beim Loslassen rückt die Markierung weiter
+    SequencerRun run;
+    auto& seq = run.seq;
+    run.block ({}, 300, notesOn ({ 60 }));
+    CHECK (steps (seq).empty());             // ohne Aufnahme bleibt Gespieltes folgenlos
+    run.block ({}, 300, notesOff ({ 60 }));
+    seq.recording = true;
+    run.block ({}, 300, notesOn ({ 60 }));   // Einzelton
+    run.block ({}, 300, notesOff ({ 60 }));
+    run.block ({}, 300, notesOn ({ 57 }));   // Zweiklang, Ton für Ton gegriffen
+    run.block ({}, 300, notesOn ({ 64 }));
+    run.block ({}, 300, notesOff ({ 57 }));
+    CHECK (seq.state().cursor == 1);
+    run.block ({}, 300, notesOff ({ 64 }));
+    run.block ({}, 300, notesOn ({ 60, 64, 67 }));
+    run.block ({}, 300, notesOff ({ 60, 64, 67 }));
+    CHECK ((steps (seq) == Steps { { 60 }, { 57, 64 }, { 60, 64, 67 } }) && seq.state().cursor == 3 && seq.recorded.exchange (false));
+
+    seq.select (0);                          // markierten Schritt ersetzen, Länge bleibt
+    seq.setLength (8);
+    run.block ({}, 300, notesOn ({ 72 }));
+    run.block ({}, 300, notesOff ({ 72 }));
+    CHECK (steps (seq)[0] == std::vector<int> { 72 } && seq.state().steps[0].length == 8 && seq.state().cursor == 1);
+    run.take();
+
+    // Aufnahme im Laufen: der Schritt, der gerade dran ist; kurz vor dem nächsten schon dieser, auch über das Ende hinweg
+    seq.load ({ { {}, 4 }, { {}, 4 }, { {}, 4 }, { {}, 4 } });
+    const auto hit = [&run] (double position, int note)
+    {
+        run.block (position, 100, notesOn ({ note }));
+        run.block (position + 0.1, 100, notesOff ({ note }));
+    };
+    hit (4.2, 60);
+    hit (7.7, 62);
+    hit (15.7, 64);
+    CHECK ((steps (seq) == Steps { { 64 }, { 60 }, { 62 }, {} }));
+    hit (4.2, 65);                           // neuer Anschlag ersetzt
+    CHECK (steps (seq)[1] == std::vector<int> { 65 });
+
+    SequencerRun empty;                      // leere Folge: acht Pausen als Raster, damit es etwas zum Füllen gibt
+    empty.seq.recording = true;
+    empty.block (0.0, 100);
+    CHECK (empty.seq.state().count == 8);
+    empty.block (9.0, 100, notesOn ({ 60 }));
+    CHECK (steps (empty.seq)[2] == std::vector<int> { 60 });
+
+    // Eingabe von Hand: Pause, Noten ergänzen, Länge vererben, entfernen, volle Folge
+    Sequencer s;
+    s.addToLast (toNoteSet ({ 60 }));        // noch nichts da: wird der erste Schritt
+    s.addToLast (toNoteSet ({ 62 }));
+    s.enter ({});
+    CHECK ((steps (s) == Steps { { 60, 62 }, {} }));
+    s.setLength (2);
+    s.enter (toNoteSet ({ 65 }));
+    s.enter (toNoteSet ({ 67 }));
+    CHECK (s.state().steps[1].length == 4 && s.state().steps[2].length == 2 && s.state().steps[3].length == 2 && s.state().steps[4].length == 2);
+    s.remove (0);
+    CHECK ((steps (s) == Steps { {}, { 65 }, { 67 } }) && s.state().cursor == 3);
+    s.remove (7);
+    s.setLength (99);
+    CHECK (s.state().count == 3 && s.state().steps[3].length == Sequencer::maxLength);
+    for (int i = 0; i < 40; ++i)
+        s.enter (toNoteSet ({ 40 + i }));
+    CHECK (s.state().count == Sequencer::maxSteps && steps (s)[31] == std::vector<int> { 68 });   // voll: nichts wird überschrieben
+    s.select (5);
+    s.enter (toNoteSet ({ 100 }));
+    CHECK (steps (s)[5] == std::vector<int> { 100 } && s.state().count == Sequencer::maxSteps);
+}
+
+void setChoice (TonnetzProcessor& proc, const char* id, int index)
+{
+    auto* p = proc.apvts.getParameter (id);
+    p->setValueNotifyingHost (p->convertTo0to1 ((float) index));
+}
+
+// Rückgängig: jede Art von Änderung einzeln, auch Aufgenommenes und das Leeren der Folge
+void testSequencerUndo()
+{
+    SequencerRun run;
+    auto& seq = run.seq;
+    const auto same = [] (const Sequencer::State& a, const Sequencer::State& b)
+    {
+        return a.steps == b.steps && a.count == b.count && a.cursor == b.cursor;
+    };
+    CHECK (! seq.canUndo());
+    seq.undo();   // ohne Verlauf passiert nichts
+    CHECK (seq.state().count == 0);
+
+    std::vector<Sequencer::State> stages { seq.state() };   // der Stand vor jeder Änderung
+    const auto change = [&] (auto&& edit) { edit(); stages.push_back (seq.state()); };
+    change ([&] { seq.enter (toNoteSet ({ 60 })); });
+    change ([&] { seq.enter (toNoteSet ({ 62, 65 })); });
+    change ([&] { seq.addToLast (toNoteSet ({ 69 })); });
+    change ([&] { seq.enter ({}); });
+    seq.select (0);
+    stages.back() = seq.state();                             // Markieren und Abspielen sind keine Änderung …
+    change ([&] { seq.setLength (8); });
+    change ([&] { seq.enter (toNoteSet ({ 72 })); });        // … überschreibt Schritt 1
+    change ([&] { seq.remove (1); });
+    change ([&] { seq.clear(); });
+    CHECK (seq.state().count == 0);
+    for (size_t i = stages.size() - 1; i-- > 0;)
+    {
+        CHECK (seq.canUndo());
+        seq.undo();
+        CHECK (same (seq.state(), stages[i]));
+    }
+    CHECK (! seq.canUndo());
+
+    // Was nichts ändert, kommt nicht in den Verlauf
+    seq.remove (3);
+    seq.clear();
+    seq.setLength (2);                                       // nur die Länge für den nächsten neuen Schritt
+    CHECK (! seq.canUndo());
+
+    // Aufnahme: ein Akkord ist eine Änderung, auch wenn seine Töne nacheinander kommen
+    seq.recording = true;
+    run.block ({}, 300, notesOn ({ 60 }));
+    run.block ({}, 300, notesOff ({ 60 }));
+    run.block ({}, 300, notesOn ({ 64 }));
+    run.block ({}, 300, notesOn ({ 67 }));
+    CHECK (seq.state().count == 2);
+    seq.undo();                                              // noch während die Tasten unten sind
+    CHECK (seq.state().count == 1 && seq.state().cursor == 1);
+    run.block ({}, 300, notesOff ({ 64, 67 }));
+    CHECK (seq.state().count == 1 && seq.state().cursor == 1);
+    seq.undo();
+    CHECK (seq.state().count == 0 && ! seq.canUndo());
+
+    // Im Laufen: der überschriebene Schritt kommt zurück. Das Raster einer leeren Folge zählt nicht als Änderung,
+    // sonst legte die laufende Aufnahme es nach jedem Rückgängig sofort wieder an
+    run.block (0.0, 100);
+    CHECK (seq.state().count == 8 && ! seq.canUndo());
+    run.block (4.2, 100, notesOn ({ 60 }));                  // das Raster hat Achtel (Länge 2 von oben): Schritt 3
+    run.block (4.3, 100, notesOff ({ 60 }));
+    CHECK (seq.state().steps[2].notes == toNoteSet ({ 60 }) && seq.canUndo());
+    seq.undo();
+    CHECK (seq.state().count == 8 && seq.state().steps[2].notes.none() && ! seq.canUndo());
+    run.take();
+    run.play (4.4, 2000);
+    CHECK (run.take() == "-60@1600");                        // was schon klingt, klingt bis zum Ende seines Schritts
+    seq.recording = false;
+
+    // Der Sequencer läuft beim Rückgängig weiter
+    seq.load ({ { toNoteSet ({ 60 }), 4 }, { toNoteSet ({ 62 }), 4 } });
+    run.play (0.0, 300);
+    run.take();
+    seq.clear();
+    run.play (0.3, 300);
+    CHECK (run.take() == "-60@0" && seq.state().playing < 0);
+    seq.undo();
+    run.play (0.6, 300);
+    CHECK (run.take() == "+60@0" && seq.state().playing == 0);
+
+    // Der Verlauf hat eine Grenze, und ein geladenes Projekt beginnt ohne ihn
+    seq.load ({});
+    CHECK (! seq.canUndo());
+    for (int i = 0; i < Sequencer::maxUndo + 5; ++i)
+    {
+        seq.select (0);
+        seq.enter (toNoteSet ({ i }));
+    }
+    int undone = 0;
+    for (; seq.canUndo(); ++undone)
+        seq.undo();
+    CHECK (undone == Sequencer::maxUndo && toNotes (seq.state().steps[0].notes) == std::vector<int> { 4 });
+}
+
+// Eine DAW zum Testen: Position in Vierteln, Tempo, läuft oder steht
+struct FakePlayHead final : juce::AudioPlayHead
+{
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo info;
+        info.setBpm (bpm);
+        info.setPpqPosition (quarters);
+        info.setIsPlaying (playing);
+        return info;
+    }
+
+    double bpm = 120.0, quarters = 0.0;
+    bool playing = false;
+};
+
+// Der Sequencer im Plugin: mit der DAW, von allein, zusammen mit Klicks, gespeichert im Projekt
+void testProcessorSequencer()
+{
+    TonnetzProcessor proc;
+    FakePlayHead daw;
+    proc.setPlayHead (&daw);
+    proc.setPlayConfigDetails (0, 2, 48000.0, 480);
+    juce::AudioBuffer<float> audio (2, 480);   // 10 ms; bei 120 bpm sind das 0,02 Viertel
+    juce::MidiBuffer midi;
+    const auto run = [&] (juce::MidiBuffer in = {})
+    {
+        midi = in;
+        proc.processBlock (audio, midi);
+        if (daw.playing)
+            daw.quarters += 0.02;
+    };
+
+    proc.setPinsSendMidi (false);
+    proc.pin ({ 60 });             // Einzelton, Zweiklang, Pause, Dreiklang
+    proc.pin ({ 60, 67 });
+    proc.enterRest();
+    proc.pin ({ 60, 64, 67 });
+    proc.pin ({ 62, 69 }, true);   // ergänzt den letzten Schritt
+    CHECK ((proc.pins() == std::vector<std::vector<int>> { { 60 }, { 60, 67 }, {}, { 60, 62, 64, 67, 69 } }));
+    proc.pin ({ 60 });             // derselbe Ton noch einmal ist ein neuer Schritt, kein Lösen
+    CHECK (proc.pins().size() == 5);
+    proc.removePin (4);
+    run();
+    CHECK (midi.isEmpty());
+
+    daw.playing = true;
+    run();
+    CHECK (containsNote (midi, true, 60) && proc.sequencer.state().playing == 0);
+    proc.clickState.noteOn (1, 60, 0.8f);    // Klick auf einen Ton, den der Sequencer hält: kein zweites Note-On …
+    run();
+    CHECK (midi.isEmpty());
+    daw.quarters = 1.0;                      // … und der Wechsel des Schritts beendet den geklickten Ton nicht
+    run();
+    CHECK (containsNote (midi, true, 67) && ! containsNote (midi, false, 60));
+    proc.clickState.noteOff (1, 60, 0.0f);
+    daw.quarters = 2.5;                      // Pause
+    run();
+    CHECK (containsNote (midi, false, 60) && containsNote (midi, false, 67) && proc.sequencer.state().sounding.none());
+
+    setChoice (proc, "sequencerSync", 0);    // ohne "Mit DAW" läuft er nur über ▶, im Tempo der DAW
+    run();
+    CHECK (proc.sequencer.state().playing < 0);
+    proc.startSequencer();
+    daw.bpm = 240.0;
+    for (int i = 0; i < 26; ++i)             // 250 ms = ein Viertel bei 240 bpm
+        run();
+    CHECK (proc.sequencer.state().playing == 1);
+    proc.stopPins();
+    run();
+    CHECK (containsNote (midi, false, 67) && proc.sequencer.state().playing < 0);
+
+    // Aufnahme vom MIDI-Eingang; die gespielten Noten laufen dabei wie immer durch
+    proc.sequencer.recording = true;
+    proc.sequencer.select (0);
+    run (notesOn ({ 50, 57 }));
+    CHECK (containsNote (midi, true, 50));
+    run (notesOff ({ 50, 57 }));
+    CHECK (proc.pins()[0] == std::vector<int> ({ 50, 57 }));
+    proc.setPinsSendMidi (true);             // Wechsel des Modus beendet die Aufnahme
+    CHECK (! proc.sequencer.recording);
+    proc.setPinsSendMidi (false);
+
+    // Rückgängig: der von Hand gespielte Schritt endet, die gelöschten Schritte sind wieder da
+    const auto beforeClear = proc.pins();
+    proc.playPinStep (0);
+    proc.removePin (1);
+    proc.undoStep();
+    CHECK (proc.pins() == beforeClear && proc.pinStep() < 0 && ! proc.pinState.isNoteOn (1, 50));
+    proc.clearPins();
+    CHECK (proc.pins().empty());
+    proc.undoStep();
+    CHECK (proc.pins() == beforeClear);
+
+    // Längen und Pausen reisen im Projekt mit; Projekte aus v1.5 kennen keine Länge und bekommen Viertel
+    proc.sequencer.select (1);
+    proc.setStepLength (12);
+    juce::MemoryBlock saved;
+    proc.getStateInformation (saved);
+    TonnetzProcessor restored;
+    restored.setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (! restored.sequencer.canUndo());
+    const auto before = proc.sequencer.state(), after = restored.sequencer.state();
+    CHECK (after.count == 4 && after.cursor == 4 && after.steps[1] == before.steps[1] && after.steps[1].length == 12 && after.steps[2].notes.none());
+    auto xml = juce::AudioProcessor::getXmlFromBinary (saved.getData(), (int) saved.getSize());
+    auto* pinned = xml != nullptr ? xml->getChildByName ("Pins") : nullptr;
+    CHECK (pinned != nullptr);
+    if (pinned != nullptr)
+    {
+        for (auto* entry : pinned->getChildIterator())
+            entry->removeAttribute ("length");
+        juce::MemoryBlock old;
+        juce::AudioProcessor::copyXmlToBinary (*xml, old);
+        restored.setStateInformation (old.getData(), (int) old.getSize());
+        CHECK (restored.pins() == proc.pins() && restored.sequencer.state().steps[1].length == 4);
+    }
+
+    // Der Akkordpfad merkt sich Einzeltöne und Zweiklänge, auch über das Speichern hinweg
+    const theory::PathChord tone { { 2, false, theory::Triad::tone }, 2, 0 };
+    proc.trackChordPath (1 << 2, { tone });
+    CHECK (proc.chordPath().back() == tone);
+    proc.getStateInformation (saved);
+    restored.setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (restored.chordPath() == proc.chordPath());
+    proc.setPlayHead (nullptr);
 }
 
 // Der Akkordpfad liegt im Prozessor: Er übersteht das Schließen des Fensters, Projekt-Speichern und Tonartwechsel.
@@ -525,12 +977,6 @@ void snapshot (juce::Component& c, const juce::File& file)
     file.deleteFile();
     juce::FileOutputStream out (file);
     CHECK (juce::PNGImageFormat().writeImageToStream (image, out));
-}
-
-void setChoice (TonnetzProcessor& proc, const char* id, int index)
-{
-    auto* p = proc.apvts.getParameter (id);
-    p->setValueNotifyingHost (p->convertTo0to1 ((float) index));
 }
 
 template <typename T>
@@ -629,6 +1075,15 @@ void testTonnetzClicks()
     CHECK (chords.size() == 1 && (chords[0] == theory::PathChord { { 0, false }, 0, 0 }));
     up();
     CHECK (tonnetz.pressedChords().empty());
+    down (centre + juce::Point<float> (0.5f * s, 0.0f));   // Kante C–G
+    CHECK ((tonnetz.pressedChords() == std::vector<theory::PathChord> { { { 0, false, theory::Triad::fifth }, 0, 0 } }));
+    up();
+    down (centre + juce::Point<float> (0.25f * s, -s * std::sqrt (3.0f) / 4.0f));   // Kante C–E
+    CHECK ((tonnetz.pressedChords() == std::vector<theory::PathChord> { { { 0, false, theory::Triad::third }, 0, 0 } }));
+    up();
+    down (centre + juce::Point<float> (s, 0.0f));          // Knoten G
+    CHECK ((tonnetz.pressedChords() == std::vector<theory::PathChord> { { { 7, false, theory::Triad::tone }, 1, 0 } }));
+    up();
 
     view.pitchMode = true;   // echte Tonhöhen: links vom Mittelknoten liegt die Quinte darunter (F2 = 53)
     down (centre - juce::Point<float> (s, 0.0f));
@@ -718,6 +1173,88 @@ void testFretboardClicks (const juce::File& outDir)
         snapshot (board, outDir.getChildFile ("08_griffbrett_linkshaender_dadgad.png"));
 }
 
+// Das Bedienfeld des Sequencers: Felder anklicken, Schritte entfernen, Knöpfe je nach Zustand
+void testSequencerPanel (const juce::File& outDir, bool standalone)
+{
+    if (standalone)   // eigenes Tempo statt "Mit DAW"
+        juce::AudioProcessor::setTypeOfNextNewPlugin (juce::AudioProcessor::wrapperType_Standalone);
+    TonnetzProcessor proc;
+    juce::AudioProcessor::setTypeOfNextNewPlugin (juce::AudioProcessor::wrapperType_Undefined);
+    ViewState view;
+    view.colours[pinnedColour] = juce::Colour (0xff4ee38a);
+    SequencerPanel panel (proc, view);
+    panel.applyTexts();
+    const auto update = [&]
+    {
+        view.sequence = proc.sequencer.state();
+        view.recording = proc.sequencer.recording;
+        view.pinStep = proc.pinStep();
+        panel.setBounds (0, 0, 900, SequencerPanel::heightFor (view.sequence.count));
+        panel.refresh();
+    };
+    const auto click = [&] (int cell, int mods = juce::ModifierKeys::leftButtonModifier)
+    {
+        panel.mouseDown (mouseAt (panel, panel.cellBounds (cell).getCentre(), mods));
+        update();
+    };
+    const auto release = [&] { panel.mouseUp (mouseAt (panel, {})); update(); };
+    auto* start = findChild<juce::TextButton> (panel, juce::String::fromUTF8 ("▶"));
+    auto* rest = findChild<juce::TextButton> (panel, i18n::tr ("sequencer.rest"));
+    auto* remove = findChild<juce::TextButton> (panel, i18n::tr ("sequencer.remove"));
+    auto* length = findChild<juce::ComboBox> (panel);
+    CHECK (start != nullptr && rest != nullptr && remove != nullptr && length != nullptr);
+    if (start == nullptr || rest == nullptr || remove == nullptr || length == nullptr)
+        return;
+
+    proc.setPinsSendMidi (false);
+    update();
+    CHECK (! start->isEnabled());
+    proc.pin ({ 60 });
+    proc.pin ({ 60, 67 });
+    proc.pin ({ 60, 64, 67 });
+    update();
+    CHECK (start->isEnabled() && view.sequence.cursor == 3);
+
+    click (1);   // markieren und anhören, solange die Maustaste gedrückt ist
+    CHECK (view.sequence.cursor == 1 && proc.pinState.isNoteOn (1, 67) && ! proc.pinState.isNoteOn (1, 64));
+    release();
+    CHECK (! proc.pinState.isNoteOn (1, 67) && view.pinStep < 0);
+    length->setSelectedId (2, juce::sendNotificationSync);
+    CHECK (proc.sequencer.state().steps[1].length == 2);
+    rest->onClick();
+    update();
+    CHECK (proc.pins()[1].empty() && view.sequence.cursor == 2);
+
+    click (0, rightClick);   // Rechtsklick entfernt, ebenso der Knopf den markierten Schritt
+    CHECK (proc.pins().size() == 2 && ! proc.pinState.isNoteOn (1, 60));
+    click (0);
+    release();
+    remove->onClick();
+    update();
+    CHECK ((proc.pins() == std::vector<std::vector<int>> { { 60, 64, 67 } }) && view.sequence.cursor == 0);
+    click (1);
+    release();
+    proc.enterRest();
+    update();
+    click (2);               // das Feld "+": die nächste Eingabe hängt an, zu entfernen gibt es nichts
+    release();
+    CHECK (view.sequence.cursor == 2 && proc.pins().size() == 2 && ! remove->isEnabled());
+    click (9);               // daneben passiert nichts
+    release();
+    CHECK (view.sequence.cursor == 2);
+
+    for (int i = 0; i < 30; ++i)
+        proc.pin ({ 60 });
+    update();
+    CHECK (! rest->isEnabled() && ! length->isEnabled() && view.sequence.count == 32);
+    CHECK (panel.getLocalBounds().toFloat().contains (panel.cellBounds (31)));
+    CHECK (findChild<juce::Slider> (panel)->isVisible() == standalone && findChild<juce::ToggleButton> (panel, i18n::tr ("sequencer.sync"))->isVisible() != standalone);
+    if (standalone && outDir != juce::File())
+        snapshot (panel, outDir.getChildFile ("18_sequencer_standalone.png"));
+    for (auto* child : panel.getChildren())   // alles passt auch ins kleinste Fenster
+        CHECK (! child->isVisible() || (panel.getLocalBounds().contains (child->getBounds()) && child->getWidth() > 30));
+}
+
 // Akkordpfad, Fixieren und Sprachwechsel im Plugin-Fenster, in der gerade eingestellten Sprache (Deutsch oder
 // Englisch; die Bildschirmfotos dienen auch der jeweiligen Anleitung). Läuft vor testEditor: Dessen Dialog-Schritt
 // stürzt unter Linux ohne Fenstermanager (Xvfb) ab; Windows und Mac sind davon nicht betroffen.
@@ -745,8 +1282,10 @@ void testEditorFeatures (const juce::File& outDir)
         for (const int n : chord)
             proc.clickState.noteOn (1, n, 0.8f);
         editor->refreshView();
+        editor->refreshView();   // der Pfad nimmt auf, was zwei Abfragen lang steht
         for (const int n : chord)
             proc.clickState.noteOff (1, n, 0.0f);
+        editor->refreshView();
         editor->refreshView();
     }
     const auto path = proc.chordPath();
@@ -773,16 +1312,16 @@ void testEditorFeatures (const juce::File& outDir)
     // Fixieren im Modus "Einprogrammieren": C-Dur-Dreieck, Kante C–E, Einzelton; ▶ spielt den zweiten Eintrag
     proc.setRoot (0);
     proc.setPinsSendMidi (false);
-    proc.togglePin ({ 60, 64, 67 });
-    proc.togglePin ({ 57, 60 });
-    proc.togglePin ({ 65 });
+    proc.pin ({ 60, 64, 67 });
+    proc.pin ({ 57, 60 });
+    proc.pin ({ 65 });
     proc.stepPins (1);
     proc.stepPins (1);
     editor->refreshView();
     CHECK (proc.pinState.isNoteOn (1, 57) && proc.pinState.isNoteOn (1, 60) && ! proc.pinState.isNoteOn (1, 64));
     snapshot (*editor, file ("11_fixieren_einprogrammieren.png", "en_11_pins_program.png"));
 
-    CHECK (findChild<juce::TextButton> (*editor, i18n::tr ("pins.clear")) != nullptr);
+    CHECK (findChild<juce::TextButton> (*editor, i18n::tr ("sequencer.clear")) != nullptr);   // beim Senden heißt er "Alle lösen"
     if (english)
     {
         proc.clearPins();
@@ -795,13 +1334,101 @@ void testEditorFeatures (const juce::File& outDir)
     editor->refreshView();
     CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Settings…")) != nullptr);
     CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Save as…")) != nullptr);
-    CHECK (findChild<juce::TextButton> (*editor, "Clear path") != nullptr && findChild<juce::TextButton> (*editor, "Release all") != nullptr);
+    CHECK (findChild<juce::TextButton> (*editor, "Clear path") != nullptr && findChild<juce::TextButton> (*editor, "Clear steps") != nullptr);
     CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Einstellungen…")) == nullptr);
     snapshot (*editor, file ("12_english.png", "12_english.png"));
     CHECK (i18n::setCurrent ("de"));
     editor->refreshView();
     CHECK (findChild<juce::TextButton> (*editor, juce::String::fromUTF8 ("Einstellungen…")) != nullptr);
     proc.clearPins();
+}
+
+// Der Sequencer im Plugin-Fenster: leer, laufend mit Einzeltönen, Zweiklängen und Dreiklängen, voll im kleinsten Fenster
+void testEditorSequencer (const juce::File& outDir)
+{
+    const bool english = i18n::current() == "en";
+    const auto file = [&outDir, english] (const char* name)
+    {
+        return outDir == juce::File() ? juce::File() : outDir.getChildFile (juce::String (english ? "en_" : "") + name);
+    };
+
+    TonnetzProcessor proc;
+    FakePlayHead daw;
+    proc.setPlayHead (&daw);
+    proc.setPlayConfigDetails (0, 2, 48000.0, 480);
+    proc.setPinsSendMidi (false);
+    std::unique_ptr<TonnetzEditor> editor (dynamic_cast<TonnetzEditor*> (proc.createEditor()));
+    CHECK (editor != nullptr);
+    if (editor == nullptr)
+        return;
+    editor->refreshView();
+    auto* panel = findChild<SequencerPanel> (*editor);
+    CHECK (panel != nullptr && panel->isVisible());
+    auto* undo = findChild<juce::TextButton> (*editor, i18n::tr ("sequencer.undo"));
+    CHECK (undo != nullptr && undo->isVisible() && ! undo->isEnabled());
+    snapshot (*editor, file ("13_sequencer_leer.png"));
+
+    const std::vector<std::pair<std::vector<int>, int>> tune { { { 60, 64, 67 }, 4 }, { { 64 }, 2 }, { { 67 }, 2 }, { { 57, 60 }, 4 }, { {}, 2 },
+                                                               { { 69 }, 2 }, { { 53, 57, 60 }, 6 }, { { 65, 69 }, 2 }, { { 55, 62 }, 4 }, { { 55, 59, 62 }, 8 } };
+    for (const auto& [notes, length] : tune)
+    {
+        proc.setStepLength (length);
+        notes.empty() ? proc.enterRest() : proc.pin (notes);
+    }
+    juce::AudioBuffer<float> audio (2, 480);
+    juce::MidiBuffer midi;
+    daw.playing = true;
+    for (const double quarter : { 0.0, 1.0, 1.5, 2.0, 3.5 })   // die DAW läuft bis in Schritt 6
+    {
+        daw.quarters = quarter;
+        proc.processBlock (audio, midi);
+        midi.clear();
+        for (int i = 0; i < 2; ++i)
+            editor->refreshView();
+    }
+    CHECK (proc.sequencer.state().playing == 5);
+    const auto path = proc.chordPath();                        // Dreiklang, Einzelton, Einzelton, Zweiklang, Einzelton
+    CHECK (path.size() == 5 && path[1].triad.part == theory::Triad::tone && path[3].triad == theory::Triad ({ 9, true, theory::Triad::third }));
+    snapshot (*editor, file ("14_sequencer_laeuft.png"));
+
+    if (auto* clear = findChild<juce::TextButton> (*editor, i18n::tr ("sequencer.clear")); clear != nullptr && undo != nullptr)
+    {
+        clear->onClick();
+        CHECK (proc.pins().empty());
+        undo->onClick();
+        CHECK (proc.pins().size() == tune.size());
+    }
+
+    const int oneRow = panel != nullptr ? panel->getHeight() : 0;
+    while (proc.pins().size() < (size_t) Sequencer::maxSteps)
+        proc.pin ({ 56, 61, 63, 66 });
+    proc.sequencer.select (20);
+    proc.sequencer.recording = true;
+    proc.setRoot (1);
+    editor->setSize (900, 630);
+    editor->setFretboardOpen (true);
+    editor->refreshView();
+    CHECK (panel != nullptr && panel->getHeight() > oneRow);   // die zweite Reihe braucht Platz
+    snapshot (*editor, file ("15_sequencer_voll.png"));
+    auto* tonnetz = findChild<TonnetzComponent> (*editor);
+    auto* designer = findChild<ScaleDesigner> (*editor);
+    auto* board = findChild<FretboardPanel> (*editor);
+    CHECK (tonnetz != nullptr && designer != nullptr && board != nullptr);
+    if (tonnetz == nullptr || designer == nullptr || board == nullptr)
+        return;
+    CHECK (tonnetz->getHeight() >= 130);
+    editor->setDesignerOpen (true);                            // für beides ist hier kein Platz: das Griffbrett weicht, und umgekehrt
+    CHECK (designer->isVisible() && ! board->isVisible() && tonnetz->getHeight() >= 130);
+    snapshot (*editor, file ("16_sequencer_designer.png"));
+    editor->setFretboardOpen (true);
+    CHECK (! designer->isVisible() && board->isVisible() && tonnetz->getHeight() >= 130);
+    editor->setSize (1000, 700);                               // im Standardfenster bleibt auch mit voller Folge genug übrig
+    CHECK (tonnetz->getHeight() >= 190);
+    snapshot (*editor, file ("17_sequencer_griffbrett.png"));
+
+    editor.reset();
+    CHECK (! proc.sequencer.recording);                        // ohne Fenster nimmt nichts auf
+    proc.setPlayHead (nullptr);
 }
 
 // Die Bildschirmfotos der englischen Anleitung (Übersicht, Griffbrett, Designer, Einstellungen) mit englischer
@@ -957,17 +1584,26 @@ int main (int argc, char* argv[])
 
     testTheory();
     testChordPath();
+    testShapes();
     testLanguages();
     testLibrary();
     testProcessor();
     testPins();
+    testSequencerPlayback();
+    testSequencerInput();
+    testSequencerUndo();
+    testProcessorSequencer();
     testProcessorPath();
     testTonnetzClicks();
     testPinGestures();
     testFretboardClicks (snapshotDir);
+    testSequencerPanel (snapshotDir, false);
+    testSequencerPanel (snapshotDir, true);
     testEditorFeatures (snapshotDir);
+    testEditorSequencer (snapshotDir);
     CHECK (i18n::setCurrent ("en"));
     testEditorFeatures (snapshotDir);
+    testEditorSequencer (snapshotDir);
     CHECK (i18n::setCurrent ("de"));
     testEditorEnglish (snapshotDir);
     testEditor (snapshotDir);

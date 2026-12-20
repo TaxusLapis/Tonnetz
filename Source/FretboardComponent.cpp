@@ -360,7 +360,7 @@ void FretboardPanel::resized()
     tuningLabel.setBounds (row.removeFromLeft (70));
     presetBox.setBounds (row.removeFromLeft (150));
     row.removeFromLeft (6);
-    tuningField.setBounds (row.removeFromLeft (250));
+    tuningField.setBounds (row.removeFromLeft (juce::jlimit (150, 250, row.getWidth() - 374)));   // 374: was rechts davon steht
     row.removeFromLeft (14);
     orientationBox.setBounds (row.removeFromLeft (230));
     row.removeFromLeft (10);

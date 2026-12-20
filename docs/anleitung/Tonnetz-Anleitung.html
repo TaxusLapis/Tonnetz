@@ -5,7 +5,7 @@
 <!-- Bilder: Bildschirmfotos aus den Selbsttests (build\snapshots):
      uebersicht.png = 01_c-dur.png, griffbrett.png = 07_griffbrett_g-dur.png, designer.png = 03_designer_hirajoshi.png,
      einstellungen.png = 06_einstellungen.png, pfad.png = 09_pfad_c-dur.png,
-     pfad-tonartwechsel.png = 10_pfad_nach_wechsel_g-dur.png, fixieren.png = 11_fixieren_einprogrammieren.png
+     pfad-tonartwechsel.png = 10_pfad_nach_wechsel_g-dur.png, fixieren.png = 14_sequencer_laeuft.png
      Englische Anleitung: Tonnetz-Manual.html -->
 <title>Tonnetz – Bedienungsanleitung</title>
 <style>
@@ -48,8 +48,8 @@ senden MIDI an deine DAW. So siehst du auf einen Blick, welche Taste welcher Bun
 entspricht. Mit dem <b>Tonleiter-Designer</b> legst du eigene, auch exotische Skalen an und verwaltest sie wie Presets
 eines Synthesizers.</p>
 <p>Der <b>Akkordpfad</b> nummeriert die gespielten Akkorde und behält ihre Reihenfolge auch nach einem Tonartwechsel.
-Töne, Intervalle und Dreiklänge lassen sich <b>fixieren</b>: als gehaltene Töne oder zum Einprogrammieren und
-schrittweisen Abspielen. Die Oberfläche gibt es auf Deutsch und Englisch; weitere Sprachen lassen sich als Datei
+Töne, Intervalle und Dreiklänge lassen sich <b>fixieren</b>: als gehaltene Töne oder als Schritte in einem
+<b>Sequencer</b>, der mit der DAW läuft. Die Oberfläche gibt es auf Deutsch und Englisch; weitere Sprachen lassen sich als Datei
 hinzufügen. <i>An English manual is available as Tonnetz-Manual.pdf.</i></p>
 
 <ol class="toc">
@@ -61,7 +61,7 @@ hinzufügen. <i>An English manual is available as Tonnetz-Manual.pdf.</i></p>
   <li>Spielen</li>
   <li>Tonart, Skalen und Anzeige</li>
   <li>Akkordpfad</li>
-  <li>Fixieren</li>
+  <li>Fixieren und Sequencer</li>
   <li>Gitarrengriffbrett</li>
   <li>Tonleiter-Designer</li>
   <li>Sprache und Einstellungen</li>
@@ -185,8 +185,10 @@ Kontextmenü des MIDI-FX-Slots den Befehl <i>Record MIDI to Track Here</i> (deut
   <tr><td>Tonnetz</td><td>Waagerecht Quinten (+7), nach rechts oben große Terzen (+4), nach rechts unten kleine Terzen (+3).
       Jedes Dreieck ist ein Dur- oder Moll-Dreiklang. Die Mitte ist immer der Grundton der Tonart.</td></tr>
   <tr><td>Pfad- und Fixierleiste</td><td>Links <i>Pfad löschen</i> und die zuletzt gespielten Akkorde (Kapitel 8),
-      rechts der Modus <i>MIDI senden</i> / <i>Einprogrammieren</i>, ◀ ▶ ■, die fixierten Einträge und <i>Alle lösen</i>
+      rechts der Modus <i>MIDI senden</i> / <i>Einprogrammieren</i>, die fixierten Einträge und <i>Alle lösen</i>
       (Kapitel 9)</td></tr>
+  <tr><td>Sequencer</td><td>Erscheint im Modus <i>Einprogrammieren</i> unter der Leiste: Wiedergabe, Aufnahme, Schrittlänge und
+      bis zu 32 Schritte (Kapitel 9)</td></tr>
   <tr><td>Bedienleiste</td><td>Oktave, Oktavmodus, Velocity, Notennamen (Deutsch/Englisch), <i>Einstellungen…</i>
       (Sprache und Farben), Klaviatur verschieben</td></tr>
   <tr><td>Klaviatur</td><td>Drei Oktaven, mit ◀ ▶ rechts oben oktavweise verschiebbar</td></tr>
@@ -232,15 +234,17 @@ leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich
   <figcaption>C-Dur: C, a, F und G nacheinander geklickt. Die Nummern zeigen die Reihenfolge, die Pfeile die Richtung;
   die Leiste unter dem Tonnetz nennt Akkord und Stufe.</figcaption>
 </figure>
-<p>Jeder Dur- oder Moll-Dreiklang, der neu erklingt, kommt in den Pfad – egal ob er im Plugin geklickt, fixiert oder
-per MIDI-Keyboard, Clip oder Region gespielt wird.</p>
+<p>Jeder Dur- oder Moll-Dreiklang, der neu erklingt, kommt in den Pfad – egal ob er im Plugin geklickt, fixiert, vom
+Sequencer oder per MIDI-Keyboard, Clip oder Region gespielt wird. Zweiklänge (Quinte, große oder kleine Terz) kommen auf
+ihrer Kante dazu, Einzeltöne auf ihrem Knoten.</p>
 <ul>
   <li><b>Im Tonnetz</b> ist das Dreieck jedes Pfad-Akkords in der Pfadfarbe gefüllt und trägt eine Nummer: 1 ist der
       älteste Akkord. Pfeile führen von einem Akkord zum nächsten, der neueste ist weiß umrandet. Liegen zwei Pfad-Akkorde
       auf demselben Dreieck, stehen ihre Nummern zusammen, z. B. „1·3“.</li>
   <li><b>In der Leiste</b> unter dem Tonnetz steht dieselbe Folge als Marken: Nummer, Akkord und Stufe in der aktuellen
-      Tonart, z. B. <code>1 C I → 2 a vi → 3 F IV → 4 G V</code>.</li>
-  <li>Der Pfad hält die letzten <b>8 Akkorde</b>; danach fällt der älteste heraus. Derselbe Akkord direkt hintereinander
+      Tonart, z. B. <code>1 C I → 2 a vi → 3 F IV → 4 G V</code>. Zweiklänge heißen <code>A–C</code>, Einzeltöne
+      <code>♪C</code>.</li>
+  <li>Der Pfad hält die letzten <b>8 Einträge</b>; danach fällt der älteste heraus. Derselbe Akkord direkt hintereinander
       zählt einmal.</li>
   <li><i>Pfad löschen</i> setzt ihn zurück.</li>
 </ul>
@@ -255,11 +259,11 @@ gezeichnet, wo die Akkorde im neuen Bild liegen. Die Stufen in Tonnetz und Leist
 <div class="tip"><b>Gut zu wissen:</b> Der Pfad wird mit dem Projekt gespeichert. Aufgezeichnet wird, solange das
 Plugin-Fenster geöffnet ist.</div>
 
-<h2>9 Fixieren</h2>
+<h2>9 Fixieren und Sequencer</h2>
 <figure>
-  <img src="fixieren.png" alt="Fixierte Töne im Modus Einprogrammieren">
-  <figcaption>Modus <i>Einprogrammieren</i>: C-Dur-Dreiklang, Terz A–C und F3 fixiert; der zweite Eintrag (A–C) erklingt
-  gerade und ist hervorgehoben</figcaption>
+  <img src="fixieren.png" alt="Der Sequencer im Modus Einprogrammieren">
+  <figcaption>Modus <i>Einprogrammieren</i>: zehn Schritte aus Dreiklängen, Zweiklängen, Einzeltönen und einer Pause, jeder
+  mit eigener Länge. Schritt 6 (A3) klingt gerade; das Feld + nimmt die nächste Eingabe auf.</figcaption>
 </figure>
 <p>Fixieren hält Töne fest, ohne dass die Maustaste gedrückt bleiben muss: einen Einzelton, einen Zweiklang (Quinte, große
 oder kleine Terz) oder einen Dreiklang.</p>
@@ -268,11 +272,12 @@ oder kleine Terz) oder einen Dreiklang.</p>
   <tr><td>Fixieren</td><td>Rechtsklick oder <span class="key">Umschalt</span>+Klick auf einen Knoten (Einzelton), eine Kante
       (Zweiklang) oder ein Dreieck (Dreiklang) im Tonnetz, auf eine Taste der Klaviatur oder eine Bundstelle.
       Auf dem Mac geht auch <span class="key">Ctrl</span>+Klick.</td></tr>
-  <tr><td>Lösen</td><td>Dieselbe Geste noch einmal, oder Rechtsklick auf die Marke in der Leiste.
-      <i>Alle lösen</i> löst alles.</td></tr>
+  <tr><td>Lösen</td><td>Im Modus <i>MIDI senden</i> dieselbe Geste noch einmal, oder Rechtsklick auf die Marke in der
+      Leiste. <i>Alle lösen</i> löst alles.</td></tr>
   <tr><td>Anzeige</td><td>Fixierte Elemente sind in der Farbe <i>Fixiert</i> umrandet, Knoten tragen einen Punkt, Tasten
       einen Balken oben. Die Leiste zeigt die Einträge nummeriert in der Reihenfolge des Fixierens, z. B.
-      <code>1 C</code>, <code>2 A–C</code>, <code>3 F3</code>.</td></tr>
+      <code>1 C</code>, <code>2 A–C</code>, <code>3 F3</code>. Beim Einprogrammieren ist nur der Schritt so markiert,
+      der gerade klingt, sonst der, den du zuletzt eingegeben oder angeklickt hast.</td></tr>
 </table>
 <div style="break-inside: avoid">
 <p>Das Auswahlfeld in der Leiste legt fest, ob Fixieren sofort MIDI sendet:</p>
@@ -280,15 +285,49 @@ oder kleine Terz) oder einen Dreiklang.</p>
   <tr><th>Modus</th><th>Was passiert</th></tr>
   <tr><td>MIDI senden</td><td>Fixieren sendet sofort Note-On; die Töne klingen, bis sie gelöst werden. Mehrere fixierte
       Einträge klingen zusammen. Ein Klick auf einen fixierten Ton beendet ihn nicht.</td></tr>
-  <tr><td>Einprogrammieren</td><td>Fixieren ist still, es wird kein MIDI gesendet. ▶ und ◀ spielen die Einträge
-      nacheinander; jeder klingt bis zum nächsten Schritt, nach dem letzten geht es wieder beim ersten los. ■ hört auf.
-      Ein Klick auf eine Marke in der Leiste spielt genau diesen Eintrag.</td></tr>
+  <tr><td>Einprogrammieren</td><td>Fixieren ist still und füllt die Schritte des Sequencers, der unter der Leiste
+      erscheint. Er spielt sie der Reihe nach.</td></tr>
 </table>
 </div>
-<p>Wer zurück auf <i>MIDI senden</i> schaltet, hört alle fixierten Töne zusammen. Bis zu 16 Einträge sind möglich.
-Fixierungen und Modus werden im Projekt gespeichert. Erklingt dabei ein Dur- oder Moll-Dreiklang, kommt er auch in den
-Akkordpfad – so entsteht beim Durchschalten mit ▶ eine nummerierte Akkordfolge.</p>
-<div class="tip"><b>Tipp:</b> Eine Folge einprogrammieren, mit ▶ durchspielen und dabei auf der zweiten Spur aufnehmen:
+<p>Wer zurück auf <i>MIDI senden</i> schaltet, hört alle fixierten Töne zusammen. Fixierungen und Modus werden im Projekt
+gespeichert.</p>
+
+<h3>Schritte eingeben</h3>
+<p>Der Sequencer hat bis zu 32 Schritte. Jeder enthält einen Einzelton, einen Zweiklang, einen Dreiklang, beliebige andere
+Noten oder eine Pause. Der Schritt mit dem weißen Rahmen ist <b>markiert</b>: Dort landet die nächste Eingabe, danach
+rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
+<table>
+  <tr><th>Was</th><th>So geht's</th></tr>
+  <tr><td>Spielen und aufnehmen</td><td><i>Aufnahme</i> einschalten und spielen: Klicks in Tonnetz, Klaviatur und Griffbrett
+      oder ein MIDI-Keyboard. Was zusammen gehalten wird, gehört in einen Schritt.</td></tr>
+  <tr><td>Aufnehmen, während er läuft</td><td>Die Töne landen in dem Schritt, der gerade dran ist (roter Rahmen), und ersetzen
+      seinen Inhalt. Ist die Folge noch leer, legt die Aufnahme acht Pausen als Raster an.</td></tr>
+  <tr><td>Still eingeben</td><td>Rechtsklick oder <span class="key">Umschalt</span>+Klick auf Knoten, Kante, Dreieck, Taste oder
+      Bundstelle. Zusammen mit <span class="key">Strg</span> (Mac <span class="key">Cmd</span>) kommen die Töne zum letzten
+      Schritt dazu – so entstehen auch Intervalle wie Sekunden und Akkorde mit vier und mehr Tönen.</td></tr>
+  <tr><td>Länge</td><td>Gilt für den markierten Schritt: 1/16 bis 2/1. 3/16, 3/8 und 3/4 sind die punktierten Werte. Neue
+      Schritte übernehmen die Länge des letzten. Der Farbstreifen im Feld ist umso länger, je länger der Schritt dauert.</td></tr>
+  <tr><td>Ändern</td><td>Feld anklicken: Der Schritt ist markiert und klingt, solange die Maustaste gedrückt ist. Dann neu
+      eingeben oder Länge ändern. <i>Pause</i> macht eine Pause daraus, <i>Entfernen</i> (oder Rechtsklick auf das Feld)
+      nimmt ihn heraus. <i>Schritte löschen</i> leert die ganze Folge.</td></tr>
+  <tr><td>Rückgängig</td><td>Der Knopf neben <i>Schritte löschen</i> nimmt die letzte Änderung zurück, bis zu 32-mal
+      nacheinander – auch Gelöschtes und Aufgenommenes. Der Sequencer läuft dabei weiter.</td></tr>
+</table>
+<h3>Abspielen</h3>
+<table>
+  <tr><th>Was</th><th>So geht's</th></tr>
+  <tr><td>Mit DAW</td><td>Eingeschaltet startet, stoppt und springt der Sequencer mit der Wiedergabe der DAW. Schritt 1 liegt
+      auf dem Anfang des Songs, danach läuft die Folge im Kreis.</td></tr>
+  <tr><td>▶ und ■</td><td>Spielt die Folge ab Schritt 1 im Kreis, auch wenn die DAW steht, in ihrem Tempo. Startet die DAW
+      (und <i>Mit DAW</i> ist an), gibt sie den Takt vor.</td></tr>
+  <tr><td>|◀ und ▶|</td><td>Schritt für Schritt von Hand: Jeder Schritt klingt, bis du weiterschaltest; ■ hört auf.</td></tr>
+  <tr><td>Tempo</td><td>Das der DAW. In der Standalone-App steht dafür ein Regler im Sequencer.</td></tr>
+</table>
+<p>Alle Schritte klingen mit dem Wert des Reglers <i>Velocity</i>. Der Sequencer spielt auch bei geschlossenem
+Plugin-Fenster; die Aufnahme endet mit dem Fenster.</p>
+<div class="note"><b>Projekte aus Version 1.5:</b> Steht ein Projekt im Modus <i>Einprogrammieren</i>, spielt es seine
+Einträge jetzt als Viertel mit, sobald die DAW läuft. Wer das nicht möchte, schaltet <i>Mit DAW</i> aus.</div>
+<div class="tip"><b>Tipp:</b> Eine Folge einprogrammieren, mit der DAW laufen lassen und dabei auf der zweiten Spur aufnehmen:
 So wird aus einer Idee im Tonnetz ein MIDI-Clip.</div>
 
 <h2>10 Gitarrengriffbrett</h2>
@@ -373,7 +412,7 @@ Texte, die sie enthält – so lassen sich einzelne Begriffe der eingebauten Spr
 <table>
   <tr><th>Was</th><th>Wo</th></tr>
   <tr><td>Grundton, Skala, Velocity, Oktave, Modus, Notennamen, aktive eigene Skala, Gitarrenstimmung, Akkordpfad,
-      Fixierungen und Fixier-Modus</td>
+      Fixierungen, Schritte und Längen des Sequencers, Modus</td>
       <td>Im DAW-Projekt (Ableton oder Logic) – das Projekt öffnet sich auch auf einem anderen Rechner richtig,
       ein Ableton-Projekt auch auf dem jeweils anderen System.</td></tr>
   <tr><td>Eigene Skalen</td><td>Windows: <code>Dokumente\Tonnetz\Skalen\&lt;Kategorie&gt;\&lt;Name&gt;.json</code><br>
@@ -413,14 +452,16 @@ Texte, die sie enthält – so lassen sich einzelne Begriffe der eingebauten Spr
       das erste Loslassen beide – MIDI unterscheidet die beiden Quellen nicht.</td></tr>
   <tr><td>Ein Ton klingt immer weiter</td>
       <td>Er ist fixiert (Modus <i>MIDI senden</i>): Rechtsklick auf seine Marke in der Leiste oder <i>Alle lösen</i>.
-      Im Modus <i>Einprogrammieren</i> beendet ■ den aktuellen Schritt.</td></tr>
+      Im Modus <i>Einprogrammieren</i> beendet ■ die Wiedergabe.</td></tr>
   <tr><td>Rechtsklick fixiert nicht</td>
       <td><span class="key">Umschalt</span>+Klick verwenden, auf dem Mac auch <span class="key">Ctrl</span>+Klick.
       Bei einem Trackpad am Mac den Sekundärklick in den Systemeinstellungen einschalten.</td></tr>
   <tr><td>Im Modus <i>Einprogrammieren</i> klingt nichts</td>
-      <td>Das ist gewollt: Fixieren ist dort still. Mit ▶ den ersten Eintrag spielen oder eine Marke anklicken.</td></tr>
+      <td>Das ist gewollt: Fixieren ist dort still. Mit ▶ oder der Wiedergabe der DAW spielt der Sequencer die Schritte.</td></tr>
+  <tr><td>Der Sequencer läuft nicht mit der DAW</td>
+      <td><i>Mit DAW</i> einschalten und den Modus <i>Einprogrammieren</i> wählen. Ohne Schritte bleibt er stehen.</td></tr>
   <tr><td>Der Akkordpfad bleibt leer</td>
-      <td>In den Pfad kommen nur Dur- und Moll-Dreiklänge, und nur solange das Plugin-Fenster geöffnet ist. Für das
+      <td>Aufgezeichnet wird nur, solange das Plugin-Fenster geöffnet ist. Für das
       MIDI-Keyboard muss die Spur scharfgeschaltet bzw. ausgewählt sein.</td></tr>
   <tr><td>Eine eigene Sprache fehlt in der Liste</td>
       <td>Die Datei muss direkt im Ordner <code>Sprachen</code> liegen (nicht in <code>Vorlagen</code>), auf

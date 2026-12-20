@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Sequencer.h"
 #include "Theory.h"
 #include <juce_graphics/juce_graphics.h>
 
@@ -20,9 +21,13 @@ struct ViewState
     bool german = true, pitchMode = false, modified = false;
     std::array<juce::uint8, 128> active {};    // je MIDI-Note ein NoteState
     std::array<juce::uint8, 128> pinned {};    // je MIDI-Note: 0 = nicht fixiert, 1 = fixiert, 2 = im aktuellen Schritt
-    std::vector<std::vector<int>> pins;        // fixierte Einträge in ihrer Reihenfolge
-    int pinStep = -1;                          // Eintrag, der schrittweise klingt; -1 = keiner
+    std::vector<std::vector<int>> pins;        // markierte Einträge: beim Senden alle fixierten, beim Einprogrammieren nur
+                                               // der Schritt, der klingt, sonst der markierte; leer = Pause
+    int pinStep = -1;                          // Eintrag, der gerade klingt (Sequencer oder von Hand); -1 = keiner
     bool pinsSend = true;                      // "MIDI senden" statt "Einprogrammieren"
+    Sequencer::State sequence;                 // dieselben Einträge als Schritte mit Länge, Markierung und Laufposition
+    bool recording = false;                    // der Sequencer nimmt auf
+    bool canUndo = false;                      // es gibt eine Änderung an den Schritten zum Zurücknehmen
     std::vector<theory::PathChord> path;       // Akkordpfad, ältester zuerst
     int hoverPc = -1;                          // Tonklasse unter der Maus, in Tonnetz, Klaviatur oder Griffbrett
     std::array<juce::Colour, 5> colours;
