@@ -76,7 +76,8 @@ public:
     // "Einprogrammieren": markierten Schritt füllen; addToLast ergänzt stattdessen den zuletzt eingegebenen.
     void pin (const std::vector<int>& notes, bool addToLast = false);
     void click (const std::vector<int>& notes, bool addToLast);   // beim Einprogrammieren gespielt; mit Dauer, wenn eingestellt
-    void enterRest();
+    void enterRest();                           // markierten Schritt in eine Pause umwandeln
+    void insertRest (int sixteenths);           // Pause nach dem markierten Schritt einfügen, bei "+" am Ende anfügen
     void removePin (int index);
     void clearPins();
     void undoStep();                            // letzte Änderung an den Einträgen zurücknehmen

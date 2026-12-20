@@ -304,6 +304,9 @@ white outline is <b>marked</b>: the next input goes there, then the marker moves
       current tempo. If you wait longer than two bars, the next note follows without a rest.</td></tr>
   <tr><td>Fixed length</td><td>With 1/16 to 2/1 in the <i>Length</i> field every click becomes a step of exactly this length, without
       rests. 3/16, 3/8 and 3/4 are the dotted values.</td></tr>
+  <tr><td>Add a rest</td><td>Click <i>Rest ▾</i> and choose a length. If the <b>+</b> cell is marked, the rest goes to the end of the
+      sequence, which leaves a gap in the loop between the last note and the first one coming round again. If a step is marked,
+      it goes right after that step. For more than two bars add several rests.</td></tr>
   <tr><td>Play and record</td><td>Switch on <i>Record</i> and play: clicks in Tonnetz, keyboard and fretboard, or a MIDI
       keyboard, with duration and rests as when clicking. Notes struck together go into one step.</td></tr>
   <tr><td>Record while it is running</td><td>A note replaces exactly the time you hold it; the steps next to it are shortened or
@@ -315,7 +318,7 @@ white outline is <b>marked</b>: the next input goes there, then the marker moves
   <tr><td>Change the length</td><td>Click a step and choose a value in the <i>Length</i> field. The longer the step, the longer the
       colour stripe in its cell.</td></tr>
   <tr><td>Change</td><td>Click a cell: the step is marked and sounds while the mouse button is held. Then enter it again or
-      change its length. <i>Rest</i> turns it into a rest, <i>Remove</i> (or right-click the cell) takes it out.
+      change its length. The last entry under <i>Rest ▾</i> turns it into a rest, <i>Remove</i> (or right-click the cell) takes it out.
       <i>Clear steps</i> empties the whole sequence.</td></tr>
   <tr><td>Undo</td><td>The button next to <i>Clear steps</i> takes back the last change, up to 32 times in a row –
       including deleted and recorded steps. The sequencer keeps running.</td></tr>
@@ -332,8 +335,8 @@ white outline is <b>marked</b>: the next input goes there, then the marker moves
   <tr><td>Tempo</td><td>That of the DAW. In the standalone app it is on the right of the sequencer, e.g. “120 bpm”: drag it, or click and
       type (30–300).</td></tr>
 </table>
-<p>The sequence ends when the last note is released. If you want a rest before it repeats, click the <b>+</b> cell and
-press <i>Rest</i>; to change its length, click the rest. All steps sound with the value of the <i>Velocity</i> slider. The sequencer also plays while the plug-in window is closed;
+<p>The sequence ends when the last note is released. If you want a rest before it repeats, add one at the end
+with <i>Rest ▾</i>. All steps sound with the value of the <i>Velocity</i> slider. The sequencer also plays while the plug-in window is closed;
 recording ends with the window.</p>
 <div class="note"><b>Projects from version 1.5:</b> a project in <i>Program</i> mode now plays its entries as quarter notes as
 soon as the DAW is running. Switch off <i>With DAW</i> if you do not want that.</div>

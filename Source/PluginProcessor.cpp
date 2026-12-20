@@ -320,6 +320,19 @@ void TonnetzProcessor::enterRest()
     syncPinSound();
 }
 
+void TonnetzProcessor::insertRest (int sixteenths)
+{
+    const int at = sequencer.insertRest (sixteenths);
+    if (at < 0)
+        return;
+    {
+        const juce::ScopedLock lock (stateLock);
+        if (step >= at)
+            ++step;
+    }
+    syncPinSound();
+}
+
 void TonnetzProcessor::removePin (int index)
 {
     sequencer.remove (index);

@@ -34,7 +34,7 @@ SequencerPanel::SequencerPanel (TonnetzProcessor& p, const ViewState& v)
     stopButton.onClick = [this] { proc.stopPins(); };
     previousButton.onClick = [this] { proc.stepPins (-1); };
     nextButton.onClick = [this] { proc.stepPins (1); };
-    restButton.onClick = [this] { proc.enterRest(); };
+    restButton.onClick = [this] { restMenu().showMenuAsync (juce::PopupMenu::Options().withTargetComponent (restButton).withDeletionCheck (*this)); };
     removeButton.onClick = [this] { proc.removePin (view.sequence.cursor); };
     recordButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffd8323c));
     recordButton.onClick = [this] { proc.sequencer.recording = ! proc.sequencer.recording; };
@@ -64,6 +64,24 @@ SequencerPanel::SequencerPanel (TonnetzProcessor& p, const ViewState& v)
     tempoSlider.setVisible (standalone);
 }
 
+juce::PopupMenu SequencerPanel::restMenu()
+{
+    const auto& s = view.sequence;
+    const bool marked = s.cursor < s.count;
+    const auto number = juce::String (s.cursor + 1);
+    juce::PopupMenu menu;
+    menu.addSectionHeader (marked ? tr ("sequencer.restInsert", { { "number", number } }) : tr ("sequencer.restAppend"));
+    for (const int l : lengths)
+        menu.addItem (lengthName (l), s.count < Sequencer::maxSteps, false, [this, l] { proc.insertRest (l); });
+    if (marked)
+    {
+        menu.addSeparator();
+        menu.addItem (tr ("sequencer.restReplace", { { "number", number } }), s.steps[(size_t) s.cursor].notes.any(), false,
+                      [this] { proc.enterRest(); });
+    }
+    return menu;
+}
+
 void SequencerPanel::applyTexts()
 {
     startButton.setTooltip (tr ("sequencer.startTip"));
@@ -75,7 +93,7 @@ void SequencerPanel::applyTexts()
     lengthLabel.setText (tr ("sequencer.length"), juce::dontSendNotification);
     lengthBox.changeItemText (playedLength, tr ("sequencer.played"));
     lengthBox.setTooltip (tr ("sequencer.lengthTip"));
-    restButton.setButtonText (tr ("sequencer.rest"));
+    restButton.setButtonText (tr ("sequencer.rest") + utf8 (" ▾"));   // öffnet eine Auswahl
     restButton.setTooltip (tr ("sequencer.restTip"));
     removeButton.setButtonText (tr ("sequencer.remove"));
     removeButton.setTooltip (tr ("sequencer.removeTip"));
@@ -229,7 +247,7 @@ void SequencerPanel::paint (juce::Graphics& g)
 void SequencerPanel::resized()
 {
     auto row = getLocalBounds().removeFromTop (controlsHeight).reduced (8, 5);
-    title.setBounds (row.removeFromLeft (122));
+    title.setBounds (row.removeFromLeft (114));
     startButton.setBounds (row.removeFromLeft (32));
     stopButton.setBounds (row.removeFromLeft (32));
     row.removeFromLeft (6);
@@ -241,7 +259,7 @@ void SequencerPanel::resized()
     lengthLabel.setBounds (row.removeFromLeft (50));
     lengthBox.setBounds (row.removeFromLeft (88));
     row.removeFromLeft (6);
-    restButton.setBounds (row.removeFromLeft (58));
+    restButton.setBounds (row.removeFromLeft (66));
     row.removeFromLeft (6);
     removeButton.setBounds (row.removeFromLeft (80));
     row.removeFromLeft (8);   // ab hier: Schalter

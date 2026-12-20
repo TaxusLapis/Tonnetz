@@ -44,6 +44,7 @@ public:
     void press (const NoteSet&);            // geklickt, mit Dauer: wird beim Loslassen ein Schritt, Wartezeit davor eine Pause
     void enter (const NoteSet&);            // markierten Schritt füllen und weiterrücken; leere Menge = Pause
     void addToLast (const NoteSet&);        // Noten zum zuletzt eingegebenen oder markierten Schritt dazu
+    int insertRest (int sixteenths);        // neuer Schritt nach dem markierten, bei "+" am Ende; wo er liegt, -1 = kein Platz
     void remove (int index);
     void clear();
     void setLength (int sixteenths);        // des markierten Schritts bzw. des nächsten, der angehängt wird

@@ -80,6 +80,25 @@ void Sequencer::addToLast (const NoteSet& notes)
     s.steps[(size_t) lastEdited].notes |= notes;
 }
 
+int Sequencer::insertRest (int sixteenths)
+{
+    const juce::ScopedLock sl (lock);
+    if (s.count >= maxSteps)
+        return -1;
+    remember();
+    releaseHeld();
+    startOver();
+    const int at = juce::jmin (s.cursor + 1, s.count);
+    std::move_backward (s.steps.begin() + at, s.steps.end() - 1, s.steps.end());   // auch die Länge für den nächsten neuen Schritt
+    s.steps[(size_t) at] = { {}, juce::jlimit (1, maxLength, sixteenths) };
+    ++s.count;
+    if (s.cursor >= at)   // die Markierung bleibt, wo sie war: auf ihrem Schritt oder auf "+"
+        ++s.cursor;
+    if (lastEdited >= at)
+        ++lastEdited;
+    return at;
+}
+
 void Sequencer::remove (int index)
 {
     const juce::ScopedLock sl (lock);

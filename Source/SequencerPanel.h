@@ -12,6 +12,7 @@ class SequencerPanel final : public juce::Component, public juce::TooltipClient
 public:
     SequencerPanel (TonnetzProcessor&, const ViewState&);
 
+    juce::PopupMenu restMenu();   // Längen für eine neue Pause; eigens, damit die Tests sie ohne Fenster wählen können
     void refresh();      // Knöpfe und Felder an den aktuellen Zustand anpassen
     void applyTexts();   // Texte in der aktiven Sprache
     void paint (juce::Graphics&) override;

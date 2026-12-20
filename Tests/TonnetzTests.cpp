@@ -782,6 +782,37 @@ void testSequencerTiming()
     click (run, 77, 1000, 0);
     CHECK ((steps (run) == Steps { { { 60, 64, 67 }, 4 }, { { 76 }, 5 }, { { 77 }, 1 }, { { 65 }, 3 }, { { 74 }, 2 } }));
 
+    SequencerRun rests;                      // Pausen von Hand, unabhängig von der Zeit zwischen den Klicks
+    click (rests, 60, 2000, 100);
+    click (rests, 62, 2000, 1700);
+    CHECK (rests.seq.insertRest (5) == 2);   // am Ende: Luft, bevor der erste Ton wiederkommt
+    CHECK (rests.seq.state().cursor == 3);
+    rests.take();
+    rests.seq.started = true;
+    rests.block ({}, 12000);
+    CHECK (rests.take() == "+60@0 -60@2000 +62@2000 -62@4000 +60@9000 -60@11000 +62@11000");
+    rests.seq.started = false;
+    click (rests, 64, 1000, 0);              // schließt direkt an die Pause an, die Wartezeit davor zählt nicht
+    const Steps looped { { { 60 }, 2 }, { { 62 }, 2 }, { {}, 5 }, { { 64 }, 1 } };
+    CHECK (steps (rests) == looped);
+    rests.seq.select (0);
+    CHECK (rests.seq.insertRest (1) == 1 && rests.seq.insertRest (99) == 1);   // dazwischen; die Markierung bleibt auf ihrem Schritt
+    CHECK ((steps (rests) == Steps { { { 60 }, 2 }, { {}, 32 }, { {}, 1 }, { { 62 }, 2 }, { {}, 5 }, { { 64 }, 1 } })
+           && rests.seq.state().cursor == 0);
+    rests.seq.undo();
+    rests.seq.undo();
+    CHECK (steps (rests) == looped);
+    rests.seq.select (4);
+    rests.seq.setLength (3);                 // feste Länge für neue Schritte: Die Pause ändert sie nicht
+    rests.seq.insertRest (16);
+    rests.seq.enter (toNoteSet ({ 65 }));
+    CHECK ((steps (rests).back() == Steps::value_type ({ 65 }, 3)));
+    while (rests.seq.state().count < Sequencer::maxSteps)
+        rests.seq.insertRest (1);
+    rests.seq.select (3);
+    const auto before = steps (rests);
+    CHECK (rests.seq.insertRest (1) == -1 && steps (rests) == before);   // kein Platz: Es fällt nichts hinten heraus
+
     SequencerRun even;                       // Rundungen summieren sich nicht: 20 Klicks alle 2,4 Sechzehntel
     for (int i = 0; i < 13; ++i)
         click (even, 60, 1200, 1200);
@@ -932,6 +963,7 @@ void testSequencerTiming()
             case 7: wild.seq.enter (toNoteSet ({ note })); break;
             case 8: if (random.nextInt (8) == 0) wild.seq.clear(); break;
             case 9: position = random.nextDouble() * 200.0 - 20.0; break;
+            case 13: wild.seq.insertRest (1 + random.nextInt (40)); break;
             case 10: case 11: case 12: if (! wild.seq.recording) wild.seq.press (toNoteSet ({ note })); break;
             default: break;
         }
@@ -1144,6 +1176,15 @@ void testProcessorSequencer()
     proc.setPinsSendMidi (true);             // Wechsel des Modus beendet die Aufnahme
     CHECK (! proc.sequencer.recording);
     proc.setPinsSendMidi (false);
+
+    // Eine Pause davor einfügen: Der von Hand gespielte Schritt klingt weiter und bleibt derselbe
+    const auto beforeRest = proc.pins();
+    proc.sequencer.select (0);
+    proc.playPinStep (1);
+    proc.insertRest (4);
+    CHECK (proc.pins()[1].empty() && proc.pinStep() == 2 && proc.pins()[2] == beforeRest[1] && proc.pinState.isNoteOn (1, 67));
+    proc.undoStep();
+    CHECK (proc.pins() == beforeRest);
 
     // Rückgängig: der von Hand gespielte Schritt endet, die gelöschten Schritte sind wieder da
     const auto beforeClear = proc.pins();
@@ -1485,7 +1526,19 @@ void testSequencerPanel (const juce::File& outDir, bool standalone)
     const auto release = [&] { panel.mouseUp (mouseAt (panel, {})); update(); };
     auto* start = findChild<juce::TextButton> (panel, juce::String::fromUTF8 ("▶"));
     auto* stop = findChild<juce::TextButton> (panel, juce::String::fromUTF8 ("■"));
-    auto* rest = findChild<juce::TextButton> (panel, i18n::tr ("sequencer.rest"));
+    auto* rest = findChild<juce::TextButton> (panel, i18n::tr ("sequencer.rest") + juce::String::fromUTF8 (" ▾"));
+    const auto choose = [&] (const juce::String& text)   // Eintrag im Menü "Pause" wählen; false = gibt es nicht oder ist gesperrt
+    {
+        const auto menu = panel.restMenu();
+        for (juce::PopupMenu::MenuItemIterator it (menu); it.next();)
+            if (const auto& item = it.getItem(); item.text == text && item.isEnabled && item.action != nullptr)
+            {
+                item.action();
+                update();
+                return true;
+            }
+        return false;
+    };
     auto* remove = findChild<juce::TextButton> (panel, i18n::tr ("sequencer.remove"));
     auto* length = findChild<juce::ComboBox> (panel);
     CHECK (start != nullptr && stop != nullptr && rest != nullptr && remove != nullptr && length != nullptr);
@@ -1527,9 +1580,18 @@ void testSequencerPanel (const juce::File& outDir, bool standalone)
     proc.setStepLength (5);   // gespielte Längen stehen nicht alle in der Liste; "Gespielt" gibt es hier nicht
     update();
     CHECK (length->getText() == "5/16" && ! length->isItemEnabled (length->getItemId (0)) && view.playedLengths);
-    rest->onClick();
+    const auto replace = i18n::tr ("sequencer.restReplace", { { "number", "2" } });
+    CHECK (choose (replace) && proc.pins()[1].empty() && view.sequence.cursor == 2);
+    click (1);
+    release();
+    CHECK (! choose (replace));              // ist schon eine
+    CHECK (choose ("1/2") && proc.pins()[2].empty() && proc.sequencer.state().steps[2].length == 8 && view.sequence.cursor == 1);
+    click (4);
+    release();
+    CHECK (choose ("2/1") && proc.pins().size() == 5 && proc.sequencer.state().steps[4].length == 32 && view.sequence.cursor == 5);
+    proc.undoStep();
+    proc.undoStep();
     update();
-    CHECK (proc.pins()[1].empty() && view.sequence.cursor == 2);
 
     click (0, rightClick);   // Rechtsklick entfernt, ebenso der Knopf den markierten Schritt
     CHECK (proc.pins().size() == 2 && ! proc.pinState.isNoteOn (1, 60));
@@ -1553,6 +1615,14 @@ void testSequencerPanel (const juce::File& outDir, bool standalone)
         proc.pin ({ 60 });
     update();
     CHECK (! rest->isEnabled() && ! length->isEnabled() && view.sequence.count == 32);
+    click (4);                               // voll: einfügen geht nicht mehr, umwandeln schon
+    release();
+    CHECK (rest->isEnabled() && ! choose ("1/4") && choose (i18n::tr ("sequencer.restReplace", { { "number", "5" } })));
+    proc.undoStep();
+    click (31);
+    release();
+    proc.pin ({ 60 });
+    update();
     CHECK (panel.getLocalBounds().toFloat().contains (panel.cellBounds (31)));
     CHECK (findChild<juce::Slider> (panel)->isVisible() == standalone && findChild<juce::ToggleButton> (panel, i18n::tr ("sequencer.sync"))->isVisible() != standalone);
     if (standalone && outDir != juce::File())

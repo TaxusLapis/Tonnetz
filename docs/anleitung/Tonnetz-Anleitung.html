@@ -308,6 +308,9 @@ rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
       Sechzehntel im eingestellten Tempo gerundet. Wartest du länger als zwei Takte, schließt der nächste Ton ohne Pause an.</td></tr>
   <tr><td>Feste Länge</td><td>Mit 1/16 bis 2/1 im Feld <i>Länge</i> wird jeder Klick ein Schritt genau dieser Länge, ohne Pausen.
       3/16, 3/8 und 3/4 sind die punktierten Werte.</td></tr>
+  <tr><td>Pause hinzufügen</td><td><i>Pause ▾</i> anklicken und eine Länge wählen. Ist das Feld <b>+</b> markiert, kommt die Pause ans
+      Ende der Folge; so ist im Loop Luft zwischen dem letzten und dem wieder ersten Ton. Ist ein Schritt markiert, kommt sie
+      direkt nach ihm. Für mehr als zwei Takte mehrere Pausen hinzufügen.</td></tr>
   <tr><td>Spielen und aufnehmen</td><td><i>Aufnahme</i> einschalten und spielen: Klicks in Tonnetz, Klaviatur und Griffbrett
       oder ein MIDI-Keyboard, mit Dauer und Pausen wie beim Anklicken. Was du zusammen anschlägst, gehört in einen Schritt.</td></tr>
   <tr><td>Aufnehmen, während er läuft</td><td>Ein Ton ersetzt genau die Zeit, die du ihn hältst; die Schritte daneben werden gekürzt
@@ -319,7 +322,7 @@ rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
   <tr><td>Länge ändern</td><td>Schritt anklicken und im Feld <i>Länge</i> einen Wert wählen. Der Farbstreifen im Feld des Schritts
       ist umso länger, je länger der Schritt dauert.</td></tr>
   <tr><td>Ändern</td><td>Feld anklicken: Der Schritt ist markiert und klingt, solange die Maustaste gedrückt ist. Dann neu
-      eingeben oder Länge ändern. <i>Pause</i> macht eine Pause daraus, <i>Entfernen</i> (oder Rechtsklick auf das Feld)
+      eingeben oder Länge ändern. Der letzte Eintrag unter <i>Pause ▾</i> macht eine Pause daraus, <i>Entfernen</i> (oder Rechtsklick auf das Feld)
       nimmt ihn heraus. <i>Schritte löschen</i> leert die ganze Folge.</td></tr>
   <tr><td>Rückgängig</td><td>Der Knopf neben <i>Schritte löschen</i> nimmt die letzte Änderung zurück, bis zu 32-mal
       nacheinander – auch Gelöschtes und Aufgenommenes. Der Sequencer läuft dabei weiter.</td></tr>
@@ -336,8 +339,8 @@ rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
   <tr><td>Tempo</td><td>Das der DAW. In der Standalone-App steht es rechts im Sequencer, z. B. „120 bpm“: ziehen, oder anklicken und
       eintippen (30–300).</td></tr>
 </table>
-<p>Die Folge endet mit dem Loslassen des letzten Tons. Soll vor der Wiederholung eine Pause sein, das Feld <b>+</b> anklicken
-und <i>Pause</i> drücken; die Länge änderst du, indem du die Pause anklickst. Alle Schritte klingen mit dem Wert des Reglers <i>Velocity</i>. Der Sequencer spielt auch bei geschlossenem
+<p>Die Folge endet mit dem Loslassen des letzten Tons. Soll vor der Wiederholung eine Pause sein, füge sie mit
+<i>Pause ▾</i> am Ende an. Alle Schritte klingen mit dem Wert des Reglers <i>Velocity</i>. Der Sequencer spielt auch bei geschlossenem
 Plugin-Fenster; die Aufnahme endet mit dem Fenster.</p>
 <div class="note"><b>Projekte aus Version 1.5:</b> Steht ein Projekt im Modus <i>Einprogrammieren</i>, spielt es seine
 Einträge jetzt als Viertel mit, sobald die DAW läuft. Wer das nicht möchte, schaltet <i>Mit DAW</i> aus.</div>
