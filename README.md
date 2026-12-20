@@ -279,9 +279,9 @@ auval -v aumu Tnz1 Eign && auval -v aumi Tnz2 Eign
 
 ### Neue Version veröffentlichen
 
-Die Versionsnummer steht in `CMakeLists.txt` (`project(Tonnetz VERSION 1.6.0 …)`) und oben in beiden Anleitungen
-(„Version 1.6“). Für ein Release zuerst diese Stellen erhöhen, auf `main` bringen und dann auf GitHub unter *Releases →
-Draft a new release* einen Tag mit derselben Nummer anlegen, z. B. `v1.7`. Der Tag startet beide Workflows; sie hängen
+Die Versionsnummer steht in `CMakeLists.txt` (`project(Tonnetz VERSION 1.7.0 …)`) und oben in beiden Anleitungen
+(„Version 1.7“). Für ein Release zuerst diese Stellen erhöhen, auf `main` bringen und dann auf GitHub unter *Releases →
+Draft a new release* einen Tag mit derselben Nummer anlegen, z. B. `v1.8`. Der Tag startet beide Workflows; sie hängen
 `Tonnetz-Windows.zip` und `Tonnetz-macOS.zip` nach etwa 20 Minuten selbst an das Release.
 
 ### Anleitung (PDF)
