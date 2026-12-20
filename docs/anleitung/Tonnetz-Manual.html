@@ -41,7 +41,7 @@
 
 <h1>Tonnetz</h1>
 <div class="subtitle">Tonnetz, keyboard and guitar fretboard for Windows and Mac – User manual</div>
-<div class="meta">Version 1.6 · Windows 10/11 (64-bit) and macOS 10.13 or later · tested on Windows with Ableton Live 12</div>
+<div class="meta">Version 1.7 · Windows 10/11 (64-bit) and macOS 10.13 or later · tested on Windows with Ableton Live 12</div>
 
 <p><b>Tonnetz</b> shows notes in three ways at once: as a <b>Tonnetz</b> (fifths and thirds as a triangular lattice),
 as a <b>keyboard</b> and as a <b>guitar fretboard</b>. All three follow the chosen key, can be clicked and send MIDI to
@@ -295,21 +295,30 @@ or a triad.</p>
 <h3>Entering steps</h3>
 <p>The sequencer has up to 32 steps. Each holds a single note, a dyad, a triad, any other notes or a rest. The step with the
 white outline is <b>marked</b>: the next input goes there, then the marker moves on. The <b>+</b> cell appends a step.</p>
-<table>
+<table style="break-inside: auto">
   <tr><th>What</th><th>How</th></tr>
   <tr><td>Click</td><td>A click in Tonnetz, keyboard or fretboard plays the notes and enters them, even while the sequencer is
       running; dragging only plays. Switch off <i>Clicks add steps</i> if you only want to play.</td></tr>
+  <tr><td>Duration and rests</td><td>With <i>Length</i> set to <i>Played</i> (the default), a step lasts as long as you hold the left mouse
+      button; it appears when you let go. The time until the next click becomes a rest. Both are rounded to sixteenths at the
+      current tempo. If you wait longer than two bars, the next note follows without a rest.</td></tr>
+  <tr><td>Fixed length</td><td>With 1/16 to 2/1 in the <i>Length</i> field every click becomes a step of exactly this length, without
+      rests. 3/16, 3/8 and 3/4 are the dotted values.</td></tr>
+  <tr><td>Add a rest</td><td>Click <i>Rest ▾</i> and choose a length. If the <b>+</b> cell is marked, the rest goes to the end of the
+      sequence, which leaves a gap in the loop between the last note and the first one coming round again. If a step is marked,
+      it goes right after that step. For more than two bars add several rests.</td></tr>
   <tr><td>Play and record</td><td>Switch on <i>Record</i> and play: clicks in Tonnetz, keyboard and fretboard, or a MIDI
-      keyboard. Notes held together go into one step.</td></tr>
-  <tr><td>Record while it is running</td><td>Notes go into the step that is currently playing (red outline) and replace its
-      contents. If the sequence is still empty, your first note creates eight steps as a grid.</td></tr>
+      keyboard, with duration and rests as when clicking. Notes struck together go into one step.</td></tr>
+  <tr><td>Record while it is running</td><td>A note replaces exactly the time you hold it; the steps next to it are shortened or
+      split, and the sequence keeps its length. If it is still empty, you record freely and it plays once you switch <i>Record</i>
+      off. With a fixed length a note fills the step that is currently playing (red outline).</td></tr>
   <tr><td>Enter silently</td><td>Right-click or <span class="key">Shift</span>+click a node, edge, triangle, key or fret
       position. Together with <span class="key">Ctrl</span> (Mac <span class="key">Cmd</span>) the notes are added to the
       last step – this also gives you intervals such as seconds and chords with four or more notes.</td></tr>
-  <tr><td>Length</td><td>Applies to the marked step: 1/16 to 2/1. 3/16, 3/8 and 3/4 are the dotted values. New steps take
-      over the length of the last one. The longer the step, the longer the colour stripe in its cell.</td></tr>
+  <tr><td>Change the length</td><td>Click a step and choose a value in the <i>Length</i> field. The longer the step, the longer the
+      colour stripe in its cell.</td></tr>
   <tr><td>Change</td><td>Click a cell: the step is marked and sounds while the mouse button is held. Then enter it again or
-      change its length. <i>Rest</i> turns it into a rest, <i>Remove</i> (or right-click the cell) takes it out.
+      change its length. The last entry under <i>Rest ▾</i> turns it into a rest, <i>Remove</i> (or right-click the cell) takes it out.
       <i>Clear steps</i> empties the whole sequence.</td></tr>
   <tr><td>Undo</td><td>The button next to <i>Clear steps</i> takes back the last change, up to 32 times in a row –
       including deleted and recorded steps. The sequencer keeps running.</td></tr>
@@ -326,7 +335,8 @@ white outline is <b>marked</b>: the next input goes there, then the marker moves
   <tr><td>Tempo</td><td>That of the DAW. In the standalone app it is on the right of the sequencer, e.g. “120 bpm”: drag it, or click and
       type (30–300).</td></tr>
 </table>
-<p>All steps sound with the value of the <i>Velocity</i> slider. The sequencer also plays while the plug-in window is closed;
+<p>The sequence ends when the last note is released. If you want a rest before it repeats, add one at the end
+with <i>Rest ▾</i>. All steps sound with the value of the <i>Velocity</i> slider. The sequencer also plays while the plug-in window is closed;
 recording ends with the window.</p>
 <div class="note"><b>Projects from version 1.5:</b> a project in <i>Program</i> mode now plays its entries as quarter notes as
 soon as the DAW is running. Switch off <i>With DAW</i> if you do not want that.</div>
@@ -415,7 +425,7 @@ contains – this way you can change single terms of the built-in languages.</p>
 <table>
   <tr><th>What</th><th>Where</th></tr>
   <tr><td>Root, scale, velocity, octave, octave mode, note names, active custom scale, guitar tuning, chord path,
-      pins with their mode, steps and lengths of the sequencer, <i>Clicks add steps</i>, <i>With DAW</i></td>
+      pins with their mode, steps and lengths of the sequencer, <i>Clicks add steps</i>, <i>Played</i>, <i>With DAW</i></td>
       <td>In the DAW project (Ableton or Logic) – the project opens correctly on another computer too, and an Ableton project
       on the other system as well.</td></tr>
   <tr><td>Your own scales</td><td>Windows: <code>Documents\Tonnetz\Skalen\&lt;category&gt;\&lt;name&gt;.json</code><br>
@@ -465,6 +475,9 @@ contains – this way you can change single terms of the built-in languages.</p>
       <td>Switch on <i>With DAW</i> and choose the <i>Program</i> mode. Without steps it stays still.</td></tr>
   <tr><td>Every click becomes a step in the sequencer</td>
       <td>That is intended. If you only want to play, switch off <i>Clicks add steps</i> in the sequencer.</td></tr>
+  <tr><td>There are unwanted rests between the steps</td>
+      <td><i>Length</i> is set to <i>Played</i>: the time between two clicks is recorded too. For steps without rests click the
+      <b>+</b> cell and choose a fixed length, e.g. 1/8.</td></tr>
   <tr><td>While recording, notes end up in steps you did not play into</td>
       <td>The routing feeds the output of Tonnetz back into its input. Ableton: on track 1, set <i>MIDI From</i> to your
       keyboard instead of <i>All Ins</i>.</td></tr>

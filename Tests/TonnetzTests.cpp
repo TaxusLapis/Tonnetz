@@ -733,6 +733,260 @@ void testSequencerInput()
     CHECK (steps (s)[5] == std::vector<int> { 100 } && s.state().count == Sequencer::maxSteps);
 }
 
+// Spielen mit Dauer: so lang wie gehalten, Wartezeit wird zur Pause. Ein Sechzehntel sind hier 1000 Samples.
+void testSequencerTiming()
+{
+    using Steps = std::vector<std::pair<std::vector<int>, int>>;   // Noten und Länge
+    const auto steps = [] (const SequencerRun& run)
+    {
+        Steps result;
+        const auto s = run.seq.state();
+        for (int i = 0; i < s.count; ++i)
+            result.push_back ({ toNotes (s.steps[(size_t) i].notes), s.steps[(size_t) i].length });
+        return result;
+    };
+    const auto click = [] (SequencerRun& run, int note, int holdFor, int wait)
+    {
+        run.seq.press (toNoteSet ({ note }));
+        run.block ({}, holdFor);
+        run.block ({}, wait, notesOff ({ note }));
+    };
+
+    SequencerRun run;                        // Klicks im Stehen
+    run.seq.press (toNoteSet ({ 60, 64, 67 }));
+    run.block ({}, 3900);
+    CHECK (run.seq.state().count == 0);      // solange gehalten wird, steht die Länge nicht fest
+    run.block ({}, 300, notesOff ({ 60, 64 }));
+    CHECK (run.seq.state().count == 0);
+    run.block ({}, 1900, notesOff ({ 67 }));
+    CHECK ((steps (run) == Steps { { { 60, 64, 67 }, 4 } }) && run.seq.recorded);
+    click (run, 62, 1200, 100);              // Pause 2, dann ein kurzer Ton, der nächste schließt an
+    click (run, 65, 3000, 31900);
+    const Steps phrase { { { 60, 64, 67 }, 4 }, { {}, 2 }, { { 62 }, 1 }, { { 65 }, 3 } };
+    CHECK (steps (run) == phrase);
+    click (run, 69, 100, 33600);             // zwei Takte gewartet: noch eine Pause; länger: keine mehr
+    click (run, 71, 41000, 0);               // höchstens 2/1 lang, und gehalten ist keine Pause
+    click (run, 72, 1000, 0);
+    auto expected = phrase;
+    expected.insert (expected.end(), { { {}, 32 }, { { 69 }, 1 }, { { 71 }, 32 }, { { 72 }, 1 } });
+    CHECK (steps (run) == expected);
+    run.seq.undo();
+    run.seq.undo();
+    run.seq.undo();                          // der Ton und die Pause davor sind eine Änderung
+    CHECK (steps (run) == phrase);
+    run.block ({}, 3000);
+    click (run, 74, 2000, 3000);             // nach einem Eingriff von Hand ist die Wartezeit keine Pause
+    CHECK (steps (run).size() == 5 && steps (run).back() == Steps::value_type ({ 74 }, 2));
+    run.seq.select (1);
+    click (run, 76, 5000, 2000);             // markierter Schritt: Töne und Länge ersetzt, nichts eingefügt
+    click (run, 77, 1000, 0);
+    CHECK ((steps (run) == Steps { { { 60, 64, 67 }, 4 }, { { 76 }, 5 }, { { 77 }, 1 }, { { 65 }, 3 }, { { 74 }, 2 } }));
+
+    SequencerRun rests;                      // Pausen von Hand, unabhängig von der Zeit zwischen den Klicks
+    click (rests, 60, 2000, 100);
+    click (rests, 62, 2000, 1700);
+    CHECK (rests.seq.insertRest (5) == 2);   // am Ende: Luft, bevor der erste Ton wiederkommt
+    CHECK (rests.seq.state().cursor == 3);
+    rests.take();
+    rests.seq.started = true;
+    rests.block ({}, 12000);
+    CHECK (rests.take() == "+60@0 -60@2000 +62@2000 -62@4000 +60@9000 -60@11000 +62@11000");
+    rests.seq.started = false;
+    click (rests, 64, 1000, 0);              // schließt direkt an die Pause an, die Wartezeit davor zählt nicht
+    const Steps looped { { { 60 }, 2 }, { { 62 }, 2 }, { {}, 5 }, { { 64 }, 1 } };
+    CHECK (steps (rests) == looped);
+    rests.seq.select (0);
+    CHECK (rests.seq.insertRest (1) == 1 && rests.seq.insertRest (99) == 1);   // dazwischen; die Markierung bleibt auf ihrem Schritt
+    CHECK ((steps (rests) == Steps { { { 60 }, 2 }, { {}, 32 }, { {}, 1 }, { { 62 }, 2 }, { {}, 5 }, { { 64 }, 1 } })
+           && rests.seq.state().cursor == 0);
+    rests.seq.undo();
+    rests.seq.undo();
+    CHECK (steps (rests) == looped);
+    rests.seq.select (4);
+    rests.seq.setLength (3);                 // feste Länge für neue Schritte: Die Pause ändert sie nicht
+    rests.seq.insertRest (16);
+    rests.seq.enter (toNoteSet ({ 65 }));
+    CHECK ((steps (rests).back() == Steps::value_type ({ 65 }, 3)));
+    while (rests.seq.state().count < Sequencer::maxSteps)
+        rests.seq.insertRest (1);
+    rests.seq.select (3);
+    const auto before = steps (rests);
+    CHECK (rests.seq.insertRest (1) == -1 && steps (rests) == before);   // kein Platz: Es fällt nichts hinten heraus
+
+    SequencerRun even;                       // Rundungen summieren sich nicht: 20 Klicks alle 2,4 Sechzehntel
+    for (int i = 0; i < 13; ++i)
+        click (even, 60, 1200, 1200);
+    int total = 0;
+    for (const auto& [notes, length] : steps (even))
+        total += length;
+    CHECK (std::abs (total - (12 * 2.4 + 1.2)) <= 0.5);
+
+    SequencerRun full;                       // für Pause und Ton ist kein Platz mehr: nur der Ton, danach nichts
+    for (int i = 0; i < 31; ++i)
+        full.seq.enter (toNoteSet ({ 60 }));
+    click (full, 62, 1000, 2000);
+    full.seq.undo();
+    full.seq.remove (30);
+    click (full, 62, 1000, 2000);
+    click (full, 64, 1000, 2000);
+    click (full, 65, 1000, 2000);
+    CHECK (steps (full).size() == 32 && steps (full)[30].first == std::vector<int> { 62 } && steps (full)[31].first == std::vector<int> { 64 });
+
+    // Aufnahme im Stehen: Akkorde, gebundenes Spiel, Ausschalten bei gehaltener Taste
+    SequencerRun keys;
+    keys.seq.timed = true;
+    keys.seq.recording = true;
+    keys.block ({}, 5000);                   // vor dem ersten Ton keine Pause
+    keys.block ({}, 100, notesOn ({ 60 }));
+    keys.block ({}, 1900, notesOn ({ 64 }));
+    keys.block ({}, 100, notesOn ({ 67 }));  // zwei Sechzehntel später: löst den Akkord ab
+    keys.block ({}, 3900, notesOff ({ 60, 64 }));
+    keys.block ({}, 3000, notesOff ({ 67 }));
+    keys.block ({}, 2000, notesOn ({ 69 }));
+    keys.seq.recording = false;
+    keys.block ({}, 100);
+    keys.block ({}, 100, notesOff ({ 69 }));
+    CHECK ((steps (keys) == Steps { { { 60, 64 }, 2 }, { { 67 }, 4 }, { {}, 3 }, { { 69 }, 2 } }));
+
+    // Aufnahme im Laufen in eine leere Folge: frei, auf dem Raster der DAW, und still bis zum Ausschalten
+    SequencerRun take;
+    take.seq.timed = true;
+    take.seq.recording = true;
+    const auto at = [] (SequencerRun& r, double from, double to, const juce::MidiBuffer& played = {})
+    {
+        r.block (from, juce::roundToInt ((to - from) * 1000.0), played);
+    };
+    at (take, 7.0, 8.4);
+    at (take, 8.4, 10.2, notesOn ({ 60 }));
+    at (take, 10.2, 11.7, notesOff ({ 60 }));
+    at (take, 11.7, 14.1, notesOn ({ 62 }));
+    at (take, 14.1, 16.0, notesOff ({ 62 }));
+    const Steps taken { { { 60 }, 2 }, { {}, 2 }, { { 62 }, 2 } };
+    CHECK (steps (take) == taken && take.take().isEmpty() && take.seq.state().playing < 0);
+    take.seq.recording = false;
+    at (take, 18.0, 18.3);
+    CHECK (steps (take) == taken && take.take() == "+60@0");
+
+    SequencerRun again;                      // ▶ und Aufnahme, ■, wieder ▶: spielt, auch wenn die Aufnahme noch an ist
+    again.seq.timed = true;
+    again.seq.recording = true;
+    again.seq.started = true;
+    again.block ({}, 1000, notesOn ({ 60 }));
+    again.block ({}, 1000, notesOff ({ 60 }));
+    CHECK ((steps (again) == Steps { { { 60 }, 1 } }) && again.take().isEmpty());
+    again.seq.started = false;
+    again.block ({}, 300);
+    again.seq.started = true;
+    again.block ({}, 300);
+    CHECK (again.take() == "+60@300");
+
+    // Aufnahme im Laufen in eine vorhandene Folge: ersetzt genau die gehaltene Zeit, die Gesamtlänge bleibt
+    const auto loop = [&at] (double from, double to)   // 60 und 62 je eine Viertel, 72 von bis
+    {
+        auto r = std::make_unique<SequencerRun>();
+        r->seq.load ({ { toNoteSet ({ 60 }), 4 }, { toNoteSet ({ 62 }), 4 } });
+        r->seq.timed = true;
+        r->seq.recording = true;
+        at (*r, 0.0, from);
+        at (*r, from, to, notesOn ({ 72 }));
+        at (*r, to, to + 0.2, notesOff ({ 72 }));
+        return r;
+    };
+    auto middle = loop (1.0, 3.0);           // geteilt
+    const Steps split { { { 60 }, 1 }, { { 72 }, 2 }, { { 60 }, 1 }, { { 62 }, 4 } };
+    CHECK (steps (*middle) == split && middle->seq.state().cursor == 4 && middle->seq.recorded);
+    at (*middle, 3.2, 10.5);                 // im selben Durchlauf kein zusätzlicher Anschlag, im nächsten klingt der neue Ton
+    CHECK (middle->take() == "+60@0 -60@3000 +60@3000 -60@4000 +62@4000 -62@8000 +60@8000 -60@9000 +72@9000");
+    at (*middle, 10.5, 12.5);
+    CHECK (middle->seq.state().playing == 3);
+    middle->seq.undo();                      // der laufende Schritt ist jetzt der zweite, nicht mehr der vierte
+    at (*middle, 12.5, 12.6);
+    CHECK ((steps (*middle) == Steps { { { 60 }, 4 }, { { 62 }, 4 } }) && middle->seq.state().playing == 1);
+    auto late = loop (1.0, 3.3);             // etwas zu spät losgelassen: Der Rest der 60 schlägt nicht verspätet noch einmal an
+    CHECK (steps (*late) == split && late->take() == "+60@0");
+    CHECK ((steps (*loop (2.9, 6.1)) == Steps { { { 60 }, 3 }, { { 72 }, 3 }, { { 62 }, 2 } }));   // über eine Grenze: beide gekürzt
+    CHECK ((steps (*loop (4.0, 8.0)) == Steps { { { 60 }, 4 }, { { 72 }, 4 } }));                  // genau ersetzt
+    CHECK ((steps (*loop (7.0, 10.0)) == Steps { { { 60 }, 4 }, { { 62 }, 3 }, { { 72 }, 1 } }));  // endet mit der Folge
+    CHECK ((steps (*loop (7.7, 9.6)) == Steps { { { 72 }, 2 }, { { 60 }, 2 }, { { 62 }, 4 } }));   // kurz zu früh: gehört zur Eins
+    CHECK ((steps (*loop (9.0, 9.1)) == Steps { { { 60 }, 1 }, { { 72 }, 1 }, { { 60 }, 2 }, { { 62 }, 4 } }));   // zweiter Durchlauf
+
+    SequencerRun dense;                      // volle Folge: teilen geht nicht mehr, ersetzen schon
+    dense.seq.load (std::vector<Sequencer::Step> (32, { toNoteSet ({ 60 }), 2 }));
+    dense.seq.timed = true;
+    dense.seq.recording = true;
+    const auto untouched = steps (dense);
+    at (dense, 3.0, 3.9, notesOn ({ 72 }));
+    at (dense, 3.9, 4.0, notesOff ({ 72 }));
+    CHECK (steps (dense).size() == 32);
+    dense.seq.load (std::vector<Sequencer::Step> (32, { toNoteSet ({ 60 }), 4 }));
+    at (dense, 5.0, 6.0, notesOn ({ 72 }));
+    at (dense, 6.0, 6.1, notesOff ({ 72 }));
+    CHECK ((steps (dense) == Steps (32, { { 60 }, 4 })) && ! dense.seq.canUndo());
+    at (dense, 8.0, 12.0, notesOn ({ 72 }));
+    at (dense, 12.0, 12.1, notesOff ({ 72 }));
+    CHECK (steps (dense).size() == 32 && steps (dense)[2].first == std::vector<int> { 72 });
+
+    // Von allein laufend (▶) und beim Laufen geklickt: hinten angehängt, die Wiedergabe springt nicht
+    SequencerRun own;
+    own.seq.load ({ { toNoteSet ({ 60 }), 1 }, { toNoteSet ({ 62 }), 1 } });
+    own.seq.started = true;
+    for (int i = 0; i < 7; ++i)
+        own.block ({}, 300);
+    own.take();
+    own.seq.press (toNoteSet ({ 64 }));      // bei 2,1; losgelassen bei 3,0
+    for (int i = 0; i < 3; ++i)
+        own.block ({}, 300);
+    for (int i = 0; i < 7; ++i)
+        own.block ({}, 300, notesOff ({ 64 }));
+    CHECK ((steps (own) == Steps { { { 60 }, 1 }, { { 62 }, 1 }, { { 64 }, 1 } }));
+    CHECK (own.take() == "-60@900 +62@900 -62@1900 +64@1900 -64@2900 +60@2900");
+
+    // Wild durcheinander: Die Folge bleibt immer gültig, und jeder Ton, der angeht, geht auch wieder aus
+    juce::Random random (7);
+    SequencerRun wild;
+    wild.seq.timed = true;
+    double position = 0.0;
+    NoteSet sounding;
+    bool valid = true;
+    for (int i = 0; i < 40000; ++i)
+    {
+        const int note = 60 + random.nextInt (4);
+        switch (random.nextInt (60))
+        {
+            case 0: wild.seq.recording = ! wild.seq.recording; break;
+            case 1: wild.seq.started = ! wild.seq.started; break;
+            case 2: wild.seq.undo(); break;
+            case 3: wild.seq.remove (random.nextInt (34) - 1); break;
+            case 4: wild.seq.select (random.nextInt (34)); break;
+            case 5: wild.seq.setLength (1 + random.nextInt (32)); break;
+            case 6: wild.seq.timed = random.nextInt (4) > 0; break;
+            case 7: wild.seq.enter (toNoteSet ({ note })); break;
+            case 8: if (random.nextInt (8) == 0) wild.seq.clear(); break;
+            case 9: position = random.nextDouble() * 200.0 - 20.0; break;
+            case 13: wild.seq.insertRest (1 + random.nextInt (40)); break;
+            case 10: case 11: case 12: if (! wild.seq.recording) wild.seq.press (toNoteSet ({ note })); break;
+            default: break;
+        }
+        const auto played = random.nextInt (3) == 0 ? notesOn ({ note }) : random.nextInt (2) == 0 ? notesOff ({ note }) : juce::MidiBuffer();
+        const int samples = random.nextInt (900);
+        wild.block ((i / 200) % 3 == 0 ? std::optional<double> (position) : std::nullopt, samples, played, (i / 1000) % 9 != 8);
+        position += samples * 0.001;
+        for (const auto& event : wild.events)
+        {
+            const auto n = (size_t) event.substring (1, 3).getIntValue();
+            valid = valid && sounding.test (n) == event.startsWithChar ('-');
+            sounding.set (n, event.startsWithChar ('+'));
+        }
+        wild.take();
+        const auto s = wild.seq.state();
+        valid = valid && s.count >= 0 && s.count <= Sequencer::maxSteps && s.cursor >= 0 && s.cursor <= s.count
+             && s.playing < s.count && sounding == s.sounding;
+        for (int k = 0; k < s.count; ++k)
+            valid = valid && s.steps[(size_t) k].length >= 1 && s.steps[(size_t) k].length <= Sequencer::maxLength;
+    }
+    CHECK (valid);
+}
+
 void setChoice (TonnetzProcessor& proc, const char* id, int index)
 {
     auto* p = proc.apvts.getParameter (id);
@@ -923,6 +1177,15 @@ void testProcessorSequencer()
     CHECK (! proc.sequencer.recording);
     proc.setPinsSendMidi (false);
 
+    // Eine Pause davor einfügen: Der von Hand gespielte Schritt klingt weiter und bleibt derselbe
+    const auto beforeRest = proc.pins();
+    proc.sequencer.select (0);
+    proc.playPinStep (1);
+    proc.insertRest (4);
+    CHECK (proc.pins()[1].empty() && proc.pinStep() == 2 && proc.pins()[2] == beforeRest[1] && proc.pinState.isNoteOn (1, 67));
+    proc.undoStep();
+    CHECK (proc.pins() == beforeRest);
+
     // Rückgängig: der von Hand gespielte Schritt endet, die gelöschten Schritte sind wieder da
     const auto beforeClear = proc.pins();
     proc.playPinStep (0);
@@ -943,6 +1206,7 @@ void testProcessorSequencer()
     restored.setStateInformation (saved.getData(), (int) saved.getSize());
     CHECK (! restored.sequencer.canUndo());
     const auto before = proc.sequencer.state(), after = restored.sequencer.state();
+    CHECK (restored.intParam ("sequencerTimed") == proc.intParam ("sequencerTimed"));
     CHECK (after.count == 4 && after.cursor == 4 && after.steps[1] == before.steps[1] && after.steps[1].length == 12 && after.steps[2].notes.none());
     auto xml = juce::AudioProcessor::getXmlFromBinary (saved.getData(), (int) saved.getSize());
     auto* pinned = xml != nullptr ? xml->getChildByName ("Pins") : nullptr;
@@ -1249,6 +1513,7 @@ void testSequencerPanel (const juce::File& outDir, bool standalone)
         view.sequence = proc.sequencer.state();
         view.recording = proc.sequencer.recording;
         view.started = proc.sequencer.started;
+        view.playedLengths = proc.intParam ("sequencerTimed") != 0;
         view.pinStep = proc.pinStep();
         panel.setBounds (0, 0, 900, SequencerPanel::heightFor (view.sequence.count));
         panel.refresh();
@@ -1261,7 +1526,19 @@ void testSequencerPanel (const juce::File& outDir, bool standalone)
     const auto release = [&] { panel.mouseUp (mouseAt (panel, {})); update(); };
     auto* start = findChild<juce::TextButton> (panel, juce::String::fromUTF8 ("▶"));
     auto* stop = findChild<juce::TextButton> (panel, juce::String::fromUTF8 ("■"));
-    auto* rest = findChild<juce::TextButton> (panel, i18n::tr ("sequencer.rest"));
+    auto* rest = findChild<juce::TextButton> (panel, i18n::tr ("sequencer.rest") + juce::String::fromUTF8 (" ▾"));
+    const auto choose = [&] (const juce::String& text)   // Eintrag im Menü "Pause" wählen; false = gibt es nicht oder ist gesperrt
+    {
+        const auto menu = panel.restMenu();
+        for (juce::PopupMenu::MenuItemIterator it (menu); it.next();)
+            if (const auto& item = it.getItem(); item.text == text && item.isEnabled && item.action != nullptr)
+            {
+                item.action();
+                update();
+                return true;
+            }
+        return false;
+    };
     auto* remove = findChild<juce::TextButton> (panel, i18n::tr ("sequencer.remove"));
     auto* length = findChild<juce::ComboBox> (panel);
     CHECK (start != nullptr && stop != nullptr && rest != nullptr && remove != nullptr && length != nullptr);
@@ -1286,6 +1563,13 @@ void testSequencerPanel (const juce::File& outDir, bool standalone)
     proc.pin ({ 60, 64, 67 });
     update();
     CHECK (start->isEnabled() && view.sequence.cursor == 3);
+    CHECK (length->getText() == i18n::tr ("sequencer.played"));   // "+": neue Schritte so lang wie gespielt
+    length->setSelectedId (8, juce::sendNotificationSync);
+    update();
+    CHECK (length->getText() == "1/2" && ! view.playedLengths);
+    length->setSelectedItemIndex (0, juce::sendNotificationSync);
+    update();
+    CHECK (length->getText() == i18n::tr ("sequencer.played") && view.playedLengths);
 
     click (1);   // markieren und anhören, solange die Maustaste gedrückt ist
     CHECK (view.sequence.cursor == 1 && proc.pinState.isNoteOn (1, 67) && ! proc.pinState.isNoteOn (1, 64));
@@ -1293,9 +1577,21 @@ void testSequencerPanel (const juce::File& outDir, bool standalone)
     CHECK (! proc.pinState.isNoteOn (1, 67) && view.pinStep < 0);
     length->setSelectedId (2, juce::sendNotificationSync);
     CHECK (proc.sequencer.state().steps[1].length == 2);
-    rest->onClick();
+    proc.setStepLength (5);   // gespielte Längen stehen nicht alle in der Liste; "Gespielt" gibt es hier nicht
     update();
-    CHECK (proc.pins()[1].empty() && view.sequence.cursor == 2);
+    CHECK (length->getText() == "5/16" && ! length->isItemEnabled (length->getItemId (0)) && view.playedLengths);
+    const auto replace = i18n::tr ("sequencer.restReplace", { { "number", "2" } });
+    CHECK (choose (replace) && proc.pins()[1].empty() && view.sequence.cursor == 2);
+    click (1);
+    release();
+    CHECK (! choose (replace));              // ist schon eine
+    CHECK (choose ("1/2") && proc.pins()[2].empty() && proc.sequencer.state().steps[2].length == 8 && view.sequence.cursor == 1);
+    click (4);
+    release();
+    CHECK (choose ("2/1") && proc.pins().size() == 5 && proc.sequencer.state().steps[4].length == 32 && view.sequence.cursor == 5);
+    proc.undoStep();
+    proc.undoStep();
+    update();
 
     click (0, rightClick);   // Rechtsklick entfernt, ebenso der Knopf den markierten Schritt
     CHECK (proc.pins().size() == 2 && ! proc.pinState.isNoteOn (1, 60));
@@ -1319,6 +1615,14 @@ void testSequencerPanel (const juce::File& outDir, bool standalone)
         proc.pin ({ 60 });
     update();
     CHECK (! rest->isEnabled() && ! length->isEnabled() && view.sequence.count == 32);
+    click (4);                               // voll: einfügen geht nicht mehr, umwandeln schon
+    release();
+    CHECK (rest->isEnabled() && ! choose ("1/4") && choose (i18n::tr ("sequencer.restReplace", { { "number", "5" } })));
+    proc.undoStep();
+    click (31);
+    release();
+    proc.pin ({ 60 });
+    update();
     CHECK (panel.getLocalBounds().toFloat().contains (panel.cellBounds (31)));
     CHECK (findChild<juce::Slider> (panel)->isVisible() == standalone && findChild<juce::ToggleButton> (panel, i18n::tr ("sequencer.sync"))->isVisible() != standalone);
     if (standalone && outDir != juce::File())
@@ -1460,8 +1764,32 @@ void testClickEntry()
     run();
     down();                                       // "Einprogrammieren": klingt und ist ein Schritt, mit Nummer an der geklickten Stelle
     run();
-    CHECK ((proc.pins() == std::vector<std::vector<int>> { { 60 } }) && proc.clickState.isNoteOn (1, 60));
+    CHECK (steps() == 0 && proc.clickState.isNoteOn (1, 60));
     CHECK ((proc.chordPath() == std::vector<theory::PathChord> { { { 0, false, Triad::tone }, 0, 0 } }));
+    const auto wait = [&run] (int ms) { for (int i = 0; i < ms / 10; ++i) run(); };   // bei 120 bpm sind 125 ms ein Sechzehntel
+    wait (490);
+    up();
+    CHECK ((proc.pins() == std::vector<std::vector<int>> { { 60 } }) && proc.sequencer.state().steps[0].length == 4);
+    wait (250);                                   // eine Achtel Pause, dann eine Achtel gehalten
+    down();
+    wait (250);
+    up();
+    const auto timed = proc.sequencer.state();
+    CHECK (timed.count == 3 && timed.steps[1] == Sequencer::Step ({}, 2) && timed.steps[2] == Sequencer::Step ({ toNoteSet ({ 60 }), 2 }));
+
+    proc.setStepLength (6);                       // feste Länge: sofort ein Schritt, ohne Pause, egal wie lange gehalten
+    CHECK (proc.intParam ("sequencerTimed") == 0);
+    wait (500);
+    down();
+    CHECK (steps() == 4 && proc.sequencer.state().steps[3] == Sequencer::Step ({ toNoteSet ({ 60 }), 6 }));
+    wait (500);
+    up();
+    proc.usePlayedLengths();
+    proc.sequencer.select (0);
+    proc.setStepLength (3);                       // ein vorhandener Schritt: ändert nur ihn
+    CHECK (proc.intParam ("sequencerTimed") == 1 && proc.sequencer.state().steps[0].length == 3);
+    proc.clearPins();
+    down();
     up();
     CHECK (steps() == 1);
 
@@ -1476,9 +1804,15 @@ void testClickEntry()
 
     proc.sequencer.recording = true;              // die Aufnahme trägt den Klick selbst ein, nicht doppelt
     down();
-    run();
+    wait (370);
     up();
-    CHECK (steps() == 3);
+    wait (250);
+    run (notesOn ({ 64 }));                       // MIDI-Noten genauso: Pause 2, Dauer 1
+    wait (110);
+    run (notesOff ({ 64 }));
+    const auto recorded = proc.sequencer.state();
+    CHECK (steps() == 5 && recorded.steps[2] == Sequencer::Step ({ toNoteSet ({ 60 }), 3 })
+           && recorded.steps[3] == Sequencer::Step ({}, 2) && recorded.steps[4] == Sequencer::Step ({ toNoteSet ({ 64 }), 1 }));
     proc.sequencer.recording = false;
 
     // Beim Laufen zählt der Pfad nur, was dazukommt: hier ein Akkord vom MIDI-Keyboard, aber nicht seine Reste
@@ -1524,6 +1858,7 @@ void testClickEntry()
     while (steps() < 15)
         proc.pin ({ 62 });
     run();
+    proc.setStepLength (4);                       // feste Länge: Der Schritt entsteht schon beim Drücken
     const int before = panel->getHeight();
     const auto modifiers = juce::ModifierKeys::currentModifiers;
     juce::ModifierKeys::currentModifiers = juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier);
@@ -1532,7 +1867,7 @@ void testClickEntry()
     CHECK (steps() == 16 && panel->getHeight() == before && proc.clickState.isNoteOn (1, 60));
     juce::ModifierKeys::currentModifiers = modifiers;
     up();
-    CHECK (panel->getHeight() > before && ! proc.clickState.isNoteOn (1, 60));
+    CHECK (steps() == 16 && panel->getHeight() > before && ! proc.clickState.isNoteOn (1, 60));
 
     editor.reset();
     proc.setPlayHead (nullptr);
@@ -1800,6 +2135,7 @@ int main (int argc, char* argv[])
     testPins();
     testSequencerPlayback();
     testSequencerInput();
+    testSequencerTiming();
     testSequencerUndo();
     testProcessorSequencer();
     testProcessorPath();

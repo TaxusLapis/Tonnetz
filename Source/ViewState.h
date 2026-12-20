@@ -28,6 +28,7 @@ struct ViewState
     Sequencer::State sequence;                 // dieselben Einträge als Schritte mit Länge, Markierung und Laufposition
     bool recording = false;                    // der Sequencer nimmt auf
     bool started = false;                      // ▶ ist an; ohne Schritte wartet die Aufnahme auf die erste Note
+    bool playedLengths = true;                 // neue Schritte bekommen die gespielte Dauer
     bool canUndo = false;                      // es gibt eine Änderung an den Schritten zum Zurücknehmen
     std::vector<theory::PathChord> path;       // Akkordpfad, ältester zuerst
     int hoverPc = -1;                          // Tonklasse unter der Maus, in Tonnetz, Klaviatur oder Griffbrett

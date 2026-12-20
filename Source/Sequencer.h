@@ -41,8 +41,10 @@ public:
     State state() const;
     void load (const std::vector<Step>&);   // ein Projekt öffnen: ersetzt alle Schritte und vergisst den Verlauf
     void select (int index);
+    void press (const NoteSet&);            // geklickt, mit Dauer: wird beim Loslassen ein Schritt, Wartezeit davor eine Pause
     void enter (const NoteSet&);            // markierten Schritt füllen und weiterrücken; leere Menge = Pause
     void addToLast (const NoteSet&);        // Noten zum zuletzt eingegebenen oder markierten Schritt dazu
+    int insertRest (int sixteenths);        // neuer Schritt nach dem markierten, bei "+" am Ende; wo er liegt, -1 = kein Platz
     void remove (int index);
     void clear();
     void setLength (int sixteenths);        // des markierten Schritts bzw. des nächsten, der angehängt wird
@@ -51,6 +53,7 @@ public:
 
     std::atomic<bool> started { false };    // läuft von allein, auch wenn die DAW steht
     std::atomic<bool> recording { false };  // gespielte Noten landen in den Schritten
+    std::atomic<bool> timed { false };      // Aufnahme: mit gespielter Dauer und Pausen statt fester Schrittlängen
     std::atomic<bool> recorded { false };   // die Aufnahme hat Schritte geändert, die DAW weiß noch nichts davon
 
     // Für den Audio-Thread
@@ -74,6 +77,11 @@ private:
     void moveOnFrom (int index);
     void remember();                        // vor jeder Änderung: Stand für undo() ablegen
     void releaseHeld();                     // noch gehaltene Noten gehören nicht mehr zu einem Schritt
+    void startOver();                       // von Hand eingegriffen: Gespieltes verwerfen, Wartezeit wird keine Pause
+    void begin (const NoteSet&, double at, bool looping);
+    void finish (double at);
+    void overwrite (juce::int64 start, int length, const NoteSet&);
+    void listen (const juce::MidiBuffer& played, bool running, bool armed, double perSample);
     void record (const juce::MidiBuffer& played, bool running, double position, double perSample);
     void silence (juce::MidiBuffer& out, int sample);
 
@@ -92,6 +100,24 @@ private:
     // Für den Audio-Thread; undo() beendet damit auch eine laufende Aufnahme-Eingabe
     NoteSet held;                           // beim Aufnehmen gerade gehaltene Noten
     int recordTarget = -1;                  // Schritt, in den die gehaltenen Noten gehen
+
+    // Spielen mit Dauer. Zeiten sind Sechzehntel auf einer Uhr, die immer weiterläuft, auch wenn der Sequencer steht.
+    struct Hold
+    {
+        NoteSet notes, down;                // alle Noten des Schritts; die davon noch gehaltenen
+        double struck = 0.0, start = 0.0;   // Anschlag; Beginn des Schritts auf dem Raster
+        int rest = 0;                       // Pause davor
+        std::optional<juce::int64> place;   // im Laufen aufgenommen: Stelle in der Folge, sonst wird eingegeben
+    };
+    std::optional<Hold> hold;
+    double now = 0.0;
+    std::optional<double> lastEnd;          // Ende des zuletzt gespielten Schritts; von hier zählt die Pause
+    std::optional<double> line;             // Uhrzeit einer Sechzehntel-Linie der laufenden Wiedergabe …
+    juce::int64 linePosition = 0;           // … und welche das ist
+    bool wasArmed = false;
+    bool freeTake = false;                  // Aufnahme in eine leere Folge: spielt erst nach dem Ausschalten oder Anhalten ab
+    bool overwritten = false;               // Schritte haben sich unter der Wiedergabe verschoben
+
     double freePosition = 0.0, expected = 0.0;
     juce::int64 lastStart = 0, lastTotal = 0;
 };

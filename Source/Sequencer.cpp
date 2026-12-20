@@ -40,6 +40,7 @@ void Sequencer::load (const std::vector<Step>& steps)
         step.length = juce::jlimit (1, maxLength, step.length);
     s.cursor = 0;
     lastEdited = -1;
+    startOver();
     historyCount = 0;
     if (s.count > 0)
         moveOnFrom (s.count - 1);
@@ -48,6 +49,7 @@ void Sequencer::load (const std::vector<Step>& steps)
 void Sequencer::select (int index)
 {
     const juce::ScopedLock sl (lock);
+    startOver();
     s.cursor = juce::jlimit (0, s.count, index);
     lastEdited = s.cursor < s.count ? s.cursor : -1;
 }
@@ -55,6 +57,7 @@ void Sequencer::select (int index)
 void Sequencer::enter (const NoteSet& notes)
 {
     const juce::ScopedLock sl (lock);
+    startOver();
     const int target = s.cursor;
     if (target >= maxSteps)   // alle Schritte belegt: nichts überschreiben, was nicht markiert ist
         return;
@@ -72,8 +75,28 @@ void Sequencer::addToLast (const NoteSet& notes)
         enter (notes);
         return;
     }
+    startOver();
     remember();
     s.steps[(size_t) lastEdited].notes |= notes;
+}
+
+int Sequencer::insertRest (int sixteenths)
+{
+    const juce::ScopedLock sl (lock);
+    if (s.count >= maxSteps)
+        return -1;
+    remember();
+    releaseHeld();
+    startOver();
+    const int at = juce::jmin (s.cursor + 1, s.count);
+    std::move_backward (s.steps.begin() + at, s.steps.end() - 1, s.steps.end());   // auch die Länge für den nächsten neuen Schritt
+    s.steps[(size_t) at] = { {}, juce::jlimit (1, maxLength, sixteenths) };
+    ++s.count;
+    if (s.cursor >= at)   // die Markierung bleibt, wo sie war: auf ihrem Schritt oder auf "+"
+        ++s.cursor;
+    if (lastEdited >= at)
+        ++lastEdited;
+    return at;
 }
 
 void Sequencer::remove (int index)
@@ -83,6 +106,7 @@ void Sequencer::remove (int index)
         return;
     remember();
     releaseHeld();
+    startOver();
     std::move (s.steps.begin() + index + 1, s.steps.end(), s.steps.begin() + index);
     s.steps.back() = {};
     --s.count;
@@ -104,6 +128,7 @@ void Sequencer::clear()
     s.count = s.cursor = 0;
     lastEdited = -1;
     releaseHeld();
+    startOver();
 }
 
 void Sequencer::setLength (int sixteenths)
@@ -111,6 +136,7 @@ void Sequencer::setLength (int sixteenths)
     const juce::ScopedLock sl (lock);
     if (s.cursor >= maxSteps)
         return;
+    startOver();
     if (s.cursor < s.count)   // die Länge für den nächsten neuen Schritt ist noch keine Änderung an der Folge
         remember();
     s.steps[(size_t) s.cursor].length = juce::jlimit (1, maxLength, sixteenths);
@@ -142,12 +168,151 @@ void Sequencer::undo()
     s.cursor = before.state.cursor;
     lastEdited = before.lastEdited;
     releaseHeld();
+    startOver();
 }
 
 void Sequencer::releaseHeld()
 {
     held.reset();
     recordTarget = -1;
+}
+
+void Sequencer::startOver()
+{
+    hold.reset();
+    lastEnd.reset();
+}
+
+void Sequencer::press (const NoteSet& notes)
+{
+    const juce::ScopedLock sl (lock);
+    if (hold)   // jeder Klick ist ein eigener Schritt
+        finish (now);
+    begin (notes, now, false);
+}
+
+void Sequencer::begin (const NoteSet& notes, double at, bool looping)
+{
+    if (hold && at - hold->struck < 0.5)   // zusammen angeschlagen: ein Akkord
+    {
+        hold->notes |= notes;
+        hold->down |= notes;
+        return;
+    }
+    if (hold)   // ein Schritt hat nur eine Länge: Der neue Ton löst den noch gehaltenen ab
+        finish (at);
+
+    // Läuft die Wiedergabe, gilt ihr Raster. Sonst bestimmt der erste Ton das Raster und die folgenden zählen ab dem
+    // Ende ihres Vorgängers; so summieren sich Rundungen nicht auf.
+    const auto toLine = line ? std::llround (at - *line) : 0;
+    Hold next { notes, notes, at, line ? *line + (double) toLine : at, 0, {} };
+    if (looping)
+        next.place = linePosition + toLine;
+    else if (const auto gap = lastEnd ? std::llround (at - *lastEnd) : maxLength + 1; gap <= maxLength)   // länger gewartet: keine Pause
+    {
+        next.rest = juce::jmax (0, (int) gap);
+        next.start = *lastEnd + next.rest;
+    }
+    hold = next;
+}
+
+void Sequencer::finish (double at)
+{
+    const auto played = *std::exchange (hold, std::nullopt);
+    const auto sixteenths = juce::jmax (1LL, std::llround (at - played.start));
+    const int length = (int) juce::jmin ((long long) maxLength, sixteenths);
+    lastEnd = played.start + (double) sixteenths;
+    if (played.place)
+    {
+        lastEnd.reset();
+        overwrite (*played.place, length, played.notes);
+        return;
+    }
+
+    int target = s.cursor;
+    if (target >= maxSteps)
+        return;
+    remember();
+    if (played.rest > 0 && target > 0 && target == s.count && target + 1 < maxSteps)   // ein markierter Schritt wird nur ersetzt
+        s.steps[(size_t) target++] = { {}, played.rest };
+    s.steps[(size_t) target] = { played.notes, length };
+    s.count = juce::jmax (s.count, target + 1);
+    moveOnFrom (target);
+    recorded = true;
+}
+
+// Ersetzt in der Folge genau die gespielte Zeit. Schritte davor und danach werden gekürzt, ein längerer wird geteilt;
+// die Gesamtlänge bleibt. Über das Ende der Folge reicht ein Ton nicht hinaus.
+void Sequencer::overwrite (juce::int64 start, int length, const NoteSet& notes)
+{
+    const auto total = totalLength();
+    if (total == 0)
+        return;
+    const auto from = ((start % total) + total) % total;
+    const auto to = juce::jmin (total, from + length);
+
+    std::array<Step, maxSteps> steps;
+    int count = 0, cursor = 0, edited = 0;
+    const auto add = [&] (const NoteSet& n, juce::int64 sixteenths)
+    {
+        if (sixteenths <= 0)
+            return;
+        if (count < maxSteps)
+            steps[(size_t) count] = { n, (int) sixteenths };
+        ++count;
+    };
+    juce::int64 begins = 0;
+    for (int i = 0; i < s.count; ++i)
+    {
+        const auto& step = s.steps[(size_t) i];
+        const auto ends = begins + step.length;
+        if (i == s.cursor)
+            cursor = count;
+        add (step.notes, juce::jmin (ends, from) - begins);
+        if (begins <= from && from < ends)
+        {
+            edited = count;
+            add (notes, to - from);
+        }
+        add (step.notes, ends - juce::jmax (begins, to));
+        begins = ends;
+    }
+    if (count > maxSteps)   // kein Platz mehr: lieber nichts ändern als den Rest der Folge abschneiden
+        return;
+
+    remember();
+    if (s.cursor >= s.count)
+        cursor = count;
+    if (count < maxSteps)
+        steps[(size_t) count].length = steps[(size_t) (count - 1)].length;
+    s.steps = steps;
+    s.count = count;
+    s.cursor = cursor;
+    lastEdited = edited;
+    recorded = overwritten = true;
+}
+
+void Sequencer::listen (const juce::MidiBuffer& played, bool running, bool armed, double perSample)
+{
+    for (const auto event : played)
+    {
+        const auto m = event.getMessage();
+        const double at = now + event.samplePosition * perSample;
+        if (armed && m.isNoteOn())
+        {
+            freeTake = freeTake || (running && s.count == 0);
+            begin (NoteSet().set ((size_t) m.getNoteNumber()), at, running && s.count > 0 && ! freeTake);
+        }
+        else if (hold && (m.isNoteOff() || m.isAllNotesOff() || m.isAllSoundOff()))
+        {
+            if (m.isNoteOff())
+                hold->down.reset ((size_t) m.getNoteNumber());
+            else
+                hold->down.reset();
+            if (hold->down.none())
+                finish (at);
+        }
+    }
 }
 
 void Sequencer::moveOnFrom (int index)
@@ -244,15 +409,40 @@ void Sequencer::silence (juce::MidiBuffer& out, int sample)
 void Sequencer::process (const juce::MidiBuffer& played, juce::MidiBuffer& out, int numSamples, const Clock& clock,
                          float velocity, bool enabled)
 {
-    if (numSamples <= 0)
-        return;
-
     const juce::ScopedLock sl (lock);
     if (clock.host)
         started = false;   // die DAW gibt den Takt vor; hält sie an, soll auch die Folge stehen
 
     const bool running = enabled && (clock.host || started);
     const bool armed = enabled && recording;
+    const bool withTiming = armed && timed;
+    if (! enabled)
+        hold.reset();
+    if (std::exchange (wasArmed, withTiming) != withTiming)   // Aufnahme an oder aus: was noch gehalten wird, zählt bis hier
+    {
+        if (hold)
+            finish (now);
+        lastEnd.reset();
+        freeTake = false;
+    }
+    freeTake = freeTake && running;   // angehalten: Das nächste Abspielen spielt, was da ist
+
+    const double before = clock.host ? *clock.host : freePosition;
+    line.reset();
+    if (clock.host || (running && s.count > 0 && ! freeTake))
+    {
+        linePosition = (juce::int64) std::floor (before);
+        line = now - (before - (double) linePosition);
+    }
+    if (armed && ! withTiming)
+        record (played, running, before, clock.perSample);
+    else
+        releaseHeld();
+    listen (played, running, withTiming, clock.perSample);
+    if (numSamples <= 0)   // zugehört ist auch in einem leeren Block, sonst ginge ein Loslassen verloren
+        return;
+    now += clock.perSample * numSamples;
+
     if (! clock.host && s.playing >= 0 && totalLength() != lastTotal)
     {
         // Von allein laufend und die Folge hat sich geändert: im selben Durchlauf weiter, statt an eine andere Stelle zu
@@ -264,16 +454,7 @@ void Sequencer::process (const juce::MidiBuffer& played, juce::MidiBuffer& out, 
     }
 
     const double position = clock.host ? *clock.host : freePosition;
-    if (armed)
-    {
-        record (played, running, position, clock.perSample);
-    }
-    else
-    {
-        releaseHeld();
-    }
-
-    if (! running || s.count == 0)
+    if (! running || s.count == 0 || freeTake)
     {
         silence (out, 0);
         s.playing = -1;
@@ -292,6 +473,9 @@ void Sequencer::process (const juce::MidiBuffer& played, juce::MidiBuffer& out, 
         lastStart = notStarted;
     else
         lastStart += loops * total;
+    if (std::exchange (overwritten, false) && lastStart != notStarted)   // was jetzt dran wäre, klingt erst im nächsten Durchlauf
+        lastStart = juce::jmax (lastStart, placeAt ((juce::int64) std::ceil (position - 1.0e-6) - 1).start);
+    s.playing = placeAt ((juce::int64) std::floor (position + 1.0e-6)).index;   // durch Entfernen oder Teilen verschoben
 
     const double end = position + clock.perSample * numSamples;
     for (auto sixteenth = (juce::int64) std::floor (position + 1.0e-6); (double) sixteenth < end; ++sixteenth)

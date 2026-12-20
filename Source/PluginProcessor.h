@@ -75,11 +75,14 @@ public:
     // "MIDI senden": Eintrag anhängen; gibt es genau diesen schon, wird er gelöst.
     // "Einprogrammieren": markierten Schritt füllen; addToLast ergänzt stattdessen den zuletzt eingegebenen.
     void pin (const std::vector<int>& notes, bool addToLast = false);
-    void enterRest();
+    void click (const std::vector<int>& notes, bool addToLast);   // beim Einprogrammieren gespielt; mit Dauer, wenn eingestellt
+    void enterRest();                           // markierten Schritt in eine Pause umwandeln
+    void insertRest (int sixteenths);           // Pause nach dem markierten Schritt einfügen, bei "+" am Ende anfügen
     void removePin (int index);
     void clearPins();
     void undoStep();                            // letzte Änderung an den Einträgen zurücknehmen
-    void setStepLength (int sixteenths);        // Länge des markierten Schritts
+    void setStepLength (int sixteenths);        // Länge des markierten Schritts bzw. feste Länge für neue
+    void usePlayedLengths();                    // neue Schritte so lang, wie sie gespielt werden, mit Pausen dazwischen
     void setPinsSendMidi (bool);
     void stepPins (int delta);                  // -1 zurück, +1 vor, im Kreis
     void playPinStep (int index);

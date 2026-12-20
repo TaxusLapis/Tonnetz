@@ -10,6 +10,7 @@ namespace
 // Notenwerte in Sechzehnteln, auch die punktierten: 3/16, 3/8 und 3/4
 // shortcut: Raster sind Sechzehntel, also keine Triolen; dafür müsste Sequencer feiner zählen (z. B. in 1/96).
 constexpr int lengths[] = { 1, 2, 3, 4, 6, 8, 12, 16, 32 };
+constexpr int playedLength = 100;   // Eintrag "Gespielt" im Längenfeld
 
 juce::String lengthName (int sixteenths)   // als gekürzter Bruch, in jeder Sprache gleich
 {
@@ -33,16 +34,19 @@ SequencerPanel::SequencerPanel (TonnetzProcessor& p, const ViewState& v)
     stopButton.onClick = [this] { proc.stopPins(); };
     previousButton.onClick = [this] { proc.stepPins (-1); };
     nextButton.onClick = [this] { proc.stepPins (1); };
-    restButton.onClick = [this] { proc.enterRest(); };
+    restButton.onClick = [this] { restMenu().showMenuAsync (juce::PopupMenu::Options().withTargetComponent (restButton).withDeletionCheck (*this)); };
     removeButton.onClick = [this] { proc.removePin (view.sequence.cursor); };
     recordButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffd8323c));
     recordButton.onClick = [this] { proc.sequencer.recording = ! proc.sequencer.recording; };
 
+    lengthBox.addItem ("-", playedLength);   // der Name kommt mit der Sprache
     for (const int l : lengths)
         lengthBox.addItem (lengthName (l), l);
     lengthBox.onChange = [this]
     {
-        if (const int id = lengthBox.getSelectedId(); id > 0)
+        if (const int id = lengthBox.getSelectedId(); id == playedLength)
+            proc.usePlayedLengths();
+        else if (id > 0)
             proc.setStepLength (id);
     };
 
@@ -60,6 +64,24 @@ SequencerPanel::SequencerPanel (TonnetzProcessor& p, const ViewState& v)
     tempoSlider.setVisible (standalone);
 }
 
+juce::PopupMenu SequencerPanel::restMenu()
+{
+    const auto& s = view.sequence;
+    const bool marked = s.cursor < s.count;
+    const auto number = juce::String (s.cursor + 1);
+    juce::PopupMenu menu;
+    menu.addSectionHeader (marked ? tr ("sequencer.restInsert", { { "number", number } }) : tr ("sequencer.restAppend"));
+    for (const int l : lengths)
+        menu.addItem (lengthName (l), s.count < Sequencer::maxSteps, false, [this, l] { proc.insertRest (l); });
+    if (marked)
+    {
+        menu.addSeparator();
+        menu.addItem (tr ("sequencer.restReplace", { { "number", number } }), s.steps[(size_t) s.cursor].notes.any(), false,
+                      [this] { proc.enterRest(); });
+    }
+    return menu;
+}
+
 void SequencerPanel::applyTexts()
 {
     startButton.setTooltip (tr ("sequencer.startTip"));
@@ -69,8 +91,9 @@ void SequencerPanel::applyTexts()
     previousButton.setTooltip (tr ("pins.prev"));
     nextButton.setTooltip (tr ("pins.next"));
     lengthLabel.setText (tr ("sequencer.length"), juce::dontSendNotification);
+    lengthBox.changeItemText (playedLength, tr ("sequencer.played"));
     lengthBox.setTooltip (tr ("sequencer.lengthTip"));
-    restButton.setButtonText (tr ("sequencer.rest"));
+    restButton.setButtonText (tr ("sequencer.rest") + utf8 (" ▾"));   // öffnet eine Auswahl
     restButton.setTooltip (tr ("sequencer.restTip"));
     removeButton.setButtonText (tr ("sequencer.remove"));
     removeButton.setTooltip (tr ("sequencer.removeTip"));
@@ -98,8 +121,11 @@ void SequencerPanel::refresh()
     lengthBox.setEnabled (room);
     restButton.setEnabled (room);
     removeButton.setEnabled (s.cursor < s.count);
-    if (room)
-        lengthBox.setSelectedId (s.steps[(size_t) s.cursor].length, juce::dontSendNotification);
+    const bool appending = s.cursor == s.count;
+    lengthBox.setItemEnabled (playedLength, appending);   // ein vorhandener Schritt hat schon eine Länge
+    if (room)   // als Text: Gespielt entstehen auch Längen, die nicht in der Liste stehen, z. B. 5/16
+        lengthBox.setText (appending && view.playedLengths ? tr ("sequencer.played") : lengthName (s.steps[(size_t) s.cursor].length),
+                           juce::dontSendNotification);
     repaint();
 }
 
@@ -221,7 +247,7 @@ void SequencerPanel::paint (juce::Graphics& g)
 void SequencerPanel::resized()
 {
     auto row = getLocalBounds().removeFromTop (controlsHeight).reduced (8, 5);
-    title.setBounds (row.removeFromLeft (124));
+    title.setBounds (row.removeFromLeft (114));
     startButton.setBounds (row.removeFromLeft (32));
     stopButton.setBounds (row.removeFromLeft (32));
     row.removeFromLeft (6);
@@ -231,13 +257,13 @@ void SequencerPanel::resized()
     nextButton.setBounds (row.removeFromLeft (32));
     row.removeFromLeft (8);   // ab hier: was den markierten Schritt betrifft
     lengthLabel.setBounds (row.removeFromLeft (50));
-    lengthBox.setBounds (row.removeFromLeft (70));
+    lengthBox.setBounds (row.removeFromLeft (88));
     row.removeFromLeft (6);
-    restButton.setBounds (row.removeFromLeft (58));
+    restButton.setBounds (row.removeFromLeft (66));
     row.removeFromLeft (6);
     removeButton.setBounds (row.removeFromLeft (80));
     row.removeFromLeft (8);   // ab hier: Schalter
-    clicksButton.setBounds (row.removeFromLeft (142));
+    clicksButton.setBounds (row.removeFromLeft (126));
     row.removeFromLeft (4);
     syncButton.setBounds (row.withWidth (juce::jmin (row.getWidth(), 110)));
     tempoSlider.setBounds (row.withWidth (juce::jmin (row.getWidth(), 110)));
