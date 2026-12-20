@@ -170,8 +170,9 @@ eigener Länge von 1/16 bis 2/1.
 | Was | Wie |
 |---|---|
 | Klicken | Ein Klick in Tonnetz, Klaviatur oder Griffbrett spielt die Töne und trägt sie in den markierten Schritt ein; der Schalter *Klicks eintragen* stellt das ab |
+| Dauer und Pausen | Feld *Länge* auf *Gespielt* (Standard): Ein Schritt wird so lang, wie du den Ton hältst, die Wartezeit bis zum nächsten (höchstens zwei Takte) wird eine Pause, beides auf Sechzehntel gerundet. Eine Länge von 1/16 bis 2/1 schaltet auf feste Schritte ohne Pausen um |
 | Aufnehmen im Stehen | *Aufnahme* einschalten und spielen (Maus oder MIDI-Keyboard): Jede Eingabe füllt den markierten Schritt, dann rückt die Markierung weiter |
-| Aufnehmen im Laufen | Gespieltes landet in dem Schritt, der gerade dran ist |
+| Aufnehmen im Laufen | Ein Ton ersetzt genau die Zeit, die du ihn hältst; bei fester Länge den Schritt, der gerade dran ist. Eine leere Folge spielt erst ab, wenn die Aufnahme aus ist |
 | Still eingeben | Rechtsklick oder Umschalt+Klick auf Knoten, Kante, Dreieck, Taste oder Bundstelle; mit Strg (Mac Cmd) zum letzten Schritt dazu |
 | Schritt ändern | Feld anklicken (spielt ihn auch), dann neu eingeben oder *Länge*, *Pause*, *Entfernen*; Rechtsklick auf das Feld entfernt ihn |
 | Rückgängig | Nimmt die letzten 32 Änderungen an den Schritten zurück, auch *Schritte löschen* und Aufgenommenes |
@@ -325,8 +326,10 @@ Every click sends MIDI to your DAW. The interface is available in **English and 
   released; *Program* pins silently into the steps of the sequencer. Switching back to *Send MIDI* sounds all pinned
   notes together.
 - **Sequencer** (mode *Program*): up to 32 steps, each with a single note, dyad, triad, any other notes or a rest, and
-  each with its own length from 1/16 to 2/1. Clicks add steps (switch off *Clicks add steps* to only play). *Record* takes mouse clicks and MIDI notes, step by step while stopped or
-  into the current step while running. *Undo* takes back the last 32 changes. *With DAW* follows the DAW's transport; ▶ ■ play it without the DAW.
+  each with its own length from 1/16 to 2/1. Clicks add steps (switch off *Clicks add steps* to only play).
+  With *Length* set to *Played* (default) a step lasts as long as you hold the note, and the time until the next one (two
+  bars at most) becomes a rest, both rounded to sixteenths; 1/16 to 2/1 gives steps of a fixed length instead. *Record*
+  takes mouse clicks and MIDI notes; while the sequencer is running, a note replaces exactly the time you hold it. *Undo* takes back the last 32 changes. *With DAW* follows the DAW's transport; ▶ ■ play it without the DAW.
 - **Your own language:** *Settings… → Language folder…* opens `Documents/Tonnetz/Sprachen` and puts the built-in files
   into the subfolder `Vorlagen` (templates). Copy `Vorlagen/en.json` to `Sprachen/fr.json`, change `"language"` and
   `"code"`, translate the texts right of the colon (keep keys and placeholders such as `{name}`), then reopen *Settings…*.

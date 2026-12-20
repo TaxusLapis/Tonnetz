@@ -177,21 +177,21 @@ TonnetzEditor::TonnetzEditor (TonnetzProcessor& p)
     undoButton.onClick = [this] { proc.undoStep(); refreshView(); };
     pinRow.onRightClick = [this] (int index) { proc.removePin (index); refreshView(); };
 
-    const auto enter = [this] (const std::vector<int>& notes)
-    {
-        proc.pin (notes, juce::ModifierKeys::getCurrentModifiers().isCommandDown());   // mit Strg/Cmd: zum letzten Schritt dazu
-        refreshView();
-    };
-    const auto pin = [this, enter] (const std::vector<int>& notes)
+    const auto addToLast = [] { return juce::ModifierKeys::getCurrentModifiers().isCommandDown(); };   // Strg/Cmd: zum letzten Schritt dazu
+    const auto pin = [this, addToLast] (const std::vector<int>& notes)
     {
         if (! proc.pinsSendMidi())   // still eingetragen: klingt nicht, gehört aber in den Akkordpfad
             proc.addToChordPath (notes, tonnetz.pressedChords());
-        enter (notes);
+        proc.pin (notes, addToLast());
+        refreshView();
     };
-    const auto play = [this, enter] (const std::vector<int>& notes)
+    const auto play = [this, addToLast] (const std::vector<int>& notes)
     {
         if (! proc.pinsSendMidi() && proc.intParam ("sequencerClicks") != 0 && ! proc.sequencer.recording)   // die Aufnahme hört selbst mit
-            enter (notes);
+        {
+            proc.click (notes, addToLast());
+            refreshView();
+        }
     };
     tonnetz.onPin = keyboard.onPin = fretboard.board.onPin = pin;
     tonnetz.onPlay = keyboard.onPlay = fretboard.board.onPlay = play;
@@ -309,6 +309,7 @@ void TonnetzEditor::refreshView()
     v.sequence = proc.sequencer.state();
     v.recording = proc.sequencer.recording;
     v.started = proc.sequencer.started;
+    v.playedLengths = proc.intParam ("sequencerTimed") != 0;
     v.canUndo = proc.sequencer.canUndo();
     if (v.sequence.playing >= 0 && proc.pinStep() >= 0)
         proc.stopPins();   // die DAW ist losgelaufen: der Sequencer löst den Schritt von Hand ab

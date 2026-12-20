@@ -299,19 +299,25 @@ gespeichert.</p>
 <p>Der Sequencer hat bis zu 32 Schritte. Jeder enthält einen Einzelton, einen Zweiklang, einen Dreiklang, beliebige andere
 Noten oder eine Pause. Der Schritt mit dem weißen Rahmen ist <b>markiert</b>: Dort landet die nächste Eingabe, danach
 rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
-<table>
+<table style="break-inside: auto">
   <tr><th>Was</th><th>So geht's</th></tr>
   <tr><td>Anklicken</td><td>Ein Klick in Tonnetz, Klaviatur oder Griffbrett spielt die Töne und trägt sie ein. Das geht auch,
       während der Sequencer läuft; Ziehen spielt nur. Wer nur spielen möchte, schaltet <i>Klicks eintragen</i> aus.</td></tr>
+  <tr><td>Dauer und Pausen</td><td>Steht <i>Länge</i> auf <i>Gespielt</i> (so ist es voreingestellt), wird ein Schritt so lang, wie du
+      die linke Maustaste hältst; er erscheint beim Loslassen. Die Zeit bis zum nächsten Klick wird eine Pause. Beides wird auf
+      Sechzehntel im eingestellten Tempo gerundet. Wartest du länger als zwei Takte, schließt der nächste Ton ohne Pause an.</td></tr>
+  <tr><td>Feste Länge</td><td>Mit 1/16 bis 2/1 im Feld <i>Länge</i> wird jeder Klick ein Schritt genau dieser Länge, ohne Pausen.
+      3/16, 3/8 und 3/4 sind die punktierten Werte.</td></tr>
   <tr><td>Spielen und aufnehmen</td><td><i>Aufnahme</i> einschalten und spielen: Klicks in Tonnetz, Klaviatur und Griffbrett
-      oder ein MIDI-Keyboard. Was zusammen gehalten wird, gehört in einen Schritt.</td></tr>
-  <tr><td>Aufnehmen, während er läuft</td><td>Die Töne landen in dem Schritt, der gerade dran ist (roter Rahmen), und ersetzen
-      seinen Inhalt. Ist die Folge noch leer, legt deine erste Note acht Schritte als Raster an.</td></tr>
+      oder ein MIDI-Keyboard, mit Dauer und Pausen wie beim Anklicken. Was du zusammen anschlägst, gehört in einen Schritt.</td></tr>
+  <tr><td>Aufnehmen, während er läuft</td><td>Ein Ton ersetzt genau die Zeit, die du ihn hältst; die Schritte daneben werden gekürzt
+      oder geteilt, die Folge bleibt gleich lang. Ist sie noch leer, nimmst du frei auf, und sie spielt, sobald du die Aufnahme
+      ausschaltest. Bei fester Länge füllt ein Ton den Schritt, der gerade dran ist (roter Rahmen).</td></tr>
   <tr><td>Still eingeben</td><td>Rechtsklick oder <span class="key">Umschalt</span>+Klick auf Knoten, Kante, Dreieck, Taste oder
       Bundstelle. Zusammen mit <span class="key">Strg</span> (Mac <span class="key">Cmd</span>) kommen die Töne zum letzten
       Schritt dazu – so entstehen auch Intervalle wie Sekunden und Akkorde mit vier und mehr Tönen.</td></tr>
-  <tr><td>Länge</td><td>Gilt für den markierten Schritt: 1/16 bis 2/1. 3/16, 3/8 und 3/4 sind die punktierten Werte. Neue
-      Schritte übernehmen die Länge des letzten. Der Farbstreifen im Feld ist umso länger, je länger der Schritt dauert.</td></tr>
+  <tr><td>Länge ändern</td><td>Schritt anklicken und im Feld <i>Länge</i> einen Wert wählen. Der Farbstreifen im Feld des Schritts
+      ist umso länger, je länger der Schritt dauert.</td></tr>
   <tr><td>Ändern</td><td>Feld anklicken: Der Schritt ist markiert und klingt, solange die Maustaste gedrückt ist. Dann neu
       eingeben oder Länge ändern. <i>Pause</i> macht eine Pause daraus, <i>Entfernen</i> (oder Rechtsklick auf das Feld)
       nimmt ihn heraus. <i>Schritte löschen</i> leert die ganze Folge.</td></tr>
@@ -330,7 +336,8 @@ rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
   <tr><td>Tempo</td><td>Das der DAW. In der Standalone-App steht es rechts im Sequencer, z. B. „120 bpm“: ziehen, oder anklicken und
       eintippen (30–300).</td></tr>
 </table>
-<p>Alle Schritte klingen mit dem Wert des Reglers <i>Velocity</i>. Der Sequencer spielt auch bei geschlossenem
+<p>Die Folge endet mit dem Loslassen des letzten Tons. Soll vor der Wiederholung eine Pause sein, das Feld <b>+</b> anklicken
+und <i>Pause</i> drücken; die Länge änderst du, indem du die Pause anklickst. Alle Schritte klingen mit dem Wert des Reglers <i>Velocity</i>. Der Sequencer spielt auch bei geschlossenem
 Plugin-Fenster; die Aufnahme endet mit dem Fenster.</p>
 <div class="note"><b>Projekte aus Version 1.5:</b> Steht ein Projekt im Modus <i>Einprogrammieren</i>, spielt es seine
 Einträge jetzt als Viertel mit, sobald die DAW läuft. Wer das nicht möchte, schaltet <i>Mit DAW</i> aus.</div>
@@ -419,7 +426,7 @@ Texte, die sie enthält – so lassen sich einzelne Begriffe der eingebauten Spr
 <table>
   <tr><th>Was</th><th>Wo</th></tr>
   <tr><td>Grundton, Skala, Velocity, Oktave, Oktavmodus, Notennamen, aktive eigene Skala, Gitarrenstimmung, Akkordpfad,
-      Fixierungen mit ihrem Modus, Schritte und Längen des Sequencers, <i>Klicks eintragen</i>, <i>Mit DAW</i></td>
+      Fixierungen mit ihrem Modus, Schritte und Längen des Sequencers, <i>Klicks eintragen</i>, <i>Gespielt</i>, <i>Mit DAW</i></td>
       <td>Im DAW-Projekt (Ableton oder Logic) – das Projekt öffnet sich auch auf einem anderen Rechner richtig,
       ein Ableton-Projekt auch auf dem jeweils anderen System.</td></tr>
   <tr><td>Eigene Skalen</td><td>Windows: <code>Dokumente\Tonnetz\Skalen\&lt;Kategorie&gt;\&lt;Name&gt;.json</code><br>
@@ -469,6 +476,9 @@ Texte, die sie enthält – so lassen sich einzelne Begriffe der eingebauten Spr
       <td><i>Mit DAW</i> einschalten und den Modus <i>Einprogrammieren</i> wählen. Ohne Schritte bleibt er stehen.</td></tr>
   <tr><td>Jeder Klick wird zu einem Schritt im Sequencer</td>
       <td>Das ist gewollt. Wer nur spielen möchte, schaltet im Sequencer <i>Klicks eintragen</i> aus.</td></tr>
+  <tr><td>Zwischen den Schritten stehen ungewollte Pausen</td>
+      <td><i>Länge</i> steht auf <i>Gespielt</i>: Auch die Zeit zwischen zwei Klicks wird aufgezeichnet. Für Schritte ohne Pausen
+      das Feld <b>+</b> anklicken und eine feste Länge wählen, z. B. 1/8.</td></tr>
   <tr><td>Bei der Aufnahme landen Noten in Schritten, in die du nichts gespielt hast</td>
       <td>Die Ausgabe von Tonnetz kommt über das Routing wieder an seinem Eingang an. Ableton: Auf Spur 1 bei <i>MIDI From</i>
       statt <i>All Ins</i> nur dein Keyboard wählen.</td></tr>

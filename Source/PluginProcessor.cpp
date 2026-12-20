@@ -34,6 +34,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
                                                      AudioParameterIntAttributes().withAutomatable (false)));
     layout.add (std::make_unique<AudioParameterBool> (ParameterID { "sequencerClicks", 2 }, tr ("param.sequencerClicks"), true,
                                                       AudioParameterBoolAttributes().withAutomatable (false)));
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { "sequencerTimed", 3 }, tr ("param.sequencerTimed"), true,
+                                                      AudioParameterBoolAttributes().withAutomatable (false)));
     return layout;
 }
 
@@ -91,6 +93,7 @@ void TonnetzProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Midi
     for (const auto event : played)
         if (event.getMessage().isNoteOn())
             ++playedCount;
+    sequencer.timed = intParam ("sequencerTimed") != 0;
     sequencer.process (played, sequenced, audio.getNumSamples(), clock(), (float) intParam ("velocity") / 127.0f, ! pinsSend);
 
     // Mehrere Quellen können dieselbe Note halten: Sie geht nur einmal an und erst aus, wenn keine Quelle sie
@@ -347,8 +350,23 @@ void TonnetzProcessor::undoStep()
     syncPinSound();
 }
 
+void TonnetzProcessor::click (const std::vector<int>& notes, bool addToLast)
+{
+    if (addToLast || intParam ("sequencerTimed") == 0)
+        pin (notes, addToLast);
+    else if (const auto set = toNoteSet (notes); set.any())
+        sequencer.press (set);
+}
+
+void TonnetzProcessor::usePlayedLengths()
+{
+    setParam ("sequencerTimed", 1);
+}
+
 void TonnetzProcessor::setStepLength (int sixteenths)
 {
+    if (const auto s = sequencer.state(); s.cursor == s.count)   // gilt den nächsten Schritten, nicht einem vorhandenen
+        setParam ("sequencerTimed", 0);
     sequencer.setLength (sixteenths);
     syncPinSound();
 }

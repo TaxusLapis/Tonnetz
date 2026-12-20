@@ -34,9 +34,10 @@
     "sequencer.title": "Sequencer",
     "sequencer.startTip": "Von allein abspielen, ab Schritt 1 und im Kreis. Läuft die DAW, gibt sie den Takt vor.",
     "sequencer.record": "Aufnahme",
-    "sequencer.recordTip": "Gespielte Töne in die Schritte schreiben: Klicks in Tonnetz, Klaviatur und Griffbrett sowie MIDI-Noten.\nSteht der Sequencer, füllt jede Eingabe den markierten Schritt, dann rückt die Markierung weiter.\nLäuft er, landen die Töne in dem Schritt, der gerade dran ist.",
+    "sequencer.recordTip": "Gespielte Töne in die Schritte schreiben: Klicks in Tonnetz, Klaviatur und Griffbrett sowie MIDI-Noten.\nSteht der Sequencer, füllt jede Eingabe den markierten Schritt, dann rückt die Markierung weiter.\nLäuft er, ersetzt ein Ton genau die Zeit, die du ihn hältst; bei fester Länge den Schritt, der gerade dran ist.\nIst die Folge noch leer, spielt sie erst ab, wenn du die Aufnahme ausschaltest.",
     "sequencer.length": "Länge",
-    "sequencer.lengthTip": "Länge des markierten Schritts; 3/8 ist eine punktierte Viertel. Neue Schritte übernehmen die Länge des letzten.",
+    "sequencer.lengthTip": "Gespielt: Ein Schritt wird so lang, wie du den Ton hältst; wartest du höchstens zwei Takte bis zum nächsten, wird die Zeit dazwischen eine Pause.\n1/16 bis 2/1: feste Länge ohne Pausen. Ist ein Schritt markiert, ändert das Feld seine Länge; 3/8 ist eine punktierte Viertel.",
+    "sequencer.played": "Gespielt",
     "sequencer.rest": "Pause",
     "sequencer.restTip": "Pause in den markierten Schritt schreiben",
     "sequencer.clicks": "Klicks eintragen",
@@ -150,6 +151,7 @@
     "param.octaveMode": "Oktavmodus",
     "param.noteNames": "Notennamen",
     "param.sequencerClicks": "Klicks in den Sequencer eintragen",
+    "param.sequencerTimed": "Klickdauer und Pausen aufzeichnen",
     "param.sequencerSync": "Sequencer folgt der DAW",
     "param.tempo": "Sequencer-Tempo (Standalone)"
   }
