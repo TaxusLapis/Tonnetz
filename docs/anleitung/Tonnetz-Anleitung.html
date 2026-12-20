@@ -184,9 +184,9 @@ Kontextmenü des MIDI-FX-Slots den Befehl <i>Record MIDI to Track Here</i> (deut
   <tr><td>Kopfleiste</td><td>Grundton, Skala mit ◀ ▶ zum Blättern, <i>Tonart erkennen</i>, Knöpfe für <i>Designer</i> und <i>Griffbrett</i></td></tr>
   <tr><td>Tonnetz</td><td>Waagerecht Quinten (+7), nach rechts oben große Terzen (+4), nach rechts unten kleine Terzen (+3).
       Jedes Dreieck ist ein Dur- oder Moll-Dreiklang. Die Mitte ist immer der Grundton der Tonart.</td></tr>
-  <tr><td>Pfad- und Fixierleiste</td><td>Links <i>Pfad löschen</i> und die zuletzt gespielten Akkorde (Kapitel 8),
-      rechts der Modus <i>MIDI senden</i> / <i>Einprogrammieren</i>, die fixierten Einträge und <i>Alle lösen</i>
-      (Kapitel 9)</td></tr>
+  <tr><td>Pfad- und Fixierleiste</td><td>Links die zuletzt gespielten Akkorde (Kapitel 8), daneben der Modus <i>MIDI senden</i> /
+      <i>Einprogrammieren</i> und die fixierten Einträge (Kapitel 9), rechts <i>Alle lösen</i> bzw. <i>Schritte löschen</i>
+      und <i>Pfad löschen</i></td></tr>
   <tr><td>Sequencer</td><td>Erscheint im Modus <i>Einprogrammieren</i> unter der Leiste: Wiedergabe, Aufnahme, Schrittlänge und
       bis zu 32 Schritte (Kapitel 9)</td></tr>
   <tr><td>Bedienleiste</td><td>Oktave, Oktavmodus, Velocity, Notennamen (Deutsch/Englisch), <i>Einstellungen…</i>
@@ -301,7 +301,7 @@ rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
   <tr><td>Spielen und aufnehmen</td><td><i>Aufnahme</i> einschalten und spielen: Klicks in Tonnetz, Klaviatur und Griffbrett
       oder ein MIDI-Keyboard. Was zusammen gehalten wird, gehört in einen Schritt.</td></tr>
   <tr><td>Aufnehmen, während er läuft</td><td>Die Töne landen in dem Schritt, der gerade dran ist (roter Rahmen), und ersetzen
-      seinen Inhalt. Ist die Folge noch leer, legt die Aufnahme acht Pausen als Raster an.</td></tr>
+      seinen Inhalt. Ist die Folge noch leer, legt deine erste Note acht Schritte als Raster an.</td></tr>
   <tr><td>Still eingeben</td><td>Rechtsklick oder <span class="key">Umschalt</span>+Klick auf Knoten, Kante, Dreieck, Taste oder
       Bundstelle. Zusammen mit <span class="key">Strg</span> (Mac <span class="key">Cmd</span>) kommen die Töne zum letzten
       Schritt dazu – so entstehen auch Intervalle wie Sekunden und Akkorde mit vier und mehr Tönen.</td></tr>
@@ -460,6 +460,9 @@ Texte, die sie enthält – so lassen sich einzelne Begriffe der eingebauten Spr
       <td>Das ist gewollt: Fixieren ist dort still. Mit ▶ oder der Wiedergabe der DAW spielt der Sequencer die Schritte.</td></tr>
   <tr><td>Der Sequencer läuft nicht mit der DAW</td>
       <td><i>Mit DAW</i> einschalten und den Modus <i>Einprogrammieren</i> wählen. Ohne Schritte bleibt er stehen.</td></tr>
+  <tr><td>Bei der Aufnahme landen Noten in Schritten, in die du nichts gespielt hast</td>
+      <td>Die Ausgabe von Tonnetz kommt über das Routing wieder an seinem Eingang an. Ableton: Auf Spur 1 bei <i>MIDI From</i>
+      statt <i>All Ins</i> nur dein Keyboard wählen.</td></tr>
   <tr><td>Der Akkordpfad bleibt leer</td>
       <td>Aufgezeichnet wird nur, solange das Plugin-Fenster geöffnet ist. Für das
       MIDI-Keyboard muss die Spur scharfgeschaltet bzw. ausgewählt sein.</td></tr>

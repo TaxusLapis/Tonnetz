@@ -73,7 +73,8 @@ private:
     Place placeAt (juce::int64 sixteenth) const;
     void moveOnFrom (int index);
     void remember();                        // vor jeder Änderung: Stand für undo() ablegen
-    void record (const juce::MidiBuffer& played, bool playing, double position, double perSample);
+    void releaseHeld();                     // noch gehaltene Noten gehören nicht mehr zu einem Schritt
+    void record (const juce::MidiBuffer& played, bool running, double position, double perSample);
     void silence (juce::MidiBuffer& out, int sample);
 
     mutable juce::CriticalSection lock;

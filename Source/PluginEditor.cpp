@@ -298,6 +298,7 @@ void TonnetzEditor::refreshView()
     ViewState v;
     v.sequence = proc.sequencer.state();
     v.recording = proc.sequencer.recording;
+    v.started = proc.sequencer.started;
     v.canUndo = proc.sequencer.canUndo();
     if (v.sequence.playing >= 0 && proc.pinStep() >= 0)
         proc.stopPins();   // die DAW ist losgelaufen: der Sequencer löst den Schritt von Hand ab
@@ -578,11 +579,11 @@ void TonnetzEditor::resized()
     if (program)
         sequencerPanel.setBounds (r.removeFromBottom (sequencerHeight));
 
-    // Pfad links, Fixieren rechts; beide Reihen teilen sich den Platz, der übrig bleibt
+    // Pfad links, Fixieren in der Mitte, die Knöpfe zum Löschen nebeneinander rechts; beide Reihen teilen sich den Rest
     sequenceBounds = r.removeFromBottom (36);
     auto bar = sequenceBounds.reduced (8, 4);
-    clearPathButton.setBounds (bar.removeFromLeft (110));
-    bar.removeFromLeft (6);
+    clearPathButton.setBounds (bar.removeFromRight (110));
+    bar.removeFromRight (6);
     clearPinsButton.setBounds (bar.removeFromRight (130));
     if (program)
     {

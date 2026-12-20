@@ -3,7 +3,7 @@
 namespace
 {
 constexpr juce::int64 notStarted = std::numeric_limits<juce::int64>::min();
-constexpr int liveGridSteps = 8;   // Live-Aufnahme in eine leere Folge: so viele Pausen als Raster
+constexpr int liveGridSteps = 8;   // Live-Aufnahme in eine leere Folge: Die erste Note bekommt so viele Pausen als Raster
 } // namespace
 
 NoteSet toNoteSet (const std::vector<int>& notes)
@@ -82,6 +82,7 @@ void Sequencer::remove (int index)
     if (index < 0 || index >= s.count)
         return;
     remember();
+    releaseHeld();
     std::move (s.steps.begin() + index + 1, s.steps.end(), s.steps.begin() + index);
     s.steps.back() = {};
     --s.count;
@@ -102,6 +103,7 @@ void Sequencer::clear()
     s.steps = {};
     s.count = s.cursor = 0;
     lastEdited = -1;
+    releaseHeld();
 }
 
 void Sequencer::setLength (int sixteenths)
@@ -139,7 +141,12 @@ void Sequencer::undo()
     s.count = before.state.count;
     s.cursor = before.state.cursor;
     lastEdited = before.lastEdited;
-    held.reset();                   // noch gehaltene Noten gehören nicht mehr zu einem Schritt
+    releaseHeld();
+}
+
+void Sequencer::releaseHeld()
+{
+    held.reset();
     recordTarget = -1;
 }
 
@@ -169,14 +176,14 @@ Sequencer::Place Sequencer::placeAt (juce::int64 sixteenth) const
     return { index, start };
 }
 
-void Sequencer::record (const juce::MidiBuffer& played, bool playing, double position, double perSample)
+void Sequencer::record (const juce::MidiBuffer& played, bool running, double position, double perSample)
 {
     // Was zusammen gehalten wird, gehört in denselben Schritt. Läuft der Sequencer, ist das der Schritt, der gerade
     // dran ist (bis ein halbes Sechzehntel vor dem nächsten schon dieser); steht er, ist es der markierte Schritt,
     // und beim Loslassen rückt die Markierung weiter.
     const auto released = [&]
     {
-        if (recordTarget >= 0 && ! playing)
+        if (recordTarget >= 0 && ! running)
             moveOnFrom (recordTarget);
         recordTarget = -1;
     };
@@ -186,14 +193,24 @@ void Sequencer::record (const juce::MidiBuffer& played, bool playing, double pos
         const auto m = event.getMessage();
         if (m.isNoteOn())
         {
-            const int target = playing ? placeAt ((juce::int64) std::floor (position + event.samplePosition * perSample + 0.5)).index
+            const bool first = running && s.count == 0;
+            if (first)   // erst hier: Ohne gespielte Note darf die Aufnahme nichts in die Folge schreiben
+            {
+                remember();
+                const int length = s.steps[0].length;
+                for (int i = 0; i < liveGridSteps; ++i)
+                    s.steps[(size_t) i] = { {}, length };
+                s.count = liveGridSteps;
+            }
+            const int target = running ? placeAt ((juce::int64) std::floor (position + event.samplePosition * perSample + 0.5)).index
                                        : s.cursor;
             if (target >= maxSteps)
                 continue;
             auto& step = s.steps[(size_t) target];
             if (target != recordTarget)   // neu angeschlagen: ersetzt den alten Inhalt
             {
-                remember();
+                if (! first)
+                    remember();
                 step.notes.reset();
                 recordTarget = lastEdited = target;
                 s.count = juce::jmax (s.count, target + 1);
@@ -236,28 +253,17 @@ void Sequencer::process (const juce::MidiBuffer& played, juce::MidiBuffer& out, 
 
     const bool running = enabled && (clock.host || started);
     const bool armed = enabled && recording;
-    if (running && armed && s.count == 0)
-    {
-        const int length = s.steps[0].length;
-        for (int i = 0; i < liveGridSteps; ++i)
-            s.steps[(size_t) i] = { {}, length };
-        s.count = liveGridSteps;
-        recorded = true;
-    }
-
-    const bool playing = running && s.count > 0;
     const double position = clock.host ? *clock.host : freePosition;
     if (armed)
     {
-        record (played, playing, position, clock.perSample);
+        record (played, running, position, clock.perSample);
     }
     else
     {
-        held.reset();
-        recordTarget = -1;
+        releaseHeld();
     }
 
-    if (! playing)
+    if (! running || s.count == 0)
     {
         silence (out, 0);
         s.playing = -1;

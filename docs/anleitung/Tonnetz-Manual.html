@@ -184,9 +184,9 @@ menu of the MIDI FX slot has the command <i>Record MIDI to Track Here</i> for th
   <tr><td>Header</td><td>Root, scale with ◀ ▶ to step through, <i>Detect key</i>, buttons for <i>Designer</i> and <i>Fretboard</i></td></tr>
   <tr><td>Tonnetz</td><td>Horizontally fifths (+7), to the upper right major thirds (+4), to the lower right minor thirds (+3).
       Every triangle is a major or minor triad. The centre is always the root of the key.</td></tr>
-  <tr><td>Path and pin bar</td><td>On the left <i>Clear path</i> and the most recently played chords (chapter 8),
-      on the right the mode <i>Send MIDI</i> / <i>Program</i>, the pinned entries and <i>Release all</i>
-      (chapter 9)</td></tr>
+  <tr><td>Path and pin bar</td><td>On the left the most recently played chords (chapter 8), next to them the mode <i>Send MIDI</i> /
+      <i>Program</i> and the pinned entries (chapter 9), on the right <i>Release all</i> or <i>Clear steps</i> and
+      <i>Clear path</i></td></tr>
   <tr><td>Sequencer</td><td>Appears below the bar in <i>Program</i> mode: playback, recording, step length and up to
       32 steps (chapter 9)</td></tr>
   <tr><td>Control strip</td><td>Octave, octave mode, velocity, note names (German/English), <i>Settings…</i>
@@ -298,7 +298,7 @@ white outline is <b>marked</b>: the next input goes there, then the marker moves
   <tr><td>Play and record</td><td>Switch on <i>Record</i> and play: clicks in Tonnetz, keyboard and fretboard, or a MIDI
       keyboard. Notes held together go into one step.</td></tr>
   <tr><td>Record while it is running</td><td>Notes go into the step that is currently playing (red outline) and replace its
-      contents. If the sequence is still empty, recording creates eight rests as a grid.</td></tr>
+      contents. If the sequence is still empty, your first note creates eight steps as a grid.</td></tr>
   <tr><td>Enter silently</td><td>Right-click or <span class="key">Shift</span>+click a node, edge, triangle, key or fret
       position. Together with <span class="key">Ctrl</span> (Mac <span class="key">Cmd</span>) the notes are added to the
       last step – this also gives you intervals such as seconds and chords with four or more notes.</td></tr>
@@ -457,6 +457,9 @@ contains – this way you can change single terms of the built-in languages.</p>
       <td>That is intended: pinning is silent there. The sequencer plays the steps with ▶ or with the DAW's playback.</td></tr>
   <tr><td>The sequencer does not run with the DAW</td>
       <td>Switch on <i>With DAW</i> and choose the <i>Program</i> mode. Without steps it stays still.</td></tr>
+  <tr><td>While recording, notes end up in steps you did not play into</td>
+      <td>The routing feeds the output of Tonnetz back into its input. Ableton: on track 1, set <i>MIDI From</i> to your
+      keyboard instead of <i>All Ins</i>.</td></tr>
   <tr><td>The chord path stays empty</td>
       <td>The path is only recorded while the plug-in window is open. For the MIDI keyboard
       the track must be armed or selected.</td></tr>

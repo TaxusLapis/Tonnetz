@@ -87,8 +87,8 @@ void SequencerPanel::refresh()
     const auto& s = view.sequence;
     const bool playing = s.playing >= 0;
     title.setText (tr ("sequencer.title") + "  " + juce::String (s.count) + "/" + juce::String (Sequencer::maxSteps), juce::dontSendNotification);
-    startButton.setEnabled ((s.count > 0 || view.recording) && ! playing);
-    stopButton.setEnabled (view.pinStep >= 0 && (! playing || proc.sequencer.started));   // mit der DAW hält er auch mit ihr an
+    startButton.setEnabled ((s.count > 0 || view.recording) && ! playing && ! view.started);
+    stopButton.setEnabled (view.started || (view.pinStep >= 0 && ! playing));   // mit der DAW hält er auch mit ihr an
     previousButton.setEnabled (s.count > 0 && ! playing);   // von Hand anspielen nur, wenn der Sequencer steht
     nextButton.setEnabled (s.count > 0 && ! playing);
     recordButton.setToggleState (view.recording, juce::dontSendNotification);
