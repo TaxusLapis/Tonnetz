@@ -5,7 +5,7 @@
 
 // JUCEs fertige, klickbare Klaviatur, erweitert um Tonfarben, Notennamen, Skalen-Abdunklung
 // und Hover-Hervorhebung. Klicks gehen in denselben clickState wie die Tonnetz-Klicks;
-// Rechtsklick oder Umschalt+Klick fixiert die Taste (onPin).
+// Rechtsklick oder Umschalt+Klick fixiert die Taste (onPin), ein normaler Klick meldet sie zusätzlich (onPlay).
 class KeyboardComponent final : public juce::MidiKeyboardComponent
 {
 public:
@@ -16,7 +16,7 @@ public:
     int hoveredNote() const { return hoverNote; }
     void applyTexts();
 
-    std::function<void (std::vector<int> notes)> onPin;
+    std::function<void (std::vector<int> notes)> onPin, onPlay;
 
     void resized() override;
     void mouseMove (const juce::MouseEvent&) override;

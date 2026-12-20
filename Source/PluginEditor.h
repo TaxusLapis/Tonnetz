@@ -58,6 +58,7 @@ private:
     juce::Label keyLabel, infoLabel, octaveLabel, velocityLabel, keyboardLabel;
     juce::ComboBox rootBox, scaleBox, modeBox, namesBox, pinModeBox;
     juce::TextButton prevScale, nextScale, detectButton, designerButton, fretboardButton, settingsButton, keyboardDown, keyboardUp;
+    bool layoutPending = false;   // neu anordnen, sobald keine Maustaste mehr gedrückt ist
     juce::TextButton clearPathButton, undoButton, clearPinsButton;
     ChipRow pathRow, pinRow;
     juce::Slider octaveSlider, velocitySlider;

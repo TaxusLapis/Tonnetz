@@ -47,7 +47,7 @@
 as a <b>keyboard</b> and as a <b>guitar fretboard</b>. All three follow the chosen key, can be clicked and send MIDI to
 your DAW. At a glance you see which key matches which fret and which node in the Tonnetz. With the
 <b>scale designer</b> you create your own scales, exotic ones included, and manage them like synthesizer presets.</p>
-<p>The <b>chord path</b> numbers the chords you play and keeps their order even after a key change. Notes, intervals and
+<p>The <b>chord path</b> numbers what you play or enter and keeps their order even after a key change. Notes, intervals and
 triads can be <b>pinned</b>: as held notes, or as steps of a <b>sequencer</b> that runs with your DAW. The interface is available
 in English and German; more languages can be added as files. <i>Eine deutsche Anleitung gibt es als
 Tonnetz-Anleitung.pdf.</i></p>
@@ -184,11 +184,11 @@ menu of the MIDI FX slot has the command <i>Record MIDI to Track Here</i> for th
   <tr><td>Header</td><td>Root, scale with ◀ ▶ to step through, <i>Detect key</i>, buttons for <i>Designer</i> and <i>Fretboard</i></td></tr>
   <tr><td>Tonnetz</td><td>Horizontally fifths (+7), to the upper right major thirds (+4), to the lower right minor thirds (+3).
       Every triangle is a major or minor triad. The centre is always the root of the key.</td></tr>
-  <tr><td>Path and pin bar</td><td>On the left the most recently played chords (chapter 8), next to them the mode <i>Send MIDI</i> /
-      <i>Program</i> and the pinned entries (chapter 9), on the right <i>Release all</i> or <i>Clear steps</i> and
-      <i>Clear path</i></td></tr>
-  <tr><td>Sequencer</td><td>Appears below the bar in <i>Program</i> mode: playback, recording, step length and up to
-      32 steps (chapter 9)</td></tr>
+  <tr><td>Path and pin bar</td><td>On the left the chords and notes you entered last (chapter 8), next to them the mode <i>Send MIDI</i> /
+      <i>Program</i> and the pinned entries (chapter 9), on the right <i>Release all</i> and <i>Clear path</i>,
+      in <i>Program</i> mode <i>Undo</i>, <i>Clear steps</i> and <i>Clear path</i></td></tr>
+  <tr><td>Sequencer</td><td>Appears below the bar in <i>Program</i> mode: playback, recording, step length, the switches
+      <i>Clicks add steps</i> and <i>With DAW</i>, and up to 32 steps (chapter 9)</td></tr>
   <tr><td>Control strip</td><td>Octave, octave mode, velocity, note names (German/English), <i>Settings…</i>
       (language and colours), keyboard shift</td></tr>
   <tr><td>Keyboard</td><td>Three octaves, shifted by octaves with ◀ ▶ at the top right</td></tr>
@@ -205,6 +205,8 @@ the same note lights up in the other views too. Drag the bottom right corner to 
   <tr><td>Glissando</td><td>Drag with the mouse button held over nodes, edges, triangles, keys or frets.</td></tr>
   <tr><td>Pinning</td><td>Right-click or <span class="key">Shift</span>+click (Mac also <span class="key">Ctrl</span>+click)
       a node, edge, triangle, key or fret position – see chapter 9.</td></tr>
+  <tr><td>Enter into the sequencer</td><td>In <i>Program</i> mode every click also becomes a step. The switch <i>Clicks add steps</i>
+      turns this off – see chapter 9.</td></tr>
   <tr><td>Velocity</td><td>The <i>Velocity</i> slider (1–127) in the control strip; applies to all clicks and pinned notes.</td></tr>
   <tr><td>Octave</td><td>Sets the octave the Tonnetz plays in (C3 = MIDI note 60, as in Ableton and Logic).</td></tr>
   <tr><td>Octave mode</td><td><i>From root</i>: every note sounds in the octave starting at the root.<br>
@@ -222,7 +224,7 @@ the same note lights up in the other views too. Drag the bottom right corner to 
   <li><b>Degrees:</b> triangles in the scale show their degree (I, ii, ♭VI …), minor triads in lower case.</li>
   <li><b>Chords:</b> when the three notes of a major or minor triad sound, the triangle is filled and the chord name is shown
       at the top left (e.g. “A minor”). With more notes, all contained triads are shown.</li>
-  <li><b>Chord path:</b> the most recently played chords stay visible and numbered, even after a key change
+  <li><b>Chord path:</b> the chords and notes you entered last stay visible and numbered, even after a key change
       (chapter 8).</li>
   <li><b>Note names:</b> German (H, B, Cis, Es) or English (B, Bb, C#, Eb). Accidentals follow the key
       (F# in D major, Gb in Db major). Note names are independent of the interface language.</li>
@@ -234,8 +236,8 @@ the same note lights up in the other views too. Drag the bottom right corner to 
   <figcaption>C major: C, Am, F and G clicked one after another. The numbers show the order, the arrows the direction;
   the bar below the Tonnetz lists chord and degree.</figcaption>
 </figure>
-<p>Every major or minor triad that starts to sound is added to the path – whether it was clicked in the plug-in, pinned,
-or played by the sequencer, a MIDI keyboard, a clip or a region. Dyads (fifth, major or minor third) are added on their
+<p>Every new major or minor triad is added to the path – whether it was clicked in the plug-in, pinned, entered into the
+sequencer or played by a MIDI keyboard, a clip or a region. What the sequencer plays back is not counted. Dyads (fifth, major or minor third) are added on their
 edge, single notes on their node.</p>
 <ul>
   <li><b>In the Tonnetz</b> the triangle of every path chord is filled in the path colour and carries a number: 1 is the
@@ -262,7 +264,7 @@ open.</div>
 <figure>
   <img src="en-pinning.png" alt="The sequencer in Program mode">
   <figcaption><i>Program</i> mode: ten steps made of triads, dyads, single notes and a rest, each with its own length.
-  Step 6 (A3) is sounding; the + cell takes the next input.</figcaption>
+  Step 6 (A3) is sounding; the + cell takes the next input. The numbers in the Tonnetz show the order of input.</figcaption>
 </figure>
 <p>Pinning holds notes without keeping the mouse button pressed: a single note, a dyad (fifth, major or minor third)
 or a triad.</p>
@@ -284,8 +286,8 @@ or a triad.</p>
   <tr><th>Mode</th><th>What happens</th></tr>
   <tr><td>Send MIDI</td><td>Pinning sends a note-on immediately; the notes sound until they are released. Several pinned
       entries sound together. Clicking a pinned note does not stop it.</td></tr>
-  <tr><td>Program</td><td>Pinning is silent and fills the steps of the sequencer, which appears below the bar and plays
-      them in order.</td></tr>
+  <tr><td>Program</td><td>Clicks fill the steps of the sequencer, which appears below the bar; pinning does so silently.
+      It plays them in order.</td></tr>
 </table>
 </div>
 <p>Switching back to <i>Send MIDI</i> sounds all pinned notes together. Pins and mode are saved with the project.</p>
@@ -295,6 +297,8 @@ or a triad.</p>
 white outline is <b>marked</b>: the next input goes there, then the marker moves on. The <b>+</b> cell appends a step.</p>
 <table>
   <tr><th>What</th><th>How</th></tr>
+  <tr><td>Click</td><td>A click in Tonnetz, keyboard or fretboard plays the notes and enters them, even while the sequencer is
+      running; dragging only plays. Switch off <i>Clicks add steps</i> if you only want to play.</td></tr>
   <tr><td>Play and record</td><td>Switch on <i>Record</i> and play: clicks in Tonnetz, keyboard and fretboard, or a MIDI
       keyboard. Notes held together go into one step.</td></tr>
   <tr><td>Record while it is running</td><td>Notes go into the step that is currently playing (red outline) and replace its
@@ -314,11 +318,13 @@ white outline is <b>marked</b>: the next input goes there, then the marker moves
 <table>
   <tr><th>What</th><th>How</th></tr>
   <tr><td>With DAW</td><td>When on, the sequencer starts, stops and jumps with the DAW's playback. Step 1 sits at the start of
-      the song; after the last step it loops.</td></tr>
+      the song; after the last step it loops. If a step is added while it is running, a different step may therefore be due
+      from the second pass on.</td></tr>
   <tr><td>▶ and ■</td><td>Plays the sequence from step 1 in a loop even while the DAW is stopped, at the DAW's tempo. When the
-      DAW starts (and <i>With DAW</i> is on), it sets the time.</td></tr>
+      DAW starts (and <i>With DAW</i> is on), it sets the time. New steps do not throw the sequence off here.</td></tr>
   <tr><td>|◀ and ▶|</td><td>Step by step by hand: each step sounds until you move on; ■ stops.</td></tr>
-  <tr><td>Tempo</td><td>That of the DAW. The standalone app has its own slider in the sequencer.</td></tr>
+  <tr><td>Tempo</td><td>That of the DAW. In the standalone app it is on the right of the sequencer, e.g. “120 bpm”: drag it, or click and
+      type (30–300).</td></tr>
 </table>
 <p>All steps sound with the value of the <i>Velocity</i> slider. The sequencer also plays while the plug-in window is closed;
 recording ends with the window.</p>
@@ -408,8 +414,8 @@ contains – this way you can change single terms of the built-in languages.</p>
 <h2>13 What is stored where?</h2>
 <table>
   <tr><th>What</th><th>Where</th></tr>
-  <tr><td>Root, scale, velocity, octave, mode, note names, active custom scale, guitar tuning, chord path,
-      pins, steps and lengths of the sequencer, mode</td>
+  <tr><td>Root, scale, velocity, octave, octave mode, note names, active custom scale, guitar tuning, chord path,
+      pins with their mode, steps and lengths of the sequencer, <i>Clicks add steps</i>, <i>With DAW</i></td>
       <td>In the DAW project (Ableton or Logic) – the project opens correctly on another computer too, and an Ableton project
       on the other system as well.</td></tr>
   <tr><td>Your own scales</td><td>Windows: <code>Documents\Tonnetz\Skalen\&lt;category&gt;\&lt;name&gt;.json</code><br>
@@ -453,15 +459,17 @@ contains – this way you can change single terms of the built-in languages.</p>
   <tr><td>Right-click does not pin</td>
       <td>Use <span class="key">Shift</span>+click, on the Mac also <span class="key">Ctrl</span>+click.
       With a trackpad on the Mac, turn on secondary click in System Settings.</td></tr>
-  <tr><td>Nothing sounds in <i>Program</i> mode</td>
-      <td>That is intended: pinning is silent there. The sequencer plays the steps with ▶ or with the DAW's playback.</td></tr>
+  <tr><td>Pinning makes no sound in <i>Program</i> mode</td>
+      <td>That is intended: a right-click enters silently, a normal click sounds. The sequencer plays the steps with ▶ or with the DAW's playback.</td></tr>
   <tr><td>The sequencer does not run with the DAW</td>
       <td>Switch on <i>With DAW</i> and choose the <i>Program</i> mode. Without steps it stays still.</td></tr>
+  <tr><td>Every click becomes a step in the sequencer</td>
+      <td>That is intended. If you only want to play, switch off <i>Clicks add steps</i> in the sequencer.</td></tr>
   <tr><td>While recording, notes end up in steps you did not play into</td>
       <td>The routing feeds the output of Tonnetz back into its input. Ableton: on track 1, set <i>MIDI From</i> to your
       keyboard instead of <i>All Ins</i>.</td></tr>
   <tr><td>The chord path stays empty</td>
-      <td>The path is only recorded while the plug-in window is open. For the MIDI keyboard
+      <td>The path is only recorded while the plug-in window is open. What the sequencer plays back is not counted. For the MIDI keyboard
       the track must be armed or selected.</td></tr>
   <tr><td>Your own language is missing from the list</td>
       <td>The file must be directly in the folder <code>Sprachen</code> (not in <code>Vorlagen</code>), end in

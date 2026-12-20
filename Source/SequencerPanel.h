@@ -38,11 +38,11 @@ private:
     bool auditioning = false;
     int hovered = -1;
 
-    juce::Label title, lengthLabel, tempoLabel;
+    juce::Label title, lengthLabel;
     juce::TextButton startButton, stopButton, recordButton, previousButton, nextButton, restButton, removeButton;
     juce::ComboBox lengthBox;
-    juce::ToggleButton syncButton;
+    juce::ToggleButton clicksButton, syncButton;
     juce::Slider tempoSlider;
-    juce::AudioProcessorValueTreeState::ButtonAttachment syncAttachment;
+    juce::AudioProcessorValueTreeState::ButtonAttachment clicksAttachment, syncAttachment;
     juce::AudioProcessorValueTreeState::SliderAttachment tempoAttachment;
 };

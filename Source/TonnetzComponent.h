@@ -6,7 +6,7 @@
 // Das Tonnetz: Dreiecksgitter aus Quinten (waagerecht), großen Terzen (nach rechts oben) und kleinen
 // Terzen (nach rechts unten). Jedes Dreieck ist ein Dur- oder Moll-Dreiklang. Knoten, Kanten und
 // Dreiecke sind klickbar und spielen über clickState, solange die Maustaste gedrückt ist.
-// Rechtsklick oder Umschalt+Klick fixiert Knoten, Kante oder Dreieck (onPin). Der Akkordpfad kommt
+// Rechtsklick oder Umschalt+Klick fixiert Knoten, Kante oder Dreieck (onPin), statt zu spielen. Der Akkordpfad kommt
 // nummeriert aus dem ViewState und liegt immer an der Stelle, an der seine Akkorde in der aktuellen Tonart stehen.
 class TonnetzComponent final : public juce::Component
 {
@@ -28,6 +28,7 @@ public:
     std::vector<theory::PathChord> pressedChords() const;   // was gedrückt ist, absolut im Gitter (für den Pfad)
 
     std::function<void (std::vector<int> notes)> onPin;     // Rechtsklick/Umschalt+Klick auf Knoten, Kante oder Dreieck
+    std::function<void (std::vector<int> notes)> onPlay;    // normaler Klick; Ziehen spielt nur und meldet nichts
 
 private:
     struct Node                     // a = Quintschritte, b = Schritte nach rechts oben (große Terz) vom Mittelknoten

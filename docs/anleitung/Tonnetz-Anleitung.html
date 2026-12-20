@@ -47,7 +47,7 @@ als <b>Klaviatur</b> und als <b>Gitarrengriffbrett</b>. Alle drei passen sich de
 senden MIDI an deine DAW. So siehst du auf einen Blick, welche Taste welcher Bundstelle und welchem Knoten im Tonnetz
 entspricht. Mit dem <b>Tonleiter-Designer</b> legst du eigene, auch exotische Skalen an und verwaltest sie wie Presets
 eines Synthesizers.</p>
-<p>Der <b>Akkordpfad</b> nummeriert die gespielten Akkorde und behält ihre Reihenfolge auch nach einem Tonartwechsel.
+<p>Der <b>Akkordpfad</b> nummeriert, was du spielst oder eingibst, und behält ihre Reihenfolge auch nach einem Tonartwechsel.
 Töne, Intervalle und Dreiklänge lassen sich <b>fixieren</b>: als gehaltene Töne oder als Schritte in einem
 <b>Sequencer</b>, der mit der DAW läuft. Die Oberfläche gibt es auf Deutsch und Englisch; weitere Sprachen lassen sich als Datei
 hinzufügen. <i>An English manual is available as Tonnetz-Manual.pdf.</i></p>
@@ -184,11 +184,11 @@ Kontextmenü des MIDI-FX-Slots den Befehl <i>Record MIDI to Track Here</i> (deut
   <tr><td>Kopfleiste</td><td>Grundton, Skala mit ◀ ▶ zum Blättern, <i>Tonart erkennen</i>, Knöpfe für <i>Designer</i> und <i>Griffbrett</i></td></tr>
   <tr><td>Tonnetz</td><td>Waagerecht Quinten (+7), nach rechts oben große Terzen (+4), nach rechts unten kleine Terzen (+3).
       Jedes Dreieck ist ein Dur- oder Moll-Dreiklang. Die Mitte ist immer der Grundton der Tonart.</td></tr>
-  <tr><td>Pfad- und Fixierleiste</td><td>Links die zuletzt gespielten Akkorde (Kapitel 8), daneben der Modus <i>MIDI senden</i> /
-      <i>Einprogrammieren</i> und die fixierten Einträge (Kapitel 9), rechts <i>Alle lösen</i> bzw. <i>Schritte löschen</i>
-      und <i>Pfad löschen</i></td></tr>
-  <tr><td>Sequencer</td><td>Erscheint im Modus <i>Einprogrammieren</i> unter der Leiste: Wiedergabe, Aufnahme, Schrittlänge und
-      bis zu 32 Schritte (Kapitel 9)</td></tr>
+  <tr><td>Pfad- und Fixierleiste</td><td>Links die zuletzt eingegebenen Akkorde und Töne (Kapitel 8), daneben der Modus <i>MIDI senden</i> /
+      <i>Einprogrammieren</i> und die fixierten Einträge (Kapitel 9), rechts <i>Alle lösen</i> und <i>Pfad löschen</i>,
+      beim Einprogrammieren <i>Rückgängig</i>, <i>Schritte löschen</i> und <i>Pfad löschen</i></td></tr>
+  <tr><td>Sequencer</td><td>Erscheint im Modus <i>Einprogrammieren</i> unter der Leiste: Wiedergabe, Aufnahme, Schrittlänge,
+      die Schalter <i>Klicks eintragen</i> und <i>Mit DAW</i> und bis zu 32 Schritte (Kapitel 9)</td></tr>
   <tr><td>Bedienleiste</td><td>Oktave, Oktavmodus, Velocity, Notennamen (Deutsch/Englisch), <i>Einstellungen…</i>
       (Sprache und Farben), Klaviatur verschieben</td></tr>
   <tr><td>Klaviatur</td><td>Drei Oktaven, mit ◀ ▶ rechts oben oktavweise verschiebbar</td></tr>
@@ -205,6 +205,8 @@ leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich
   <tr><td>Glissando</td><td>Mit gedrückter Maustaste über Knoten, Kanten, Dreiecke, Tasten oder Bünde ziehen.</td></tr>
   <tr><td>Fixieren</td><td>Rechtsklick oder <span class="key">Umschalt</span>+Klick (Mac auch <span class="key">Ctrl</span>+Klick)
       auf Knoten, Kante, Dreieck, Taste oder Bundstelle – siehe Kapitel 9.</td></tr>
+  <tr><td>In den Sequencer eintragen</td><td>Im Modus <i>Einprogrammieren</i> wird jeder Klick auch ein Schritt. Der Schalter
+      <i>Klicks eintragen</i> stellt das ab – siehe Kapitel 9.</td></tr>
   <tr><td>Anschlagstärke</td><td>Regler <i>Velocity</i> (1–127) in der Bedienleiste; gilt für alle Klicks und fixierten Töne.</td></tr>
   <tr><td>Oktave</td><td>Legt fest, in welcher Oktave das Tonnetz spielt (C3 = MIDI-Note 60, wie in Ableton und Logic).</td></tr>
   <tr><td>Oktavmodus</td><td><i>Ab Grundton</i>: jeder Ton erklingt in der Oktave ab dem Grundton.<br>
@@ -222,7 +224,7 @@ leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich
   <li><b>Stufen:</b> Leitereigene Dreiecke tragen ihre Stufe (I, ii, ♭VI …), Moll-Dreiklänge in Kleinbuchstaben.</li>
   <li><b>Akkorde:</b> Klingen die drei Töne eines Dur- oder Moll-Dreiklangs, wird das Dreieck gefüllt und der Name oben links
       angezeigt (z. B. „a-Moll“). Bei mehr Tönen erscheinen alle enthaltenen Dreiklänge.</li>
-  <li><b>Akkordpfad:</b> Die zuletzt gespielten Akkorde bleiben nummeriert stehen, auch nach einem Tonartwechsel
+  <li><b>Akkordpfad:</b> Die zuletzt eingegebenen Akkorde und Töne bleiben nummeriert stehen, auch nach einem Tonartwechsel
       (Kapitel 8).</li>
   <li><b>Notennamen:</b> Deutsch (H, B, Cis, Es) oder Englisch (B, Bb, C#, Eb). Die Vorzeichen richten sich nach der Tonart
       (Fis in D-Dur, Ges in Des-Dur). Die Notennamen sind unabhängig von der Sprache der Oberfläche.</li>
@@ -234,8 +236,8 @@ leuchtet derselbe Ton auch in den anderen Ansichten auf. Das Fenster lässt sich
   <figcaption>C-Dur: C, a, F und G nacheinander geklickt. Die Nummern zeigen die Reihenfolge, die Pfeile die Richtung;
   die Leiste unter dem Tonnetz nennt Akkord und Stufe.</figcaption>
 </figure>
-<p>Jeder Dur- oder Moll-Dreiklang, der neu erklingt, kommt in den Pfad – egal ob er im Plugin geklickt, fixiert, vom
-Sequencer oder per MIDI-Keyboard, Clip oder Region gespielt wird. Zweiklänge (Quinte, große oder kleine Terz) kommen auf
+<p>Jeder neue Dur- oder Moll-Dreiklang kommt in den Pfad – egal ob er im Plugin geklickt, fixiert, in den Sequencer
+eingetragen oder per MIDI-Keyboard, Clip oder Region gespielt wird. Was der Sequencer abspielt, zählt nicht mit. Zweiklänge (Quinte, große oder kleine Terz) kommen auf
 ihrer Kante dazu, Einzeltöne auf ihrem Knoten.</p>
 <ul>
   <li><b>Im Tonnetz</b> ist das Dreieck jedes Pfad-Akkords in der Pfadfarbe gefüllt und trägt eine Nummer: 1 ist der
@@ -263,7 +265,8 @@ Plugin-Fenster geöffnet ist.</div>
 <figure>
   <img src="fixieren.png" alt="Der Sequencer im Modus Einprogrammieren">
   <figcaption>Modus <i>Einprogrammieren</i>: zehn Schritte aus Dreiklängen, Zweiklängen, Einzeltönen und einer Pause, jeder
-  mit eigener Länge. Schritt 6 (A3) klingt gerade; das Feld + nimmt die nächste Eingabe auf.</figcaption>
+  mit eigener Länge. Schritt 6 (A3) klingt gerade; das Feld + nimmt die nächste Eingabe auf. Die Nummern im Tonnetz
+  zeigen die Reihenfolge der Eingabe.</figcaption>
 </figure>
 <p>Fixieren hält Töne fest, ohne dass die Maustaste gedrückt bleiben muss: einen Einzelton, einen Zweiklang (Quinte, große
 oder kleine Terz) oder einen Dreiklang.</p>
@@ -285,8 +288,8 @@ oder kleine Terz) oder einen Dreiklang.</p>
   <tr><th>Modus</th><th>Was passiert</th></tr>
   <tr><td>MIDI senden</td><td>Fixieren sendet sofort Note-On; die Töne klingen, bis sie gelöst werden. Mehrere fixierte
       Einträge klingen zusammen. Ein Klick auf einen fixierten Ton beendet ihn nicht.</td></tr>
-  <tr><td>Einprogrammieren</td><td>Fixieren ist still und füllt die Schritte des Sequencers, der unter der Leiste
-      erscheint. Er spielt sie der Reihe nach.</td></tr>
+  <tr><td>Einprogrammieren</td><td>Klicks füllen die Schritte des Sequencers, der unter der Leiste erscheint; Fixieren tut
+      es still. Er spielt sie der Reihe nach.</td></tr>
 </table>
 </div>
 <p>Wer zurück auf <i>MIDI senden</i> schaltet, hört alle fixierten Töne zusammen. Fixierungen und Modus werden im Projekt
@@ -298,6 +301,8 @@ Noten oder eine Pause. Der Schritt mit dem weißen Rahmen ist <b>markiert</b>: D
 rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
 <table>
   <tr><th>Was</th><th>So geht's</th></tr>
+  <tr><td>Anklicken</td><td>Ein Klick in Tonnetz, Klaviatur oder Griffbrett spielt die Töne und trägt sie ein. Das geht auch,
+      während der Sequencer läuft; Ziehen spielt nur. Wer nur spielen möchte, schaltet <i>Klicks eintragen</i> aus.</td></tr>
   <tr><td>Spielen und aufnehmen</td><td><i>Aufnahme</i> einschalten und spielen: Klicks in Tonnetz, Klaviatur und Griffbrett
       oder ein MIDI-Keyboard. Was zusammen gehalten wird, gehört in einen Schritt.</td></tr>
   <tr><td>Aufnehmen, während er läuft</td><td>Die Töne landen in dem Schritt, der gerade dran ist (roter Rahmen), und ersetzen
@@ -317,11 +322,13 @@ rückt die Markierung weiter. Das Feld <b>+</b> hängt hinten an.</p>
 <table>
   <tr><th>Was</th><th>So geht's</th></tr>
   <tr><td>Mit DAW</td><td>Eingeschaltet startet, stoppt und springt der Sequencer mit der Wiedergabe der DAW. Schritt 1 liegt
-      auf dem Anfang des Songs, danach läuft die Folge im Kreis.</td></tr>
+      auf dem Anfang des Songs, danach läuft die Folge im Kreis. Kommt beim Laufen ein Schritt dazu, kann deshalb ab dem
+      zweiten Durchlauf ein anderer Schritt an der Reihe sein.</td></tr>
   <tr><td>▶ und ■</td><td>Spielt die Folge ab Schritt 1 im Kreis, auch wenn die DAW steht, in ihrem Tempo. Startet die DAW
-      (und <i>Mit DAW</i> ist an), gibt sie den Takt vor.</td></tr>
+      (und <i>Mit DAW</i> ist an), gibt sie den Takt vor. Neue Schritte bringen die Folge hier nicht aus dem Tritt.</td></tr>
   <tr><td>|◀ und ▶|</td><td>Schritt für Schritt von Hand: Jeder Schritt klingt, bis du weiterschaltest; ■ hört auf.</td></tr>
-  <tr><td>Tempo</td><td>Das der DAW. In der Standalone-App steht dafür ein Regler im Sequencer.</td></tr>
+  <tr><td>Tempo</td><td>Das der DAW. In der Standalone-App steht es rechts im Sequencer, z. B. „120 bpm“: ziehen, oder anklicken und
+      eintippen (30–300).</td></tr>
 </table>
 <p>Alle Schritte klingen mit dem Wert des Reglers <i>Velocity</i>. Der Sequencer spielt auch bei geschlossenem
 Plugin-Fenster; die Aufnahme endet mit dem Fenster.</p>
@@ -411,8 +418,8 @@ Texte, die sie enthält – so lassen sich einzelne Begriffe der eingebauten Spr
 <h2>13 Was wird wo gespeichert?</h2>
 <table>
   <tr><th>Was</th><th>Wo</th></tr>
-  <tr><td>Grundton, Skala, Velocity, Oktave, Modus, Notennamen, aktive eigene Skala, Gitarrenstimmung, Akkordpfad,
-      Fixierungen, Schritte und Längen des Sequencers, Modus</td>
+  <tr><td>Grundton, Skala, Velocity, Oktave, Oktavmodus, Notennamen, aktive eigene Skala, Gitarrenstimmung, Akkordpfad,
+      Fixierungen mit ihrem Modus, Schritte und Längen des Sequencers, <i>Klicks eintragen</i>, <i>Mit DAW</i></td>
       <td>Im DAW-Projekt (Ableton oder Logic) – das Projekt öffnet sich auch auf einem anderen Rechner richtig,
       ein Ableton-Projekt auch auf dem jeweils anderen System.</td></tr>
   <tr><td>Eigene Skalen</td><td>Windows: <code>Dokumente\Tonnetz\Skalen\&lt;Kategorie&gt;\&lt;Name&gt;.json</code><br>
@@ -456,15 +463,17 @@ Texte, die sie enthält – so lassen sich einzelne Begriffe der eingebauten Spr
   <tr><td>Rechtsklick fixiert nicht</td>
       <td><span class="key">Umschalt</span>+Klick verwenden, auf dem Mac auch <span class="key">Ctrl</span>+Klick.
       Bei einem Trackpad am Mac den Sekundärklick in den Systemeinstellungen einschalten.</td></tr>
-  <tr><td>Im Modus <i>Einprogrammieren</i> klingt nichts</td>
-      <td>Das ist gewollt: Fixieren ist dort still. Mit ▶ oder der Wiedergabe der DAW spielt der Sequencer die Schritte.</td></tr>
+  <tr><td>Im Modus <i>Einprogrammieren</i> klingt beim Fixieren nichts</td>
+      <td>Das ist gewollt: Rechtsklick trägt still ein, ein normaler Klick klingt. Mit ▶ oder der Wiedergabe der DAW spielt der Sequencer die Schritte.</td></tr>
   <tr><td>Der Sequencer läuft nicht mit der DAW</td>
       <td><i>Mit DAW</i> einschalten und den Modus <i>Einprogrammieren</i> wählen. Ohne Schritte bleibt er stehen.</td></tr>
+  <tr><td>Jeder Klick wird zu einem Schritt im Sequencer</td>
+      <td>Das ist gewollt. Wer nur spielen möchte, schaltet im Sequencer <i>Klicks eintragen</i> aus.</td></tr>
   <tr><td>Bei der Aufnahme landen Noten in Schritten, in die du nichts gespielt hast</td>
       <td>Die Ausgabe von Tonnetz kommt über das Routing wieder an seinem Eingang an. Ableton: Auf Spur 1 bei <i>MIDI From</i>
       statt <i>All Ins</i> nur dein Keyboard wählen.</td></tr>
   <tr><td>Der Akkordpfad bleibt leer</td>
-      <td>Aufgezeichnet wird nur, solange das Plugin-Fenster geöffnet ist. Für das
+      <td>Aufgezeichnet wird nur, solange das Plugin-Fenster geöffnet ist. Was der Sequencer abspielt, zählt nicht mit. Für das
       MIDI-Keyboard muss die Spur scharfgeschaltet bzw. ausgewählt sein.</td></tr>
   <tr><td>Eine eigene Sprache fehlt in der Liste</td>
       <td>Die Datei muss direkt im Ordner <code>Sprachen</code> liegen (nicht in <code>Vorlagen</code>), auf

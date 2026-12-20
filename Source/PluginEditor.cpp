@@ -177,14 +177,24 @@ TonnetzEditor::TonnetzEditor (TonnetzProcessor& p)
     undoButton.onClick = [this] { proc.undoStep(); refreshView(); };
     pinRow.onRightClick = [this] (int index) { proc.removePin (index); refreshView(); };
 
-    const auto pin = [this] (const std::vector<int>& notes)
+    const auto enter = [this] (const std::vector<int>& notes)
     {
         proc.pin (notes, juce::ModifierKeys::getCurrentModifiers().isCommandDown());   // mit Strg/Cmd: zum letzten Schritt dazu
         refreshView();
     };
-    tonnetz.onPin = pin;
-    keyboard.onPin = pin;
-    fretboard.board.onPin = pin;
+    const auto pin = [this, enter] (const std::vector<int>& notes)
+    {
+        if (! proc.pinsSendMidi())   // still eingetragen: klingt nicht, gehört aber in den Akkordpfad
+            proc.addToChordPath (notes, tonnetz.pressedChords());
+        enter (notes);
+    };
+    const auto play = [this, enter] (const std::vector<int>& notes)
+    {
+        if (! proc.pinsSendMidi() && proc.intParam ("sequencerClicks") != 0 && ! proc.sequencer.recording)   // die Aufnahme hört selbst mit
+            enter (notes);
+    };
+    tonnetz.onPin = keyboard.onPin = fretboard.board.onPin = pin;
+    tonnetz.onPlay = keyboard.onPlay = fretboard.board.onPlay = play;
 
     // Bedienleiste über der Klaviatur
     octaveSlider.setSliderStyle (Slider::IncDecButtons);
@@ -327,9 +337,14 @@ void TonnetzEditor::refreshView()
         for (const int n : entry)
             v.pinned[(size_t) n] = v.pinStep >= 0 ? 2 : 1;
 
-    // Akkordpfad: was jetzt neu klingt (Klicks, Fixierungen, Sequencer, MIDI-Eingang); was im Tonnetz gedrückt ist, gibt
-    // die Stelle vor
-    proc.trackChordPath (v.activePcs(), tonnetz.pressedChords());
+    // Akkordpfad: was jetzt neu geklickt, per MIDI gespielt oder beim Senden fixiert ist. Was der Sequencer oder ein Schritt
+    // von Hand spielt, steht schon seit der Eingabe darin. Was im Tonnetz gedrückt ist, gibt die Stelle vor.
+    theory::PcMask played = 0;
+    for (int n = 0; n < 128; ++n)
+        if (proc.clickState.isNoteOnForChannels (0xffff, n) || proc.inputState.isNoteOnForChannels (0xffff, n)
+            || (v.pinsSend && proc.pinState.isNoteOnForChannels (0xffff, n)))
+            played |= 1 << theory::pc (n);
+    proc.trackChordPath (played, tonnetz.pressedChords());
     v.path = proc.chordPath();
 
     v.hoverPc = tonnetz.hoveredPc() >= 0 ? tonnetz.hoveredPc()
@@ -362,10 +377,14 @@ void TonnetzEditor::refreshView()
         keyboard.repaint();
         tonnetz.repaint();
         fretboard.board.repaint();
-        if (layoutChanged)
-            resized();   // Griffbrett oder Sequencer brauchen mehr oder weniger Höhe
-        if (modeChanged)
-            keepTonnetzVisible (true);
+        layoutPending = layoutPending || layoutChanged;   // Griffbrett oder Sequencer brauchen mehr oder weniger Höhe
+    }
+    // Erst nach dem Loslassen: Das Tonnetz soll nicht unter einem gehaltenen Klick seine Größe ändern
+    if (layoutPending && ! juce::ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown())
+    {
+        layoutPending = false;
+        resized();
+        keepTonnetzVisible (true);
     }
 }
 

@@ -187,18 +187,18 @@ void TonnetzComponent::releaseAll()
 void TonnetzComponent::mouseDown (const juce::MouseEvent& e)
 {
     pinning = e.mods.isPopupMenu() || e.mods.isShiftDown();   // Rechtsklick, Mac: auch Ctrl-Klick
-    if (! pinning)
-    {
-        press (targetAt (e.position));
-        return;
-    }
-
+    const auto target = targetAt (e.position);
     std::vector<int> notes;
-    for (const int i : targetAt (e.position).nodes)
+    for (const int i : target.nodes)
         if (const int note = noteOf (nodes[(size_t) i]); note >= 0 && note <= 127)
             notes.push_back (note);
-    if (! notes.empty() && onPin != nullptr)
-        onPin (notes);
+
+    if (pinning)
+        pressed = target;   // still, aber der Akkordpfad fragt nach der Stelle
+    else
+        press (target);
+    if (const auto& callback = pinning ? onPin : onPlay; ! notes.empty() && callback != nullptr)
+        callback (notes);
 }
 
 void TonnetzComponent::mouseDrag (const juce::MouseEvent& e)

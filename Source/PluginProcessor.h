@@ -62,6 +62,7 @@ public:
     std::vector<theory::PathChord> chordPath() const;
     bool trackChordPath (theory::PcMask active, const std::vector<theory::PathChord>& pressed);
     bool updateChordPath (const std::vector<theory::Triad>& sounding, const std::vector<theory::PathChord>& pressed);
+    void addToChordPath (const std::vector<int>& notes, const std::vector<theory::PathChord>& pressed);   // still Eingetragenes
     void clearChordPath();
 
     // Fixieren: Einträge (Knoten, Kante, Dreieck, Taste, Bundstelle) in einer Folge; sie liegt im Sequencer.
@@ -96,6 +97,7 @@ public:
 private:
     void setParam (const char* id, int value);
     void syncPinSound (bool notifyHost = true);   // pinState an Fixierungen, Modus und Schritt angleichen
+    void keepPinsOutOfPath();                     // was nach Umschalten oder Laden von selbst klingt, ist nicht gespielt
     Sequencer::Clock clock();                     // Takt der DAW, sonst das eigene Tempo
 
     // Vor apvts: die Settings laden die Sprache, in der die Parameter benannt werden.
@@ -109,7 +111,7 @@ private:
     theory::Scale customScale { i18n::tr ("scale.newName"), i18n::tr ("scale.defaultCategory"), 1 };
     std::vector<int> tuning = theory::guitarTunings().front().notes;
     theory::ChordPath path;
-    theory::PathInput pathInput;               // nur im Nachrichten-Thread
+    theory::PathInput pathInput;
     int step = -1;
     std::atomic<bool> pinsSend { true };
 
@@ -117,6 +119,7 @@ private:
 
     std::array<std::atomic<int>, 64> recentNotes {};
     std::atomic<unsigned> recentCount { 0 };
+    std::atomic<unsigned> playedCount { 0 };   // Anschläge aus Klicks und MIDI-Eingang, ohne den Sequencer (für den Akkordpfad)
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TonnetzProcessor)
 };

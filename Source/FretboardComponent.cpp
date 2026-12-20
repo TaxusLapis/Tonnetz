@@ -107,10 +107,12 @@ void FretboardComponent::releaseAll()
 void FretboardComponent::mouseDown (const juce::MouseEvent& e)
 {
     pinning = e.mods.isPopupMenu() || e.mods.isShiftDown();   // Rechtsklick, Mac: auch Ctrl-Klick
+    const auto spot = spotAt (e.position);
     if (! pinning)
-        press (spotAt (e.position));
-    else if (const auto note = noteAt (spotAt (e.position)); note && onPin != nullptr)
-        onPin ({ *note });
+        press (spot);
+    const auto& callback = pinning ? onPin : onPlay;
+    if (const auto note = noteAt (spot); note && callback != nullptr)
+        callback ({ *note });
 }
 
 void FretboardComponent::mouseDrag (const juce::MouseEvent& e)

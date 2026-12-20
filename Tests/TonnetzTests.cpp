@@ -607,6 +607,11 @@ void testSequencerPlayback()
     for (int i = 0; i < 7; ++i)
         run.block ({}, 300);
     CHECK (run.take() == "+60@0 -60@1000 +62@1000 -62@2000 +60@2000");
+    seq.enter (toNoteSet ({ 64 }));   // beim Laufen angehängt: kein Sprung, kein neuer Anschlag; nach Schritt 2 kommt der neue
+    for (int i = 0; i < 10; ++i)
+        run.block ({}, 300);
+    CHECK (run.take() == "-60@900 +62@900 -62@1900 +64@1900 -64@2900 +60@2900");
+    seq.remove (2);
     run.play (1.0, 300);
     run.take();
     run.block ({}, 300);
@@ -1096,6 +1101,16 @@ void testTonnetzClicks()
     up();
     CHECK (sounding().empty());
 
+    // Ein normaler Klick meldet, was er spielt; Ziehen spielt nur
+    std::vector<std::vector<int>> played;
+    tonnetz.onPlay = [&played] (std::vector<int> notes) { played.push_back (notes); };
+    down (centre);
+    tonnetz.mouseDrag (mouseAt (tonnetz, centre + juce::Point<float> (s, 0.0f)));
+    up();
+    down ({ 1.0f, 1.0f });   // daneben
+    up();
+    CHECK ((played == std::vector<std::vector<int>> { { 60 } }));
+
     // Rechtsklick bzw. Umschalt+Klick fixiert statt zu spielen; Ziehen spielt dann auch nichts
     std::vector<std::vector<int>> pinned;
     tonnetz.onPin = [&pinned] (std::vector<int> notes) { pinned.push_back (notes); };
@@ -1106,7 +1121,7 @@ void testTonnetzClicks()
     tonnetz.mouseUp (mouseAt (tonnetz, centre, rightClick));
     tonnetz.mouseDown (mouseAt (tonnetz, centre + juce::Point<float> (0.5f * s, 0.0f), shiftClick));   // Kante C–G
     up();
-    CHECK ((pinned == std::vector<std::vector<int>> { { 60, 67, 64 }, { 60, 67 } }) && sounding().empty());
+    CHECK ((pinned == std::vector<std::vector<int>> { { 60, 67, 64 }, { 60, 67 } }) && sounding().empty() && played.size() == 1);
 
     // Das gedrückte Dreieck meldet seine Stelle im Gitter für den Akkordpfad
     down (triangle);
@@ -1135,26 +1150,32 @@ void testPinGestures()
 {
     juce::MidiKeyboardState clicks;
     ViewState view;
-    std::vector<std::vector<int>> pinned;
+    std::vector<std::vector<int>> pinned, played;
     const auto collect = [&pinned] (std::vector<int> notes) { pinned.push_back (notes); };
+    const auto hear = [&played] (std::vector<int> notes) { played.push_back (notes); };
 
     // JUCE trifft Tasten nur in Fenstern auf dem Bildschirm; darum hier direkt über die Tasten-Haken
     KeyboardComponent keys (clicks, view);
     keys.setBounds (0, 0, 840, 120);
     keys.onPin = collect;
+    keys.onPlay = hear;
     CHECK (! keys.mouseDownOnKey (52, mouseAt (keys, {}, rightClick)));   // E2 fixieren, nicht spielen
     CHECK (! keys.mouseDraggedToKey (53, mouseAt (keys, {}, rightClick)));
     keys.mouseUpOnKey (53, mouseAt (keys, {}, rightClick));
     CHECK ((pinned == std::vector<std::vector<int>> { { 52 } }));
     CHECK (keys.mouseDownOnKey (52, mouseAt (keys, {})) && keys.mouseDraggedToKey (53, mouseAt (keys, {})));   // normaler Klick spielt
-    CHECK (pinned.size() == 1);
+    CHECK (pinned.size() == 1 && (played == std::vector<std::vector<int>> { { 52 } }));
 
     FretboardComponent board (clicks, view);
     board.setBounds (0, 0, 984, 160);
     board.onPin = collect;
+    board.onPlay = hear;
     board.mouseDown (mouseAt (board, board.centreOf (0, 3), shiftClick));   // tiefe E-Saite, 3. Bund = G1
     board.mouseUp (mouseAt (board, board.centreOf (0, 3), shiftClick));
     CHECK (pinned.size() == 2 && (pinned[1] == std::vector<int> { 43 }) && ! clicks.isNoteOn (1, 43));
+    board.mouseDown (mouseAt (board, board.centreOf (0, 3)));
+    CHECK (played.size() == 2 && (played[1] == std::vector<int> { 43 }) && clicks.isNoteOn (1, 43));
+    board.mouseUp (mouseAt (board, board.centreOf (0, 3)));
 }
 
 std::vector<int> soundingNotes (const juce::MidiKeyboardState& state)
@@ -1395,6 +1416,128 @@ void testEditorFeatures (const juce::File& outDir)
 }
 
 // Der Sequencer im Plugin-Fenster: leer, laufend mit Einzeltönen, Zweiklängen und Dreiklängen, voll im kleinsten Fenster
+// Klicks ins Tonnetz tragen Schritte ein, abschaltbar; der Akkordpfad zählt, was eingegeben wird, nicht, was abgespielt wird
+void testClickEntry()
+{
+    using theory::Triad;
+    TonnetzProcessor proc;
+    FakePlayHead daw;
+    proc.setPlayHead (&daw);
+    proc.setPlayConfigDetails (0, 2, 48000.0, 480);
+    std::unique_ptr<TonnetzEditor> editor (dynamic_cast<TonnetzEditor*> (proc.createEditor()));
+    auto* tonnetz = editor != nullptr ? findChild<TonnetzComponent> (*editor) : nullptr;
+    auto* panel = editor != nullptr ? findChild<SequencerPanel> (*editor) : nullptr;
+    CHECK (tonnetz != nullptr && panel != nullptr);
+    if (tonnetz == nullptr || panel == nullptr)
+        return;
+
+    juce::AudioBuffer<float> audio (2, 480);
+    const auto run = [&] (juce::MidiBuffer midi = {})
+    {
+        proc.processBlock (audio, midi);
+        for (int i = 0; i < 3; ++i)
+            editor->refreshView();
+    };
+    const auto down = [&] (int mods = juce::ModifierKeys::leftButtonModifier)   // Mittelknoten = Grundton C3
+    {
+        tonnetz->mouseDown (mouseAt (*tonnetz, tonnetz->getLocalBounds().toFloat().getCentre(), mods));
+    };
+    const auto up = [&]
+    {
+        tonnetz->mouseUp (mouseAt (*tonnetz, {}));
+        run();
+    };
+    const auto steps = [&proc] { return proc.pins().size(); };
+
+    run();
+    down();                                       // "MIDI senden": Ein Klick spielt nur
+    run();
+    CHECK (steps() == 0 && proc.clickState.isNoteOn (1, 60) && proc.chordPath().size() == 1);
+    up();
+    proc.clearChordPath();
+
+    proc.setPinsSendMidi (false);
+    run();
+    down();                                       // "Einprogrammieren": klingt und ist ein Schritt, mit Nummer an der geklickten Stelle
+    run();
+    CHECK ((proc.pins() == std::vector<std::vector<int>> { { 60 } }) && proc.clickState.isNoteOn (1, 60));
+    CHECK ((proc.chordPath() == std::vector<theory::PathChord> { { { 0, false, Triad::tone }, 0, 0 } }));
+    up();
+    CHECK (steps() == 1);
+
+    setChoice (proc, "sequencerClicks", 0);       // abgeschaltet: spielt nur; still eintragen geht weiter
+    down();
+    CHECK (steps() == 1 && proc.clickState.isNoteOn (1, 60));
+    up();
+    down (rightClick);
+    CHECK (steps() == 2 && ! proc.clickState.isNoteOn (1, 60));
+    up();
+    setChoice (proc, "sequencerClicks", 1);
+
+    proc.sequencer.recording = true;              // die Aufnahme trägt den Klick selbst ein, nicht doppelt
+    down();
+    run();
+    up();
+    CHECK (steps() == 3);
+    proc.sequencer.recording = false;
+
+    // Beim Laufen zählt der Pfad nur, was dazukommt: hier ein Akkord vom MIDI-Keyboard, aber nicht seine Reste
+    proc.clearPins();
+    proc.clearChordPath();
+    for (const int note : { 62, 65, 69, 71 })
+        proc.pin ({ note });
+    daw.playing = true;
+    const auto playFor = [&] (int blocks)
+    {
+        for (int i = 0; i < blocks; ++i, daw.quarters += 0.25)
+            run();
+    };
+    playFor (40);
+    CHECK (proc.chordPath().empty());
+    run (notesOn ({ 60, 64, 67 }));
+    playFor (6);
+    run (notesOff ({ 67 }));
+    playFor (6);
+    run (notesOff ({ 60, 64 }));
+    playFor (6);
+    CHECK (proc.chordPath().size() == 1 && proc.chordPath()[0].triad == Triad ({ 0, false }));
+    down();                                       // beim Laufen geklickt: hinten angehängt, nicht in den laufenden Schritt
+    up();
+    CHECK (steps() == 5 && proc.pins()[4] == std::vector<int> { 60 } && proc.chordPath().size() == 2);
+    daw.playing = false;
+    run();
+
+    // Umschalten und Laden lassen alle Einträge zusammen klingen; gespielt hat das niemand
+    const auto path = proc.chordPath();
+    proc.setPinsSendMidi (true);
+    run();
+    CHECK (proc.pinState.isNoteOn (1, 62) && proc.chordPath() == path);
+    juce::MemoryBlock saved;
+    proc.getStateInformation (saved);
+    proc.setStateInformation (saved.getData(), (int) saved.getSize());
+    run();
+    CHECK (proc.pinState.isNoteOn (1, 62) && proc.chordPath() == path);
+    proc.setPinsSendMidi (false);
+    run();
+
+    // Der 16. Schritt braucht die zweite Reihe. Solange die Maustaste unten ist, bleibt das Tonnetz stehen und der Ton klingt
+    while (steps() < 15)
+        proc.pin ({ 62 });
+    run();
+    const int before = panel->getHeight();
+    const auto modifiers = juce::ModifierKeys::currentModifiers;
+    juce::ModifierKeys::currentModifiers = juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier);
+    down();
+    run();
+    CHECK (steps() == 16 && panel->getHeight() == before && proc.clickState.isNoteOn (1, 60));
+    juce::ModifierKeys::currentModifiers = modifiers;
+    up();
+    CHECK (panel->getHeight() > before && ! proc.clickState.isNoteOn (1, 60));
+
+    editor.reset();
+    proc.setPlayHead (nullptr);
+}
+
 void testEditorSequencer (const juce::File& outDir)
 {
     const bool english = i18n::current() == "en";
@@ -1415,6 +1558,10 @@ void testEditorSequencer (const juce::File& outDir)
     editor->refreshView();
     auto* panel = findChild<SequencerPanel> (*editor);
     CHECK (panel != nullptr && panel->isVisible());
+    auto* tonnetz = findChild<TonnetzComponent> (*editor);
+    CHECK (tonnetz != nullptr);
+    if (tonnetz == nullptr)
+        return;
     auto* undo = findChild<juce::TextButton> (*editor, i18n::tr ("sequencer.undo"));
     CHECK (undo != nullptr && undo->isVisible() && ! undo->isEnabled());
     snapshot (*editor, file ("13_sequencer_leer.png"));
@@ -1424,8 +1571,11 @@ void testEditorSequencer (const juce::File& outDir)
     for (const auto& [notes, length] : tune)
     {
         proc.setStepLength (length);
-        notes.empty() ? proc.enterRest() : proc.pin (notes);
+        notes.empty() ? proc.enterRest() : tonnetz->onPin (notes);   // Rechtsklick: still, kommt aber in den Pfad
     }
+    const auto programmed = proc.chordPath();                        // neun Einträge ohne die Pause, der älteste ist schon heraus
+    CHECK (programmed.size() == 8 && programmed[0].triad == theory::Triad ({ 4, false, theory::Triad::tone })
+           && programmed[2].triad == theory::Triad ({ 9, true, theory::Triad::third }) && programmed[7].triad == theory::Triad ({ 7, false }));
     juce::AudioBuffer<float> audio (2, 480);
     juce::MidiBuffer midi;
     daw.playing = true;
@@ -1438,9 +1588,16 @@ void testEditorSequencer (const juce::File& outDir)
             editor->refreshView();
     }
     CHECK (proc.sequencer.state().playing == 5);
-    const auto path = proc.chordPath();                        // Dreiklang, Einzelton, Einzelton, Zweiklang, Einzelton
-    CHECK (path.size() == 5 && path[1].triad.part == theory::Triad::tone && path[3].triad == theory::Triad ({ 9, true, theory::Triad::third }));
     snapshot (*editor, file ("14_sequencer_laeuft.png"));
+    for (double quarter = 3.5; quarter < 20.0; quarter += 0.25)      // zwei ganze Durchläufe: Der Pfad bleibt, wie er war
+    {
+        daw.quarters = quarter;
+        proc.processBlock (audio, midi);
+        midi.clear();
+        for (int i = 0; i < 2; ++i)
+            editor->refreshView();
+    }
+    CHECK (proc.chordPath() == programmed);
 
     if (auto* clear = findChild<juce::TextButton> (*editor, i18n::tr ("sequencer.clear")); clear != nullptr && undo != nullptr)
     {
@@ -1463,11 +1620,10 @@ void testEditorSequencer (const juce::File& outDir)
     editor->refreshView();
     CHECK (panel != nullptr && panel->getHeight() > oneRow);   // die zweite Reihe braucht Platz
     snapshot (*editor, file ("15_sequencer_voll.png"));
-    auto* tonnetz = findChild<TonnetzComponent> (*editor);
     auto* designer = findChild<ScaleDesigner> (*editor);
     auto* board = findChild<FretboardPanel> (*editor);
-    CHECK (tonnetz != nullptr && designer != nullptr && board != nullptr);
-    if (tonnetz == nullptr || designer == nullptr || board == nullptr)
+    CHECK (designer != nullptr && board != nullptr);
+    if (designer == nullptr || board == nullptr)
         return;
     CHECK (tonnetz->getHeight() >= 130);
     editor->setDesignerOpen (true);                            // für beides ist hier kein Platz: das Griffbrett weicht, und umgekehrt
@@ -1650,6 +1806,7 @@ int main (int argc, char* argv[])
     testTonnetzClicks();
     testPinGestures();
     testFretboardClicks (snapshotDir);
+    testClickEntry();
     testSequencerPanel (snapshotDir, false);
     testSequencerPanel (snapshotDir, true);
     testEditorFeatures (snapshotDir);

@@ -143,9 +143,10 @@ Leitereigene Dreiecke tragen ihre Stufe (I, ii, ♭VI …). Leiterfremde Töne s
 
 ## Akkordpfad
 
-Jeder neu erklingende Dur- oder Moll-Dreiklang kommt in den Pfad, egal ob geklickt, fixiert, vom Sequencer oder per
-MIDI-Keyboard gespielt; ebenso Zweiklänge (auf ihrer Kante) und Einzeltöne (auf ihrem Knoten). Im Tonnetz trägt sein Dreieck eine Nummer (1 = ältester), Pfeile zeigen die Richtung, der neueste Akkord ist
-weiß umrandet. Die Leiste unter dem Tonnetz zeigt dieselbe Folge mit Akkord und Stufe: `1 C I → 2 a vi → 3 F IV → 4 G V`,
+Jeder neue Dur- oder Moll-Dreiklang kommt in den Pfad, egal ob geklickt, fixiert, in den Sequencer eingetragen oder per
+MIDI-Keyboard gespielt; ebenso Zweiklänge (auf ihrer Kante) und Einzeltöne (auf ihrem Knoten). Was der Sequencer
+abspielt, zählt nicht mit. Im Tonnetz trägt jeder Eintrag eine Nummer (1 = ältester), Pfeile zeigen die Richtung, der
+neueste ist weiß umrandet. Die Leiste unter dem Tonnetz zeigt dieselbe Folge mit Akkord und Stufe: `1 C I → 2 a vi → 3 F IV → 4 G V`,
 Zweiklänge als `A–C`, Einzeltöne als `♪C`.
 
 Beim **Tonartwechsel**, von Hand oder mit *Tonart erkennen*, bleibt der Pfad stehen: dieselben Akkorde in derselben
@@ -161,20 +162,21 @@ Rechtsklick oder Umschalt+Klick fixiert einen Ton (Knoten, Taste, Bundstelle), e
 | Modus | Was passiert |
 |---|---|
 | **MIDI senden** | Fixieren sendet sofort Note-On; die Töne klingen, bis sie gelöst werden: dieselbe Geste noch einmal, Rechtsklick auf die Marke in der Leiste oder *Alle lösen*. Klicks auf einen fixierten Ton beenden ihn nicht. |
-| **Einprogrammieren** | Fixieren ist still und füllt die Schritte des Sequencers, der unter dem Tonnetz erscheint. |
+| **Einprogrammieren** | Klicks füllen, Fixieren füllt still die Schritte des Sequencers, der unter dem Tonnetz erscheint. |
 
 **Sequencer:** bis zu 32 Schritte, jeder mit Einzelton, Zweiklang, Dreiklang, beliebigen anderen Noten oder Pause und mit
 eigener Länge von 1/16 bis 2/1.
 
 | Was | Wie |
 |---|---|
+| Klicken | Ein Klick in Tonnetz, Klaviatur oder Griffbrett spielt die Töne und trägt sie in den markierten Schritt ein; der Schalter *Klicks eintragen* stellt das ab |
 | Aufnehmen im Stehen | *Aufnahme* einschalten und spielen (Maus oder MIDI-Keyboard): Jede Eingabe füllt den markierten Schritt, dann rückt die Markierung weiter |
 | Aufnehmen im Laufen | Gespieltes landet in dem Schritt, der gerade dran ist |
 | Still eingeben | Rechtsklick oder Umschalt+Klick auf Knoten, Kante, Dreieck, Taste oder Bundstelle; mit Strg (Mac Cmd) zum letzten Schritt dazu |
 | Schritt ändern | Feld anklicken (spielt ihn auch), dann neu eingeben oder *Länge*, *Pause*, *Entfernen*; Rechtsklick auf das Feld entfernt ihn |
 | Rückgängig | Nimmt die letzten 32 Änderungen an den Schritten zurück, auch *Schritte löschen* und Aufgenommenes |
 | Abspielen | *Mit DAW*: läuft, stoppt und springt mit der DAW. ▶ ■ ohne DAW. \|◀ ▶\| Schritt für Schritt von Hand |
-| Tempo | Das der DAW; in der Standalone-App ein eigener Regler |
+| Tempo | Das der DAW; in der Standalone-App ein eigenes Feld (ziehen, oder anklicken und eintippen) |
 
 Zurück auf *MIDI senden* klingen alle eingegebenen Töne zusammen. Schritte, Längen und Modus werden im Projekt gespeichert.
 Ein Projekt aus Version 1.5 im Modus *Einprogrammieren* spielt seine Einträge jetzt als Viertel mit, sobald die DAW läuft;
@@ -315,14 +317,15 @@ Every click sends MIDI to your DAW. The interface is available in **English and 
   `Tonnetz.vst3` to `C:\Program Files\Common Files\VST3`. Mac: run `bash ~/Downloads/Tonnetz-macOS/installieren.sh`.
 - **Ableton Live:** load Tonnetz on MIDI track 1; on MIDI track 2 set *MIDI From* to track 1 / “Tonnetz” and *Monitor*
   to *In*. **Logic Pro:** load *Tonnetz MIDI FX* into the MIDI FX slot of a software instrument track.
-- **Chord path:** the last 8 chords, dyads and single notes are numbered in the Tonnetz and listed below it with their degree. When the key
+- **Chord path:** the last 8 chords, dyads and single notes you click, enter or play are numbered in the Tonnetz and
+  listed below it with their degree; what the sequencer plays back is not counted. When the key
   changes (by hand or with *Detect key*) the same chords stay in the same order, drawn where they lie in the new key,
   with the degrees of the new key.
 - **Pinning:** right-click or Shift+click a node, edge, triangle, key or fret. *Send MIDI* holds pinned notes until
   released; *Program* pins silently into the steps of the sequencer. Switching back to *Send MIDI* sounds all pinned
   notes together.
 - **Sequencer** (mode *Program*): up to 32 steps, each with a single note, dyad, triad, any other notes or a rest, and
-  each with its own length from 1/16 to 2/1. *Record* takes mouse clicks and MIDI notes, step by step while stopped or
+  each with its own length from 1/16 to 2/1. Clicks add steps (switch off *Clicks add steps* to only play). *Record* takes mouse clicks and MIDI notes, step by step while stopped or
   into the current step while running. *Undo* takes back the last 32 changes. *With DAW* follows the DAW's transport; ▶ ■ play it without the DAW.
 - **Your own language:** *Settings… → Language folder…* opens `Documents/Tonnetz/Sprachen` and puts the built-in files
   into the subfolder `Vorlagen` (templates). Copy `Vorlagen/en.json` to `Sprachen/fr.json`, change `"language"` and

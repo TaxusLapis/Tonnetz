@@ -20,7 +20,8 @@ juce::String lengthName (int sixteenths)   // als gekürzter Bruch, in jeder Spr
 
 SequencerPanel::SequencerPanel (TonnetzProcessor& p, const ViewState& v)
     : proc (p), view (v), standalone (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone),
-      syncAttachment (p.apvts, "sequencerSync", syncButton), tempoAttachment (p.apvts, "tempo", tempoSlider)
+      clicksAttachment (p.apvts, "sequencerClicks", clicksButton), syncAttachment (p.apvts, "sequencerSync", syncButton),
+      tempoAttachment (p.apvts, "tempo", tempoSlider)
 {
     title.setFont (juce::FontOptions (15.0f).withStyle ("Bold"));
 
@@ -45,18 +46,17 @@ SequencerPanel::SequencerPanel (TonnetzProcessor& p, const ViewState& v)
             proc.setStepLength (id);
     };
 
-    tempoSlider.setSliderStyle (juce::Slider::LinearHorizontal);
-    tempoSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 40, 24);
+    tempoSlider.setSliderStyle (juce::Slider::LinearBar);   // die Zahl steht im Regler: Für mehr ist im kleinsten Fenster kein Platz
+    tempoSlider.setTextValueSuffix (" bpm");
+    clicksButton.onClick = [this] { repaint(); };           // der Hinweis bei leerer Folge richtet sich danach
 
     for (auto* c : std::initializer_list<juce::Component*> { &title, &startButton, &stopButton, &recordButton, &previousButton,
                                                             &nextButton, &lengthLabel, &lengthBox, &restButton,
-                                                            &removeButton })
+                                                            &removeButton, &clicksButton })
         addAndMakeVisible (c);
     addChildComponent (syncButton);
-    addChildComponent (tempoLabel);
     addChildComponent (tempoSlider);
     syncButton.setVisible (! standalone);
-    tempoLabel.setVisible (standalone);
     tempoSlider.setVisible (standalone);
 }
 
@@ -76,7 +76,8 @@ void SequencerPanel::applyTexts()
     removeButton.setTooltip (tr ("sequencer.removeTip"));
     syncButton.setButtonText (tr ("sequencer.sync"));
     syncButton.setTooltip (tr ("sequencer.syncTip"));
-    tempoLabel.setText (tr ("sequencer.tempo"), juce::dontSendNotification);
+    clicksButton.setButtonText (tr ("sequencer.clicks"));
+    clicksButton.setTooltip (tr ("sequencer.clicksTip"));
     tempoSlider.setTooltip (tr ("sequencer.tempoTip"));
     setTitle (tr ("sequencer.title"));
     refresh();
@@ -212,7 +213,7 @@ void SequencerPanel::paint (juce::Graphics& g)
     {
         g.setColour (Colours::white.withAlpha (0.55f));
         g.setFont (FontOptions (13.0f));
-        g.drawFittedText (tr ("sequencer.empty"), getLocalBounds().withTrimmedTop (controlsHeight).withTrimmedLeft ((int) cellBounds (0).getRight() + 10).reduced (0, 2),
+        g.drawFittedText (tr (clicksButton.getToggleState() ? "sequencer.empty" : "sequencer.emptySilent"), getLocalBounds().withTrimmedTop (controlsHeight).withTrimmedLeft ((int) cellBounds (0).getRight() + 10).reduced (0, 2),
                           Justification::centredLeft, 2, 0.85f);
     }
 }
@@ -220,25 +221,26 @@ void SequencerPanel::paint (juce::Graphics& g)
 void SequencerPanel::resized()
 {
     auto row = getLocalBounds().removeFromTop (controlsHeight).reduced (8, 5);
-    title.setBounds (row.removeFromLeft (132));
-    startButton.setBounds (row.removeFromLeft (36));
-    stopButton.setBounds (row.removeFromLeft (36));
+    title.setBounds (row.removeFromLeft (124));
+    startButton.setBounds (row.removeFromLeft (32));
+    stopButton.setBounds (row.removeFromLeft (32));
     row.removeFromLeft (6);
-    recordButton.setBounds (row.removeFromLeft (110));
+    recordButton.setBounds (row.removeFromLeft (100));
     row.removeFromLeft (6);
-    previousButton.setBounds (row.removeFromLeft (36));
-    nextButton.setBounds (row.removeFromLeft (36));
-    row.removeFromLeft (16);   // ab hier: was den markierten Schritt betrifft
-    lengthLabel.setBounds (row.removeFromLeft (54));
-    lengthBox.setBounds (row.removeFromLeft (76));
+    previousButton.setBounds (row.removeFromLeft (32));
+    nextButton.setBounds (row.removeFromLeft (32));
+    row.removeFromLeft (8);   // ab hier: was den markierten Schritt betrifft
+    lengthLabel.setBounds (row.removeFromLeft (50));
+    lengthBox.setBounds (row.removeFromLeft (70));
     row.removeFromLeft (6);
-    restButton.setBounds (row.removeFromLeft (64));
+    restButton.setBounds (row.removeFromLeft (58));
     row.removeFromLeft (6);
-    removeButton.setBounds (row.removeFromLeft (88));
-    row.removeFromLeft (16);
-    syncButton.setBounds (row.withWidth (juce::jmin (row.getWidth(), 130)));
-    tempoLabel.setBounds (row.removeFromLeft (52));
-    tempoSlider.setBounds (row.withWidth (juce::jmin (row.getWidth(), 180)));
+    removeButton.setBounds (row.removeFromLeft (80));
+    row.removeFromLeft (8);   // ab hier: Schalter
+    clicksButton.setBounds (row.removeFromLeft (142));
+    row.removeFromLeft (4);
+    syncButton.setBounds (row.withWidth (juce::jmin (row.getWidth(), 110)));
+    tempoSlider.setBounds (row.withWidth (juce::jmin (row.getWidth(), 110)));
 }
 
 void SequencerPanel::mouseDown (const juce::MouseEvent& e)

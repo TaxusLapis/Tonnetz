@@ -253,6 +253,16 @@ void Sequencer::process (const juce::MidiBuffer& played, juce::MidiBuffer& out, 
 
     const bool running = enabled && (clock.host || started);
     const bool armed = enabled && recording;
+    if (! clock.host && s.playing >= 0 && totalLength() != lastTotal)
+    {
+        // Von allein laufend und die Folge hat sich geändert: im selben Durchlauf weiter, statt an eine andere Stelle zu
+        // springen. Mit der DAW geht das nicht: Dort ergibt sich die Stelle allein aus der Songposition.
+        const auto passed = (juce::int64) (freePosition / (double) lastTotal) * lastTotal;
+        freePosition -= (double) passed;
+        expected -= (double) passed;
+        lastStart -= passed;
+    }
+
     const double position = clock.host ? *clock.host : freePosition;
     if (armed)
     {
@@ -271,12 +281,14 @@ void Sequencer::process (const juce::MidiBuffer& played, juce::MidiBuffer& out, 
         return;
     }
 
-    // Nach einem Start, einem Sprung (Loop, Klick in die Zeitleiste) oder einer geänderten Gesamtlänge beginnt der
-    // Schritt an der neuen Stelle sofort. Springt die DAW genau um ganze Durchläufe, läuft er einfach weiter.
+    // Nach einem Start oder einem Sprung (Loop, Klick in die Zeitleiste) beginnt der Schritt an der neuen Stelle sofort,
+    // ebenso, wenn durch eine geänderte Gesamtlänge jetzt ein anderer dran ist. Springt die DAW genau um ganze
+    // Durchläufe, läuft er einfach weiter.
     const auto total = totalLength();
     const double jump = position - expected;
     const auto loops = (juce::int64) std::llround (jump / (double) total);
-    if (s.playing < 0 || total != lastTotal || std::abs (jump - (double) (loops * total)) > 0.1)
+    const bool moved = total != lastTotal && placeAt ((juce::int64) std::floor (position + 1.0e-6)).start != lastStart;
+    if (s.playing < 0 || moved || std::abs (jump - (double) (loops * total)) > 0.1)
         lastStart = notStarted;
     else
         lastStart += loops * total;

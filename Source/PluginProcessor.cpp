@@ -32,6 +32,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     layout.add (std::make_unique<AudioParameterBool> (ParameterID { "sequencerSync", 2 }, tr ("param.sequencerSync"), true));
     layout.add (std::make_unique<AudioParameterInt> (ParameterID { "tempo", 2 }, tr ("param.tempo"), 30, 300, 120,
                                                      AudioParameterIntAttributes().withAutomatable (false)));
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { "sequencerClicks", 2 }, tr ("param.sequencerClicks"), true,
+                                                      AudioParameterBoolAttributes().withAutomatable (false)));
     return layout;
 }
 
@@ -86,6 +88,9 @@ void TonnetzProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Midi
 
     auto played = midi;                 // aufnehmen lassen sich Klicks und eingehendes MIDI
     played.addEvents (clicks, 0, -1, 0);
+    for (const auto event : played)
+        if (event.getMessage().isNoteOn())
+            ++playedCount;
     sequencer.process (played, sequenced, audio.getNumSamples(), clock(), (float) intParam ("velocity") / 127.0f, ! pinsSend);
 
     // Mehrere Quellen können dieselbe Note halten: Sie geht nur einmal an und erst aus, wenn keine Quelle sie
@@ -205,7 +210,38 @@ std::vector<theory::PathChord> TonnetzProcessor::chordPath() const
 
 bool TonnetzProcessor::trackChordPath (theory::PcMask active, const std::vector<theory::PathChord>& pressed)
 {
-    return updateChordPath (pathInput.update (active, recentCount.load(), ! pressed.empty()), pressed);
+    std::vector<theory::Triad> sounding;
+    {
+        const juce::ScopedLock lock (stateLock);
+        sounding = pathInput.update (active, playedCount.load(), ! pressed.empty());
+    }
+    return updateChordPath (sounding, pressed);
+}
+
+void TonnetzProcessor::addToChordPath (const std::vector<int>& notes, const std::vector<theory::PathChord>& pressed)
+{
+    theory::PcMask mask = 0;
+    for (const int n : notes)
+        mask |= 1 << theory::pc (n);
+    std::vector<theory::Triad> sounding;
+    {
+        const juce::ScopedLock lock (stateLock);
+        sounding = path.lastSounding;   // was gerade klingt, ist schon eingetragen
+    }
+    for (const auto& shape : theory::findShapes (mask))
+        sounding.push_back (shape);
+    updateChordPath (sounding, pressed);
+}
+
+void TonnetzProcessor::keepPinsOutOfPath()
+{
+    theory::PcMask mask = 0;
+    for (int n = 0; n < 128; ++n)
+        if (pinState.isNoteOn (1, n))
+            mask |= 1 << theory::pc (n);
+    const juce::ScopedLock lock (stateLock);
+    pathInput.observed = pathInput.settled = mask;
+    pathInput.shapes = path.lastSounding = theory::findShapes (mask);
 }
 
 bool TonnetzProcessor::updateChordPath (const std::vector<theory::Triad>& sounding, const std::vector<theory::PathChord>& pressed)
@@ -323,6 +359,7 @@ void TonnetzProcessor::setPinsSendMidi (bool send)
     sequencer.recording = false;
     stopPins();   // Senden: alles klingt. Einprogrammieren: still, bis der Sequencer oder ein Schritt von Hand spielt.
     syncPinSound();
+    keepPinsOutOfPath();
 }
 
 void TonnetzProcessor::stepPins (int delta)
@@ -520,6 +557,7 @@ void TonnetzProcessor::setStateInformation (const void* data, int size)
         path.root = root();   // der gespeicherte Pfad liegt schon um diesen Grundton: nicht neu zentrieren
     }
     syncPinSound (false);   // im Modus "MIDI senden" klingen die fixierten Töne nach dem Öffnen des Projekts wieder
+    keepPinsOutOfPath();
 }
 
 juce::AudioProcessorEditor* TonnetzProcessor::createEditor()
