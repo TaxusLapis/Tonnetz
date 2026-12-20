@@ -7,7 +7,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Älteste unterstützte macOS-Version")
 endif()
 
-project(Tonnetz VERSION 1.5.0 LANGUAGES C CXX)
+project(Tonnetz VERSION 1.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
